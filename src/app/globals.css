@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --background: #07070b;
+  --foreground: #f4f4f5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+select option {
+  background: #18181b;
+  color: #f4f4f5;
+}
+
+@keyframes role-name-shimmer {
+  0%,
+  100% {
+    background-position: 0% center;
+  }
+
+  50% {
+    background-position: 100% center;
+  }
+}
+
+.role-name-shimmer {
+  background-size: 200% auto;
+  animation: role-name-shimmer 3.5s ease-in-out infinite;
+}
+
+@keyframes btn-glow-primary {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 24px rgba(124, 58, 237, 0.35),
+      0 0 48px rgba(192, 38, 211, 0.2);
+  }
+
+  50% {
+    box-shadow:
+      0 4px 32px rgba(124, 58, 237, 0.55),
+      0 0 64px rgba(192, 38, 211, 0.35);
+  }
+}
+
+@keyframes btn-glow-discord {
+  0%,
+  100% {
+    box-shadow:
+      0 0 16px rgba(88, 101, 242, 0.25),
+      0 0 32px rgba(139, 92, 246, 0.12);
+  }
+
+  50% {
+    box-shadow:
+      0 0 24px rgba(88, 101, 242, 0.45),
+      0 0 48px rgba(139, 92, 246, 0.22);
+  }
+}
+
+.btn-glow-primary {
+  animation: btn-glow-primary 2.8s ease-in-out infinite;
+}
+
+.btn-glow-discord {
+  animation: btn-glow-discord 2.8s ease-in-out infinite;
+}
