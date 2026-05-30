@@ -63,27 +63,6 @@ function rowToApplication(row: ApplicationRow): StoredApplication {
   };
 }
 
-export function toStaffApplication(stored: StoredApplication): StaffApplication {
-  const base = {
-    discordUsername: stored.discordUsername,
-    discordId: stored.discordId,
-    inGameName: stored.inGameName,
-    age: stored.age,
-    timezone: stored.timezone,
-    hoursPerWeek: stored.hoursPerWeek,
-    role: stored.role as StaffApplication["role"],
-    experience: stored.experience,
-    whyStaff: stored.whyStaff,
-    agreedToRules: true,
-  };
-
-  for (const question of scenarioQuestions) {
-    (base as StaffApplication)[question.key] = stored.scenarios[question.key] ?? "";
-  }
-
-  return base as StaffApplication;
-}
-
 export async function saveApplication(
   application: StaffApplication,
   discordMessageId: string | null = null,
@@ -114,14 +93,77 @@ export async function saveApplication(
   return data.id as number;
 }
 
-export async function listApplications() {
+export type ApplicationSummary = {
+  id: number;
+  discordUsername: string;
+  discordId: string;
+  inGameName: string;
+  status: ApplicationStatus;
+  experience: string;
+  whyStaff: string;
+  reviewedBy: string | null;
+  createdAt: string;
+};
+
+type ApplicationSummaryRow = {
+  id: number;
+  discord_username: string;
+  discord_id: string;
+  in_game_name: string;
+  status: ApplicationStatus;
+  experience: string;
+  why_staff: string;
+  reviewed_by: string | null;
+  created_at: string;
+};
+
+// Only the columns the review UI renders — no scenario answers, age, timezone,
+// etc. go over the wire.
+export async function listApplicationSummaries(): Promise<ApplicationSummary[]> {
   const { data, error } = await getSupabase()
     .from("applications")
-    .select("*")
+    .select(
+      "id, discord_username, discord_id, in_game_name, status, experience, why_staff, reviewed_by, created_at",
+    )
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data as ApplicationRow[]).map(rowToApplication);
+  return (data as ApplicationSummaryRow[]).map((row) => ({
+    id: row.id,
+    discordUsername: row.discord_username,
+    discordId: row.discord_id,
+    inGameName: row.in_game_name,
+    status: row.status,
+    experience: row.experience,
+    whyStaff: row.why_staff,
+    reviewedBy: row.reviewed_by,
+    createdAt: row.created_at,
+  }));
+}
+
+// True if this Discord ID already has an application still awaiting a decision.
+// Used to stop duplicate-spam submissions from the public form.
+export async function hasOpenApplication(discordId: string): Promise<boolean> {
+  const { count, error } = await getSupabase()
+    .from("applications")
+    .select("id", { count: "exact", head: true })
+    .eq("discord_id", discordId)
+    .in("status", ["pending", "under_review"]);
+
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
+export async function setApplicationDiscordMessageId(
+  id: number,
+  discordMessageId: string,
+) {
+  const { error } = await getSupabase()
+    .from("applications")
+    .update({ discord_message_id: discordMessageId })
+    .eq("id", id);
+
+  if (error) throw error;
 }
 
 export async function getApplication(id: number) {
@@ -135,21 +177,27 @@ export async function getApplication(id: number) {
   return data ? rowToApplication(data as ApplicationRow) : null;
 }
 
+// Atomic guard against a double-review race: the update only matches rows that
+// are still open, and we report whether a row actually changed. Two concurrent
+// reviews of the same application can't both win.
 export async function updateApplicationReview(
   id: number,
   status: ApplicationStatus,
   reviewedBy: string,
-) {
-  const { error } = await getSupabase()
+): Promise<boolean> {
+  const { data, error } = await getSupabase()
     .from("applications")
     .update({
       status,
       reviewed_by: reviewedBy,
       reviewed_at: new Date().toISOString(),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .in("status", ["pending", "under_review"])
+    .select("id");
 
   if (error) throw error;
+  return (data?.length ?? 0) > 0;
 }
 
 export function statusFromReviewAction(

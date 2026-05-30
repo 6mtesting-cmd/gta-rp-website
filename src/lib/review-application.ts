@@ -4,7 +4,8 @@ import {
   statusFromReviewAction,
   updateApplicationReview,
 } from "./applications-store";
-import { addGuildMemberRole } from "./discord-api";
+import { addGuildMemberRole, sendReviewDecisionDm } from "./discord-api";
+import { siteConfig } from "./site-config";
 
 export async function reviewApplication(
   applicationId: number,
@@ -20,18 +21,24 @@ export async function reviewApplication(
     return { ok: false as const, error: "This application was already reviewed." };
   }
 
-  await updateApplicationReview(
+  // Conditional update — if another reviewer won the race, bail before
+  // assigning roles or sending DMs.
+  const updated = await updateApplicationReview(
     applicationId,
     statusFromReviewAction(action),
     reviewedBy,
   );
+  if (!updated) {
+    return { ok: false as const, error: "This application was already reviewed." };
+  }
+
+  const botToken = process.env.DISCORD_BOT_TOKEN;
+  const guildId = process.env.DISCORD_GUILD_ID;
 
   let roleAssigned = false;
   let roleError: string | undefined;
 
   if (action === "accept") {
-    const botToken = process.env.DISCORD_BOT_TOKEN;
-    const guildId = process.env.DISCORD_GUILD_ID;
     const roleId =
       process.env.DISCORD_ACCEPTED_STAFF_ROLE_ID ?? "1399492046091452487";
 
@@ -54,6 +61,20 @@ export async function reviewApplication(
           result.error,
         );
       }
+    }
+  }
+
+  // Best-effort decision DM to the applicant — never fail the review over it.
+  if (botToken) {
+    try {
+      await sendReviewDecisionDm(
+        botToken,
+        stored.discordId,
+        action,
+        siteConfig.name,
+      );
+    } catch (error) {
+      console.error("Failed to send review decision DM:", error);
     }
   }
 

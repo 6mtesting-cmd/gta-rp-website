@@ -53,7 +53,7 @@ export async function postChannelMessage(
   botToken: string,
   channelId: string,
   payload: Record<string, unknown>,
-) {
+): Promise<{ ok: boolean; id: string | null }> {
   const response = await fetch(`${DISCORD_API}/channels/${channelId}/messages`, {
     method: "POST",
     headers: {
@@ -63,7 +63,13 @@ export async function postChannelMessage(
     body: JSON.stringify(payload),
   });
 
-  return response.ok;
+  if (!response.ok) {
+    console.warn("Could not post channel message:", await response.text());
+    return { ok: false, id: null };
+  }
+
+  const data = (await response.json()) as { id?: string };
+  return { ok: true, id: data.id ?? null };
 }
 
 export async function addGuildMemberRole(

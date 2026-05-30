@@ -29,6 +29,38 @@ function getDiscordOAuthConfig() {
   return { clientId, clientSecret };
 }
 
+function isLocalhost(host: string) {
+  return host.startsWith("localhost") || host.startsWith("127.0.0.1");
+}
+
+function normalizeOrigin(value: string | undefined | null): string | null {
+  if (!value?.trim()) return null;
+  const raw = value.trim();
+  try {
+    const url = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    return `${url.protocol}//${url.host}`.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+// Origins we trust to appear in Host / X-Forwarded-Host. Everything else falls
+// back to the configured site URL so a spoofed header can't drive the OAuth
+// redirect target or the post-login redirect (open-redirect / host-injection).
+function getAllowedOrigins(): Set<string> {
+  const origins = new Set<string>();
+  for (const value of [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.DISCORD_OAUTH_REDIRECT_URI,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+  ]) {
+    const normalized = normalizeOrigin(value);
+    if (normalized) origins.add(normalized);
+  }
+  return origins;
+}
+
 function getRequestOrigin(request: Request) {
   const hostHeader =
     request.headers.get("x-forwarded-host") ?? request.headers.get("host");
@@ -40,9 +72,21 @@ function getRequestOrigin(request: Request) {
   const forwardedProto = request.headers.get("x-forwarded-proto");
   const proto =
     forwardedProto?.split(",")[0]?.trim() ??
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+    (isLocalhost(host) ? "http" : "https");
 
-  return `${proto}://${host}`.replace(/\/$/, "");
+  const origin = `${proto}://${host}`.replace(/\/$/, "");
+
+  // Localhost is always fine in development so local testing needs no config.
+  if (process.env.NODE_ENV !== "production" && isLocalhost(host)) {
+    return origin;
+  }
+
+  const normalized = normalizeOrigin(origin);
+  if (normalized && getAllowedOrigins().has(normalized)) {
+    return origin;
+  }
+
+  return null;
 }
 
 export function getSiteUrl(request?: Request) {

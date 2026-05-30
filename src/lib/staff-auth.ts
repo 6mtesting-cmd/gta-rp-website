@@ -2,7 +2,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { StaffUser } from "./staff-users";
 
 export const SESSION_COOKIE = "staff_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // 1 day
 
 type SessionPayload = {
   userId: number;

@@ -27,3 +27,10 @@ CREATE TABLE IF NOT EXISTS staff_users (
 
 CREATE INDEX IF NOT EXISTS idx_applications_created_at
   ON applications(created_at DESC);
+
+-- Lock down the public PostgREST Data API. The app only ever talks to Supabase
+-- with the service-role key, which bypasses RLS. Enabling RLS with no policies
+-- means the public `anon`/`authenticated` roles get a deny-all, so applicant
+-- PII can't be read, forged, or deleted through the public API.
+ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE staff_users ENABLE ROW LEVEL SECURITY;

@@ -39,11 +39,16 @@ export default function StaffReviewPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   useEffect(() => {
+    // Read the one-time OAuth result from the URL after hydration, then strip
+    // it. Doing this in a lazy useState initializer would touch window during
+    // render and cause a hydration mismatch on the error-redirect load, so the
+    // post-hydration effect is intentional here.
     const params = new URLSearchParams(window.location.search);
     const auth = params.get("auth");
     const authMessage = params.get("message");
 
     if (auth === "error") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- see note above
       setError(authMessage ?? "Discord sign-in failed.");
     }
 
