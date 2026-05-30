@@ -7,7 +7,8 @@ import {
 
 export type StaffSession = {
   userId: number;
-  email: string;
+  discordId: string;
+  discordUsername: string;
   displayName: string;
 };
 
@@ -21,11 +22,12 @@ export async function getStaffSession(
   if (!payload) return null;
 
   const user = await getStaffUserById(payload.userId);
-  if (!user || user.email !== payload.email) return null;
+  if (!user || user.discordId !== payload.discordId) return null;
 
   return {
     userId: user.id,
-    email: user.email,
+    discordId: user.discordId,
+    discordUsername: user.discordUsername,
     displayName: user.displayName,
   };
 }

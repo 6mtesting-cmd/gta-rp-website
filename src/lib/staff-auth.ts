@@ -6,7 +6,8 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 type SessionPayload = {
   userId: number;
-  email: string;
+  discordId: string;
+  discordUsername: string;
   displayName: string;
 };
 
@@ -21,7 +22,8 @@ function getSessionSecret() {
 export async function createSessionToken(user: StaffUser) {
   return new SignJWT({
     userId: user.id,
-    email: user.email,
+    discordId: user.discordId,
+    discordUsername: user.discordUsername,
     displayName: user.displayName,
   } satisfies SessionPayload)
     .setProtectedHeader({ alg: "HS256" })
@@ -34,12 +36,13 @@ export async function verifySessionToken(token: string) {
   try {
     const { payload } = await jwtVerify(token, getSessionSecret());
     const userId = Number(payload.userId);
-    const email = String(payload.email ?? "");
+    const discordId = String(payload.discordId ?? "");
+    const discordUsername = String(payload.discordUsername ?? "");
     const displayName = String(payload.displayName ?? "");
 
-    if (!userId || !email || !displayName) return null;
+    if (!userId || !discordId || !displayName) return null;
 
-    return { userId, email, displayName } satisfies SessionPayload;
+    return { userId, discordId, discordUsername, displayName } satisfies SessionPayload;
   } catch {
     return null;
   }

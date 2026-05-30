@@ -18,7 +18,8 @@ type Application = {
 
 type StaffUser = {
   userId: number;
-  email: string;
+  discordId: string;
+  discordUsername: string;
   displayName: string;
 };
 
@@ -30,35 +31,23 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function StaffReviewPage() {
-  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [user, setUser] = useState<StaffUser | null>(null);
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [resending, setResending] = useState(false);
-  const [sendingReset, setSendingReset] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const verify = params.get("verify");
-    const verifyEmail = params.get("email");
-    const verifyMessage = params.get("message");
+    const auth = params.get("auth");
+    const authMessage = params.get("message");
 
-    if (verify === "success" && verifyEmail) {
-      setNotice(`Email verified for ${verifyEmail}. You can sign in now.`);
-      setEmail(verifyEmail);
-      setMode("login");
-    } else if (verify === "error") {
-      setError(verifyMessage ?? "Verification link is invalid or expired.");
-      setMode("login");
-    } else if (verify === "missing") {
-      setError("Verification link is missing.");
-      setMode("login");
+    if (auth === "error") {
+      setError(authMessage ?? "Discord sign-in failed.");
+    }
+
+    if (auth) {
+      window.history.replaceState({}, "", "/staff/review");
     }
   }, []);
 
@@ -104,119 +93,6 @@ export default function StaffReviewPage() {
       );
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleRegister(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setNotice(null);
-    try {
-      const response = await fetch("/api/auth/staff", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, displayName }),
-      });
-      const data = (await response.json()) as {
-        message?: string;
-        email?: string;
-        error?: string;
-      };
-      if (!response.ok) throw new Error(data.error ?? "Registration failed.");
-      setNotice(
-        data.message ?? "Check your email for a verification link before signing in.",
-      );
-      setMode("login");
-      setPassword("");
-      setDisplayName("");
-    } catch (registerError) {
-      setError(
-        registerError instanceof Error ? registerError.message : "Registration failed.",
-      );
-    }
-  }
-
-  async function handleLogin(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setNotice(null);
-    try {
-      const response = await fetch("/api/auth/staff", {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = (await response.json()) as {
-        user?: StaffUser;
-        error?: string;
-      };
-      if (!response.ok) {
-        throw new Error(data.error ?? "Login failed.");
-      }
-      setUser(data.user ?? null);
-      setPassword("");
-    } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : "Login failed.");
-    }
-  }
-
-  async function handleResendVerification() {
-    if (!email.trim()) {
-      setError("Enter your email address first.");
-      return;
-    }
-
-    setResending(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const response = await fetch("/api/auth/staff", {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Could not resend verification email.");
-      setNotice(data.message ?? "Verification email sent.");
-    } catch (resendError) {
-      setError(
-        resendError instanceof Error
-          ? resendError.message
-          : "Could not resend verification email.",
-      );
-    } finally {
-      setResending(false);
-    }
-  }
-
-  async function handleForgotPassword(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setNotice(null);
-    setSendingReset(true);
-
-    try {
-      const response = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Could not send reset email.");
-      setNotice(
-        data.message ??
-          "If an account exists for that email, a password reset link has been sent.",
-      );
-      setMode("login");
-    } catch (forgotError) {
-      setError(
-        forgotError instanceof Error ? forgotError.message : "Could not send reset email.",
-      );
-    } finally {
-      setSendingReset(false);
     }
   }
 
@@ -272,158 +148,37 @@ export default function StaffReviewPage() {
             Review applications
           </h1>
           <p className="mt-2 text-zinc-400">
-            Each staff member signs in with their own account so reviews show who
-            accepted, denied, or marked an application.
+            Sign in with Discord to review staff applications. Only members with
+            reviewer roles can access this page.
           </p>
 
           {loading && !user ? (
             <p className="mt-8 text-zinc-400">Loading...</p>
           ) : !user ? (
             <div className="mt-8 max-w-md">
-              {mode !== "forgot" ? (
-                <div className="mb-4 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("login");
-                      setError(null);
-                      setNotice(null);
-                    }}
-                    className={`rounded-lg px-4 py-2 text-sm font-medium ${
-                      mode === "login"
-                        ? "bg-violet-600 text-white"
-                        : "bg-white/5 text-zinc-400"
-                    }`}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("register");
-                      setError(null);
-                      setNotice(null);
-                    }}
-                    className={`rounded-lg px-4 py-2 text-sm font-medium ${
-                      mode === "register"
-                        ? "bg-violet-600 text-white"
-                        : "bg-white/5 text-zinc-400"
-                    }`}
-                  >
-                    Create account
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setError(null);
-                    setNotice(null);
-                  }}
-                  className="mb-4 text-sm text-violet-300 hover:text-violet-200"
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                <p className="text-sm text-zinc-400">
+                  Use the Discord account that has reviewer permissions in the
+                  server.
+                </p>
+                <a
+                  href="/api/auth/discord"
+                  className="mt-5 flex w-full items-center justify-center gap-3 rounded-lg bg-[#5865F2] px-5 py-3 font-medium text-white transition hover:bg-[#4752C4]"
                 >
-                  Back to sign in
-                </button>
-              )}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5 fill-current"
+                  >
+                    <path d="M20.317 4.369A19.791 19.791 0 0 0 16.885 3.2a13.237 13.237 0 0 0-.635 1.315 18.027 18.027 0 0 0-5.487 0 12.64 12.64 0 0 0-.635-1.315A19.736 19.736 0 0 0 3.677 4.37C1.453 7.885.863 11.337 1.088 14.731c2.063 1.524 4.062 2.451 6.013 3.061a14.978 14.978 0 0 0 1.285-2.081 12.878 12.878 0 0 1-2.032-.974c.172-.125.34-.256.502-.392 3.907 1.823 8.135 1.823 11.998 0 .163.136.33.267.502.392a12.877 12.877 0 0 1-2.031.974 14.978 14.978 0 0 0 1.285 2.081c1.951-.61 3.95-1.537 6.013-3.061.276-3.912-.474-7.327-2.223-10.362ZM8.02 13.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.334-.956 2.419-2.157 2.419Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.334-.946 2.419-2.157 2.419Z" />
+                  </svg>
+                  Sign in with Discord
+                </a>
+              </div>
 
-              <form
-                onSubmit={
-                  mode === "login"
-                    ? handleLogin
-                    : mode === "register"
-                      ? handleRegister
-                      : handleForgotPassword
-                }
-                className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6"
-              >
-                {mode === "forgot" ? (
-                  <p className="text-sm text-zinc-400">
-                    Enter your account email and we&apos;ll send you a link to reset
-                    your password.
-                  </p>
-                ) : null}
-
-                {mode === "register" ? (
-                  <label className="block space-y-2">
-                    <span className="text-sm text-zinc-300">Display name</span>
-                    <input
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Your staff name"
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-violet-500/50"
-                      required
-                    />
-                  </label>
-                ) : null}
-
-                <label className="block space-y-2">
-                  <span className="text-sm text-zinc-300">Email</span>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-violet-500/50"
-                    required
-                  />
-                </label>
-
-                {mode !== "forgot" ? (
-                  <label className="block space-y-2">
-                    <span className="text-sm text-zinc-300">Password</span>
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      minLength={8}
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white outline-none focus:border-violet-500/50"
-                      required
-                    />
-                  </label>
-                ) : null}
-
-                <button
-                  type="submit"
-                  disabled={sendingReset}
-                  className="w-full rounded-lg bg-violet-600 px-5 py-2.5 font-medium text-white hover:bg-violet-500 disabled:opacity-50"
-                >
-                  {mode === "login"
-                    ? "Sign in"
-                    : mode === "register"
-                      ? "Create account"
-                      : sendingReset
-                        ? "Sending..."
-                        : "Send reset link"}
-                </button>
-
-                {mode === "login" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("forgot");
-                        setError(null);
-                        setNotice(null);
-                      }}
-                      className="w-full text-sm text-violet-300 hover:text-violet-200"
-                    >
-                      Forgot password?
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleResendVerification()}
-                      disabled={resending}
-                      className="w-full text-sm text-zinc-400 hover:text-zinc-200 disabled:opacity-50"
-                    >
-                      {resending ? "Sending..." : "Resend verification email"}
-                    </button>
-                  </>
-                ) : null}
-              </form>
-
-              {notice ? (
-                <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
-                  {notice}
+              {error ? (
+                <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                  {error}
                 </div>
               ) : null}
             </div>
@@ -433,7 +188,7 @@ export default function StaffReviewPage() {
                 <p className="text-sm text-zinc-500">
                   Signed in as{" "}
                   <span className="text-zinc-300">
-                    {user.displayName} ({user.email})
+                    {user.displayName} (@{user.discordUsername})
                   </span>
                 </p>
                 <div className="flex gap-3">
@@ -539,12 +294,6 @@ export default function StaffReviewPage() {
               )}
             </div>
           )}
-
-          {!user && error ? (
-            <div className="mt-4 max-w-md rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-              {error}
-            </div>
-          ) : null}
         </div>
       </main>
       <Footer />

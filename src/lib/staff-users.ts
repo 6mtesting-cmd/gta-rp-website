@@ -1,59 +1,29 @@
-import bcrypt from "bcryptjs";
-
 import { getSupabase } from "./supabase";
 
 export type StaffUser = {
   id: number;
-  email: string;
+  discordId: string;
+  discordUsername: string;
   displayName: string;
-  emailVerified: boolean;
   createdAt: string;
 };
 
 type StaffUserRow = {
   id: number;
-  email: string;
-  password_hash: string;
+  discord_id: string;
+  discord_username: string;
   display_name: string;
-  email_verified: boolean;
-  email_verified_at: string | null;
   created_at: string;
 };
 
 function rowToUser(row: StaffUserRow): StaffUser {
   return {
     id: row.id,
-    email: row.email,
+    discordId: row.discord_id,
+    discordUsername: row.discord_username,
     displayName: row.display_name,
-    emailVerified: row.email_verified,
     createdAt: row.created_at,
   };
-}
-
-export function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
-}
-
-export function isEmailAllowed(email: string) {
-  const allowed = process.env.STAFF_ALLOWED_EMAILS?.trim();
-  if (!allowed) return true;
-
-  const normalized = normalizeEmail(email);
-  return allowed
-    .split(",")
-    .map((entry) => normalizeEmail(entry))
-    .includes(normalized);
-}
-
-export async function getStaffUserByEmail(email: string) {
-  const { data, error } = await getSupabase()
-    .from("staff_users")
-    .select("*")
-    .eq("email", normalizeEmail(email))
-    .maybeSingle();
-
-  if (error) throw error;
-  return data ? rowToUser(data as StaffUserRow) : null;
 }
 
 export async function getStaffUserById(id: number) {
@@ -67,67 +37,42 @@ export async function getStaffUserById(id: number) {
   return data ? rowToUser(data as StaffUserRow) : null;
 }
 
-export async function getStaffUserWithPassword(email: string) {
+export async function getStaffUserByDiscordId(discordId: string) {
   const { data, error } = await getSupabase()
     .from("staff_users")
     .select("*")
-    .eq("email", normalizeEmail(email))
+    .eq("discord_id", discordId)
     .maybeSingle();
 
   if (error) throw error;
-  return data as StaffUserRow | null;
+  return data ? rowToUser(data as StaffUserRow) : null;
 }
 
-export async function createStaffUser(
-  email: string,
-  password: string,
-  displayName: string,
-) {
-  const normalizedEmail = normalizeEmail(email);
-  const passwordHash = await bcrypt.hash(password, 12);
+export async function upsertStaffUserFromDiscord(discord: {
+  id: string;
+  username: string;
+  globalName: string | null;
+  nick: string | null;
+}) {
+  const displayName = discord.nick?.trim() || discord.globalName?.trim() || discord.username;
 
   const { data, error } = await getSupabase()
     .from("staff_users")
-    .insert({
-      email: normalizedEmail,
-      password_hash: passwordHash,
-      display_name: displayName.trim(),
-      email_verified: false,
-    })
+    .upsert(
+      {
+        discord_id: discord.id,
+        discord_username: discord.username,
+        display_name: displayName,
+      },
+      { onConflict: "discord_id" },
+    )
     .select("*")
     .single();
 
-  if (error) {
-    if (error.code === "23505") {
-      throw new Error("An account with this email already exists.");
-    }
-    throw error;
-  }
-
+  if (error) throw error;
   return rowToUser(data as StaffUserRow);
 }
 
-export async function verifyStaffPassword(email: string, password: string) {
-  const row = await getStaffUserWithPassword(email);
-  if (!row) return null;
-
-  const valid = await bcrypt.compare(password, row.password_hash);
-  if (!valid) return null;
-
-  return rowToUser(row);
-}
-
 export function formatReviewerLabel(user: StaffUser) {
-  return `${user.displayName} (${user.email})`;
-}
-
-export async function updateStaffPassword(userId: number, password: string) {
-  const passwordHash = await bcrypt.hash(password, 12);
-
-  const { error } = await getSupabase()
-    .from("staff_users")
-    .update({ password_hash: passwordHash })
-    .eq("id", userId);
-
-  if (error) throw error;
+  return `${user.displayName} (@${user.discordUsername})`;
 }
