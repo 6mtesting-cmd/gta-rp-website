@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 
-import { REVIEWER_ROLE_IDS } from "@/lib/discord-application";
 import {
   clearOAuthStateCookie,
+  clearReturnToCookie,
   exchangeDiscordCode,
   fetchDiscordUser,
   fetchGuildMember,
   getDiscordRedirectUri,
   getOAuthStateFromRequest,
+  getReturnToFromRequest,
   getSiteUrl,
-  memberHasReviewerRole,
   redirectWithAuthError,
 } from "@/lib/discord-oauth";
 import {
@@ -24,86 +24,70 @@ export async function GET(request: Request) {
   const state = searchParams.get("state");
   const oauthError = searchParams.get("error");
 
-  const clearStateHeader = { "Set-Cookie": clearOAuthStateCookie() };
+  const returnTo = getReturnToFromRequest(request);
+  const clearCookies = [clearOAuthStateCookie(), clearReturnToCookie()];
+
+  const errorRedirect = (message: string) => {
+    const response = NextResponse.redirect(
+      redirectWithAuthError(request, message, returnTo),
+    );
+    for (const cookie of clearCookies) {
+      response.headers.append("Set-Cookie", cookie);
+    }
+    return response;
+  };
 
   if (oauthError) {
-    return NextResponse.redirect(
-      redirectWithAuthError(request, "Discord sign-in was cancelled."),
-      { headers: clearStateHeader },
-    );
+    return errorRedirect("Discord sign-in was cancelled.");
   }
 
   if (!code || !state) {
-    return NextResponse.redirect(
-      redirectWithAuthError(request, "Discord sign-in failed. Try again."),
-      { headers: clearStateHeader },
-    );
+    return errorRedirect("Discord sign-in failed. Try again.");
   }
 
   const savedState = getOAuthStateFromRequest(request);
   if (!savedState || savedState !== state) {
-    return NextResponse.redirect(
-      redirectWithAuthError(request, "Invalid sign-in state. Try again."),
-      { headers: clearStateHeader },
-    );
-  }
-
-  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
-  const guildId = process.env.DISCORD_GUILD_ID?.trim();
-  if (!botToken || !guildId) {
-    return NextResponse.redirect(
-      redirectWithAuthError(
-        request,
-        "Discord bot is not configured on this server.",
-      ),
-      { headers: clearStateHeader },
-    );
+    return errorRedirect("Invalid sign-in state. Try again.");
   }
 
   try {
     const redirectUri = getDiscordRedirectUri(request);
     const accessToken = await exchangeDiscordCode(code, redirectUri);
     const discordUser = await fetchDiscordUser(accessToken);
-    const member = await fetchGuildMember(botToken, guildId, discordUser.id);
 
-    if (!member) {
-      return NextResponse.redirect(
-        redirectWithAuthError(
-          request,
-          "You must be in the Discord server to review applications.",
-        ),
-        { headers: clearStateHeader },
-      );
-    }
-
-    if (!memberHasReviewerRole(member, REVIEWER_ROLE_IDS)) {
-      return NextResponse.redirect(
-        redirectWithAuthError(
-          request,
-          "Your Discord account does not have permission to review applications.",
-        ),
-        { headers: clearStateHeader },
-      );
+    // Capture the user's guild roles (via the bot) so their account reflects
+    // what they have in Discord. Membership is not required to sign in — a
+    // non-member simply has no roles. Reviewer access is derived from roles.
+    let roles: string[] = [];
+    let nick: string | null = null;
+    const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+    const guildId = process.env.DISCORD_GUILD_ID?.trim();
+    if (botToken && guildId) {
+      const member = await fetchGuildMember(botToken, guildId, discordUser.id);
+      if (member) {
+        roles = member.roles;
+        nick = member.nick;
+      }
     }
 
     const user = await upsertStaffUserFromDiscord({
       id: discordUser.id,
       username: discordUser.username,
       globalName: discordUser.global_name,
-      nick: member.nick,
+      nick,
+      roles,
     });
     const sessionToken = await createSessionToken(user);
-    const response = NextResponse.redirect(
-      new URL("/staff/review", getSiteUrl(request)),
-    );
-    response.headers.append("Set-Cookie", clearOAuthStateCookie());
+
+    const response = NextResponse.redirect(new URL(returnTo, getSiteUrl(request)));
+    for (const cookie of clearCookies) {
+      response.headers.append("Set-Cookie", cookie);
+    }
     response.headers.append("Set-Cookie", buildSessionCookie(sessionToken));
     return response;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Discord sign-in failed.";
-    return NextResponse.redirect(redirectWithAuthError(request, message), {
-      headers: clearStateHeader,
-    });
+    return errorRedirect(message);
   }
 }

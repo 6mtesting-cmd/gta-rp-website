@@ -3,6 +3,25 @@ const DISCORD_OAUTH_AUTHORIZE = "https://discord.com/api/oauth2/authorize";
 const DISCORD_OAUTH_TOKEN = "https://discord.com/api/oauth2/token";
 
 export const OAUTH_STATE_COOKIE = "discord_oauth_state";
+export const OAUTH_RETURN_COOKIE = "discord_oauth_return";
+
+const DEFAULT_RETURN_TO = "/staff/review";
+
+// Only allow same-site absolute paths so `returnTo` can't be used as an open
+// redirect. Rejects protocol-relative (`//evil.com`), schemes, backslashes
+// (which some browsers normalise to `/`), and whitespace/control chars.
+export function sanitizeReturnTo(value: string | null | undefined): string {
+  if (!value || value.length > 512) return DEFAULT_RETURN_TO;
+  if (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    /\s/.test(value)
+  ) {
+    return DEFAULT_RETURN_TO;
+  }
+  return value;
+}
 
 export type DiscordOAuthUser = {
   id: string;
@@ -210,23 +229,18 @@ export function memberHasReviewerRole(
   return member.roles.some((roleId) => reviewerRoleIds.includes(roleId));
 }
 
-export function buildOAuthStateCookie(state: string) {
+function cookieAttributes(maxAgeSeconds: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600${secure}`;
+  return `; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
 }
 
-export function clearOAuthStateCookie() {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${OAUTH_STATE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
-}
-
-export function getOAuthStateFromRequest(request: Request) {
+function readCookie(request: Request, name: string): string | null {
   const cookieHeader = request.headers.get("cookie");
   if (!cookieHeader) return null;
 
   for (const part of cookieHeader.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name === OAUTH_STATE_COOKIE) {
+    const [cookieName, ...rest] = part.trim().split("=");
+    if (cookieName === name) {
       return decodeURIComponent(rest.join("="));
     }
   }
@@ -234,8 +248,36 @@ export function getOAuthStateFromRequest(request: Request) {
   return null;
 }
 
-export function redirectWithAuthError(request: Request, message: string) {
-  const url = new URL("/staff/review", getSiteUrl(request));
+export function buildOAuthStateCookie(state: string) {
+  return `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}${cookieAttributes(600)}`;
+}
+
+export function clearOAuthStateCookie() {
+  return `${OAUTH_STATE_COOKIE}=${cookieAttributes(0)}`;
+}
+
+export function getOAuthStateFromRequest(request: Request) {
+  return readCookie(request, OAUTH_STATE_COOKIE);
+}
+
+export function buildReturnToCookie(returnTo: string) {
+  return `${OAUTH_RETURN_COOKIE}=${encodeURIComponent(returnTo)}${cookieAttributes(600)}`;
+}
+
+export function clearReturnToCookie() {
+  return `${OAUTH_RETURN_COOKIE}=${cookieAttributes(0)}`;
+}
+
+export function getReturnToFromRequest(request: Request) {
+  return sanitizeReturnTo(readCookie(request, OAUTH_RETURN_COOKIE));
+}
+
+export function redirectWithAuthError(
+  request: Request,
+  message: string,
+  returnTo: string = DEFAULT_RETURN_TO,
+) {
+  const url = new URL(sanitizeReturnTo(returnTo), getSiteUrl(request));
   url.searchParams.set("auth", "error");
   url.searchParams.set("message", message);
   return url;

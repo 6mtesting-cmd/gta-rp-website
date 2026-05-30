@@ -33,6 +33,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function StaffReviewPage() {
   const [user, setUser] = useState<StaffUser | null>(null);
+  const [isReviewer, setIsReviewer] = useState(false);
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,17 +63,21 @@ export default function StaffReviewPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !isReviewer) return;
     void loadApplications();
-  }, [user]);
+  }, [user, isReviewer]);
 
   async function checkSession() {
     setLoading(true);
     try {
       const response = await fetch("/api/auth/staff", { credentials: "include" });
       if (response.ok) {
-        const data = (await response.json()) as { user: StaffUser | null };
+        const data = (await response.json()) as {
+          user: StaffUser | null;
+          isReviewer?: boolean;
+        };
         setUser(data.user);
+        setIsReviewer(Boolean(data.isReviewer));
       }
     } finally {
       setLoading(false);
@@ -90,10 +95,15 @@ export default function StaffReviewPage() {
         applications?: Application[];
         error?: string;
       };
+      if (response.status === 401) {
+        // Session expired — drop back to the sign-in view.
+        setUser(null);
+        setIsReviewer(false);
+        return;
+      }
       if (!response.ok) throw new Error(data.error ?? "Failed to load applications.");
       setApplications(data.applications ?? []);
     } catch (loadError) {
-      setUser(null);
       setError(
         loadError instanceof Error ? loadError.message : "Failed to load applications.",
       );
@@ -105,6 +115,7 @@ export default function StaffReviewPage() {
   async function handleLogout() {
     await fetch("/api/auth/staff", { method: "DELETE", credentials: "include" });
     setUser(null);
+    setIsReviewer(false);
     setApplications([]);
   }
 
@@ -178,6 +189,29 @@ export default function StaffReviewPage() {
               {error}
             </div>
           ) : null}
+        </div>
+      ) : !isReviewer ? (
+        <div className="mt-10 max-w-md">
+          <ContentCard>
+            <p className="text-sm text-zinc-300">
+              Signed in as{" "}
+              <span className="text-white">
+                {user.displayName} (@{user.discordUsername})
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-zinc-400">
+              Your Discord account doesn&apos;t have a reviewer role, so you
+              can&apos;t review applications. If this seems wrong, ask an admin
+              about your roles, then sign out and back in.
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="mt-5 text-sm text-zinc-400 hover:text-zinc-200"
+            >
+              Sign out
+            </button>
+          </ContentCard>
         </div>
       ) : (
         <div className="mt-10 space-y-4">

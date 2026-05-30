@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireStaffSession } from "@/lib/admin-auth";
+import { requireReviewer } from "@/lib/admin-auth";
 import { reviewApplication } from "@/lib/review-application";
 import { formatReviewerLabel, getStaffUserById } from "@/lib/staff-users";
 import type { ReviewAction } from "@/lib/discord-application";
@@ -7,7 +7,7 @@ import type { ReviewAction } from "@/lib/discord-application";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: RouteContext) {
-  const auth = await requireStaffSession(request);
+  const auth = await requireReviewer(request);
   if (auth.error) return auth.error;
 
   const { id } = await context.params;

@@ -17,11 +17,15 @@ CREATE TABLE IF NOT EXISTS applications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Every Discord user who signs in gets a row here (not just reviewers). Their
+-- guild roles are stored in discord_roles and refreshed on each sign-in;
+-- reviewer access is derived from those roles plus DISCORD_REVIEWER_ROLE_IDS.
 CREATE TABLE IF NOT EXISTS staff_users (
   id BIGSERIAL PRIMARY KEY,
   discord_id TEXT NOT NULL UNIQUE,
   discord_username TEXT NOT NULL,
   display_name TEXT NOT NULL,
+  discord_roles JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

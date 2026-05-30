@@ -19,6 +19,7 @@ import {
 } from "@/lib/discord-api";
 import { siteConfig } from "@/lib/site-config";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { getStaffSession } from "@/lib/admin-auth";
 
 // Public, unauthenticated endpoint — keep abuse controls here.
 const RATE_LIMIT = 5; // submissions
@@ -53,6 +54,24 @@ async function notifyDiscord(application: StaffApplication, applicationId: numbe
 }
 
 export async function POST(request: Request) {
+  // Must be signed in with Discord — identity comes from the session, never the
+  // client, so an applicant can't submit under someone else's Discord account.
+  let session;
+  try {
+    session = await getStaffSession(request);
+  } catch {
+    return NextResponse.json(
+      { error: "Sign-in is not configured. Set SESSION_SECRET." },
+      { status: 503 },
+    );
+  }
+  if (!session) {
+    return NextResponse.json(
+      { error: "Please sign in with Discord before applying." },
+      { status: 401 },
+    );
+  }
+
   const limit = rateLimit(`apply:${getClientIp(request)}`, RATE_LIMIT, RATE_WINDOW_MS);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -67,6 +86,10 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
+
+  // Authoritative identity from the verified session, regardless of body.
+  body.discordId = session.discordId;
+  body.discordUsername = session.discordUsername;
 
   const validationError = validateStaffApplication(body);
   if (validationError) {

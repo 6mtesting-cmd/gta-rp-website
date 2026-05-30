@@ -5,6 +5,7 @@ export type StaffUser = {
   discordId: string;
   discordUsername: string;
   displayName: string;
+  discordRoles: string[];
   createdAt: string;
 };
 
@@ -13,6 +14,7 @@ type StaffUserRow = {
   discord_id: string;
   discord_username: string;
   display_name: string;
+  discord_roles: string[] | null;
   created_at: string;
 };
 
@@ -22,6 +24,7 @@ function rowToUser(row: StaffUserRow): StaffUser {
     discordId: row.discord_id,
     discordUsername: row.discord_username,
     displayName: row.display_name,
+    discordRoles: Array.isArray(row.discord_roles) ? row.discord_roles : [],
     createdAt: row.created_at,
   };
 }
@@ -53,6 +56,7 @@ export async function upsertStaffUserFromDiscord(discord: {
   username: string;
   globalName: string | null;
   nick: string | null;
+  roles: string[];
 }) {
   const displayName = discord.nick?.trim() || discord.globalName?.trim() || discord.username;
 
@@ -63,6 +67,7 @@ export async function upsertStaffUserFromDiscord(discord: {
         discord_id: discord.id,
         discord_username: discord.username,
         display_name: displayName,
+        discord_roles: discord.roles,
       },
       { onConflict: "discord_id" },
     )

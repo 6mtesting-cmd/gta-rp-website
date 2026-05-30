@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { staffRole } from "@/lib/site-config";
 import {
   emptyScenarioAnswers,
@@ -21,6 +21,13 @@ const initialForm: StaffApplication = {
   whyStaff: "",
   ...emptyScenarioAnswers(),
   agreedToRules: false,
+};
+
+type SessionUser = {
+  userId: number;
+  discordId: string;
+  discordUsername: string;
+  displayName: string;
 };
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
@@ -46,10 +53,60 @@ function Field({
 const inputClass =
   "w-full rounded-lg border border-border bg-white/5 px-4 py-3 text-white placeholder:text-zinc-600 outline-none transition focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/20";
 
+const readOnlyClass =
+  "w-full rounded-lg border border-border bg-white/[0.03] px-4 py-3 text-zinc-300";
+
+function DiscordIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
+      <path d="M20.317 4.369A19.791 19.791 0 0 0 16.885 3.2a13.237 13.237 0 0 0-.635 1.315 18.027 18.027 0 0 0-5.487 0 12.64 12.64 0 0 0-.635-1.315A19.736 19.736 0 0 0 3.677 4.37C1.453 7.885.863 11.337 1.088 14.731c2.063 1.524 4.062 2.451 6.013 3.061a14.978 14.978 0 0 0 1.285-2.081 12.878 12.878 0 0 1-2.032-.974c.172-.125.34-.256.502-.392 3.907 1.823 8.135 1.823 11.998 0 .163.136.33.267.502.392a12.877 12.877 0 0 1-2.031.974 14.978 14.978 0 0 0 1.285 2.081c1.951-.61 3.95-1.537 6.013-3.061.276-3.912-.474-7.327-2.223-10.362ZM8.02 13.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.334-.956 2.419-2.157 2.419Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.419 0 1.334-.946 2.419-2.157 2.419Z" />
+    </svg>
+  );
+}
+
 export function StaffApplicationForm() {
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [form, setForm] = useState<StaffApplication>(initialForm);
   const [status, setStatus] = useState<FormStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Surface an OAuth error bounced back to ?auth=error, then strip it.
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth") === "error") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time post-hydration URL read
+      setError(params.get("message") ?? "Discord sign-in failed.");
+    }
+    if (params.get("auth")) {
+      window.history.replaceState({}, "", "/apply/staff");
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch("/api/auth/staff", { credentials: "include" });
+        if (response.ok) {
+          const data = (await response.json()) as { user: SessionUser | null };
+          if (active && data.user) {
+            setUser(data.user);
+            setForm((prev) => ({
+              ...prev,
+              discordUsername: data.user!.discordUsername,
+              discordId: data.user!.discordId,
+            }));
+          }
+        }
+      } finally {
+        if (active) setSessionLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function updateField<K extends keyof StaffApplication>(
     key: K,
@@ -66,6 +123,7 @@ export function StaffApplicationForm() {
     try {
       const response = await fetch("/api/apply/staff", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
@@ -77,7 +135,11 @@ export function StaffApplicationForm() {
       }
 
       setStatus("success");
-      setForm(initialForm);
+      setForm((prev) => ({
+        ...initialForm,
+        discordUsername: prev.discordUsername,
+        discordId: prev.discordId,
+      }));
     } catch (submitError) {
       setStatus("error");
       setError(
@@ -86,6 +148,34 @@ export function StaffApplicationForm() {
           : "Something went wrong. Please try again.",
       );
     }
+  }
+
+  if (sessionLoading) {
+    return <p className="text-sm text-zinc-400">Loading...</p>;
+  }
+
+  if (!user) {
+    return (
+      <div className="space-y-5">
+        <p className="text-sm text-zinc-400">
+          Sign in with Discord to apply. We use your Discord account so we can
+          verify who you are and contact you about your application — your
+          username and ID are filled in automatically.
+        </p>
+        <a
+          href="/api/auth/discord?returnTo=/apply/staff"
+          className="flex w-full max-w-sm items-center justify-center gap-3 rounded-xl bg-[#5865F2] px-5 py-3 font-medium text-white transition hover:bg-[#4752C4]"
+        >
+          <DiscordIcon />
+          Sign in with Discord
+        </a>
+        {error ? (
+          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
+          </div>
+        ) : null}
+      </div>
+    );
   }
 
   if (status === "success") {
@@ -114,29 +204,24 @@ export function StaffApplicationForm() {
     <form onSubmit={handleSubmit} className="space-y-8">
       <section className="space-y-5">
         <h2 className="text-lg font-semibold text-white">Basic information</h2>
+
+        <div className="rounded-lg border border-border bg-white/[0.03] p-4">
+          <div className="flex items-center gap-2 text-sm text-zinc-300">
+            <DiscordIcon />
+            <span>
+              Applying as{" "}
+              <span className="font-medium text-white">
+                {user.discordUsername}
+              </span>
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            Discord ID {user.discordId} · pulled from your sign-in and submitted
+            automatically.
+          </p>
+        </div>
+
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Discord username" hint="Example: username or username#0000">
-            <input
-              className={inputClass}
-              value={form.discordUsername}
-              onChange={(e) => updateField("discordUsername", e.target.value)}
-              placeholder="Your Discord username"
-              required
-            />
-          </Field>
-          <Field
-            label="Discord ID"
-            hint="Developer Mode → right-click your profile → Copy User ID. Must be exact or you won't get DMs. Also enable 'Allow direct messages from server members' in Discord Privacy settings."
-          >
-            <input
-              className={inputClass}
-              value={form.discordId}
-              onChange={(e) => updateField("discordId", e.target.value)}
-              placeholder="123456789012345678"
-              inputMode="numeric"
-              required
-            />
-          </Field>
           <Field label="In-game name">
             <input
               className={inputClass}
@@ -178,7 +263,7 @@ export function StaffApplicationForm() {
           </Field>
         </div>
         <Field label="Role applying for">
-          <div className={`${inputClass} text-zinc-300`}>{staffRole}</div>
+          <div className={`${readOnlyClass}`}>{staffRole}</div>
         </Field>
       </section>
 

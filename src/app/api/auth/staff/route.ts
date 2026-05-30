@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getStaffSession } from "@/lib/admin-auth";
+import { getStaffSession, isReviewer } from "@/lib/admin-auth";
 import { clearSessionCookie } from "@/lib/staff-auth";
 
 export async function GET(request: Request) {
@@ -10,7 +10,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ user: null }, { status: 401 });
     }
 
-    return NextResponse.json({ user: session });
+    return NextResponse.json({
+      user: session,
+      isReviewer: await isReviewer(session.discordId),
+    });
   } catch {
     return NextResponse.json(
       { error: "Staff login is not configured." },
