@@ -29,25 +29,51 @@ function getDiscordOAuthConfig() {
   return { clientId, clientSecret };
 }
 
-export function getDiscordRedirectUri(request?: Request) {
-  const configured = process.env.DISCORD_OAUTH_REDIRECT_URI?.trim();
-  if (configured) return configured.replace(/\/$/, "");
+function getRequestOrigin(request: Request) {
+  const hostHeader =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (!hostHeader) return null;
 
-  const siteUrl = getSiteUrl(request);
-  return `${siteUrl}/api/auth/discord/callback`;
+  const host = hostHeader.split(",")[0]?.trim();
+  if (!host) return null;
+
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+  const proto =
+    forwardedProto?.split(",")[0]?.trim() ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+
+  return `${proto}://${host}`.replace(/\/$/, "");
 }
 
 export function getSiteUrl(request?: Request) {
+  if (request) {
+    const origin = getRequestOrigin(request);
+    if (origin) return origin;
+  }
+
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) return configured.replace(/\/$/, "");
 
-  if (request) {
-    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-    const proto = request.headers.get("x-forwarded-proto") ?? "http";
-    if (host) return `${proto}://${host}`;
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return `https://${vercelUrl.replace(/\/$/, "")}`;
   }
 
   return "http://localhost:3000";
+}
+
+export function getDiscordRedirectUri(request?: Request) {
+  if (request) {
+    const origin = getRequestOrigin(request);
+    if (origin) {
+      return `${origin}/api/auth/discord/callback`;
+    }
+  }
+
+  const configured = process.env.DISCORD_OAUTH_REDIRECT_URI?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+
+  return `${getSiteUrl()}/api/auth/discord/callback`;
 }
 
 export function buildDiscordAuthorizeUrl(
@@ -84,6 +110,12 @@ export async function exchangeDiscordCode(code: string, redirectUri: string) {
   });
 
   if (!response.ok) {
+    const detail = await response.text();
+    if (detail.includes("invalid_grant") || detail.includes("redirect_uri")) {
+      throw new Error(
+        "Discord redirect URI mismatch. Add this exact URL in the Discord Developer Portal under OAuth2 → Redirects.",
+      );
+    }
     throw new Error("Discord authorization failed.");
   }
 
