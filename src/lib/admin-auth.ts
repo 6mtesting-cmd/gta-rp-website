@@ -20,7 +20,7 @@ export async function getStaffSession(
   const payload = await verifySessionToken(token);
   if (!payload) return null;
 
-  const user = getStaffUserById(payload.userId);
+  const user = await getStaffUserById(payload.userId);
   if (!user || user.email !== payload.email) return null;
 
   return {

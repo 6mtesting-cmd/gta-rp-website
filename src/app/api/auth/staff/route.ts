@@ -56,7 +56,7 @@ async function sendStaffVerificationEmail(
 
 ) {
 
-  const token = createEmailVerificationToken(userId);
+  const token = await createEmailVerificationToken(userId);
 
   const verifyUrl = `${getSiteUrl(request)}/api/auth/verify-email?token=${token}`;
 
@@ -358,7 +358,7 @@ export async function PATCH(request: Request) {
 
 
 
-  const user = getUnverifiedStaffUser(email);
+  const user = await getUnverifiedStaffUser(email);
 
   if (!user) {
 

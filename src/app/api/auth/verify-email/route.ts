@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const result = verifyEmailToken(token);
+  const result = await verifyEmailToken(token);
   if (!result.ok) {
     const url = new URL("/staff/review", request.url);
     url.searchParams.set("verify", "error");

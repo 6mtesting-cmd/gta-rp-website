@@ -27,7 +27,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Invalid review action." }, { status: 400 });
   }
 
-  const user = getStaffUserById(auth.session.userId);
+  const user = await getStaffUserById(auth.session.userId);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }

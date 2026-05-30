@@ -11,7 +11,7 @@ export async function reviewApplication(
   action: ReviewAction,
   reviewedBy: string,
 ) {
-  const stored = getApplication(applicationId);
+  const stored = await getApplication(applicationId);
   if (!stored) {
     return { ok: false as const, error: "Application not found." };
   }
@@ -20,7 +20,7 @@ export async function reviewApplication(
     return { ok: false as const, error: "This application was already reviewed." };
   }
 
-  updateApplicationReview(
+  await updateApplicationReview(
     applicationId,
     statusFromReviewAction(action),
     reviewedBy,

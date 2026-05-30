@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
   const application = body as StaffApplication;
 
-  storeApplication(application);
+  await storeApplication(application);
 
 
 

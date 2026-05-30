@@ -31,10 +31,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const user = getStaffUserByEmail(normalizeEmail(email));
+  const user = await getStaffUserByEmail(normalizeEmail(email));
   if (user) {
     try {
-      const token = createPasswordResetToken(user.id);
+      const token = await createPasswordResetToken(user.id);
       const resetUrl = `${getSiteUrl(request)}/staff/reset-password?token=${token}`;
 
       if (process.env.NODE_ENV === "development") {

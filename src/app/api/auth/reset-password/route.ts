@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ valid: false, error: "Reset link is missing." });
   }
 
-  const result = validatePasswordResetToken(token);
+  const result = await validatePasswordResetToken(token);
   if (!result.ok) {
     return NextResponse.json({ valid: false, error: result.error });
   }
@@ -43,13 +43,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = validatePasswordResetToken(token);
+  const result = await validatePasswordResetToken(token);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
 
   await updateStaffPassword(result.userId, password);
-  deletePasswordResetToken(token);
+  await deletePasswordResetToken(token);
 
   return NextResponse.json({
     success: true,

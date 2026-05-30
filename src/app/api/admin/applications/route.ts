@@ -6,5 +6,6 @@ export async function GET(request: Request) {
   const auth = await requireStaffSession(request);
   if (auth.error) return auth.error;
 
-  return NextResponse.json({ applications: listApplications() });
+  const applications = await listApplications();
+  return NextResponse.json({ applications });
 }

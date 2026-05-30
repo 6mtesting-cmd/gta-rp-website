@@ -1,4 +1,4 @@
-import { getDb } from "./db";
+import { getSupabase } from "./supabase";
 import type { StaffApplication } from "./staff-application";
 import { scenarioQuestions } from "./scenario-questions";
 
@@ -84,7 +84,7 @@ export function toStaffApplication(stored: StoredApplication): StaffApplication 
   return base as StaffApplication;
 }
 
-export function saveApplication(
+export async function saveApplication(
   application: StaffApplication,
   discordMessageId: string | null = null,
 ) {
@@ -92,61 +92,64 @@ export function saveApplication(
     scenarioQuestions.map((q) => [q.key, application[q.key]]),
   );
 
-  const result = getDb()
-    .prepare(
-      `INSERT INTO applications (
-        discord_username, discord_id, in_game_name, age, timezone,
-        hours_per_week, role, experience, why_staff, scenarios_json,
-        discord_message_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      application.discordUsername,
-      application.discordId,
-      application.inGameName,
-      application.age,
-      application.timezone,
-      application.hoursPerWeek,
-      application.role,
-      application.experience,
-      application.whyStaff,
-      JSON.stringify(scenarios),
-      discordMessageId,
-    );
+  const { data, error } = await getSupabase()
+    .from("applications")
+    .insert({
+      discord_username: application.discordUsername,
+      discord_id: application.discordId,
+      in_game_name: application.inGameName,
+      age: application.age,
+      timezone: application.timezone,
+      hours_per_week: application.hoursPerWeek,
+      role: application.role,
+      experience: application.experience,
+      why_staff: application.whyStaff,
+      scenarios_json: JSON.stringify(scenarios),
+      discord_message_id: discordMessageId,
+    })
+    .select("id")
+    .single();
 
-  return Number(result.lastInsertRowid);
+  if (error) throw error;
+  return data.id as number;
 }
 
-export function listApplications() {
-  const rows = getDb()
-    .prepare(
-      `SELECT * FROM applications ORDER BY datetime(created_at) DESC`,
-    )
-    .all() as ApplicationRow[];
+export async function listApplications() {
+  const { data, error } = await getSupabase()
+    .from("applications")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-  return rows.map(rowToApplication);
+  if (error) throw error;
+  return (data as ApplicationRow[]).map(rowToApplication);
 }
 
-export function getApplication(id: number) {
-  const row = getDb()
-    .prepare(`SELECT * FROM applications WHERE id = ?`)
-    .get(id) as ApplicationRow | undefined;
+export async function getApplication(id: number) {
+  const { data, error } = await getSupabase()
+    .from("applications")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
 
-  return row ? rowToApplication(row) : null;
+  if (error) throw error;
+  return data ? rowToApplication(data as ApplicationRow) : null;
 }
 
-export function updateApplicationReview(
+export async function updateApplicationReview(
   id: number,
   status: ApplicationStatus,
   reviewedBy: string,
 ) {
-  getDb()
-    .prepare(
-      `UPDATE applications
-       SET status = ?, reviewed_by = ?, reviewed_at = datetime('now')
-       WHERE id = ?`,
-    )
-    .run(status, reviewedBy, id);
+  const { error } = await getSupabase()
+    .from("applications")
+    .update({
+      status,
+      reviewed_by: reviewedBy,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+
+  if (error) throw error;
 }
 
 export function statusFromReviewAction(
