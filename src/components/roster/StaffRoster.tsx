@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/layout/PageHeader";
 import { RosterGrid } from "@/components/RosterGrid";
 import type { StaffCategory } from "@/lib/discord-staff";
 import { getGroupedDiscordStaffMembers } from "@/lib/discord-staff-cache";
@@ -39,17 +40,12 @@ export async function StaffRoster() {
     grouped.staff.length;
 
   return (
-    <div>
-      <div>
-        <p className="text-sm font-medium uppercase tracking-wider text-violet-400">
-          Team
-        </p>
-        <h2 className="mt-2 text-3xl font-bold text-white">Staff roster</h2>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          Our moderation and leadership team on Discord, synced live from the
-          server.
-        </p>
-      </div>
+    <div className="mt-10">
+      <PageHeader
+        eyebrow="Team"
+        title="Staff roster"
+        description="Our moderation and leadership team on Discord, synced live from the server."
+      />
 
       {loadError ? (
         <p className="mt-8 text-sm text-zinc-500">

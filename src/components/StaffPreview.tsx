@@ -1,3 +1,6 @@
+import { PageContainer } from "@/components/layout/PageContainer";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageSection } from "@/components/layout/PageSection";
 import { StaffMemberCard } from "@/components/StaffMemberCard";
 import { getGroupedDiscordStaffMembers } from "@/lib/discord-staff-cache";
 import { siteConfig } from "@/lib/site-config";
@@ -17,24 +20,20 @@ export async function StaffPreview() {
   }
 
   return (
-    <section className="border-t border-white/10 bg-white/[0.02]">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-wider text-violet-400">
-            Team
-          </p>
-          <h2 className="mt-2 text-3xl font-bold text-white">Leadership</h2>
-          <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            The founders behind {siteConfig.name}.
-          </p>
-        </div>
+    <PageSection>
+      <PageContainer>
+        <PageHeader
+          eyebrow="Team"
+          title="Leadership"
+          description={`The founders behind ${siteConfig.name}.`}
+        />
 
         {loadError ? (
-          <p className="mt-8 text-sm text-zinc-500">
+          <p className="mt-10 text-sm text-zinc-500">
             Leadership list is temporarily unavailable.
           </p>
         ) : founders.length === 0 ? (
-          <p className="mt-8 text-sm text-zinc-500">
+          <p className="mt-10 text-sm text-zinc-500">
             No founders found on Discord yet.
           </p>
         ) : (
@@ -44,7 +43,7 @@ export async function StaffPreview() {
             ))}
           </div>
         )}
-      </div>
-    </section>
+      </PageContainer>
+    </PageSection>
   );
 }

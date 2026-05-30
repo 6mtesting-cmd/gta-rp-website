@@ -44,7 +44,7 @@ function Field({
 }
 
 const inputClass =
-  "w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-white placeholder:text-zinc-600 outline-none transition focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/20";
+  "w-full rounded-lg border border-border bg-white/5 px-4 py-3 text-white placeholder:text-zinc-600 outline-none transition focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/20";
 
 export function StaffApplicationForm() {
   const [form, setForm] = useState<StaffApplication>(initialForm);
@@ -230,7 +230,7 @@ export function StaffApplicationForm() {
         ))}
       </section>
 
-      <label className="flex items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
+      <label className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4">
         <input
           type="checkbox"
           checked={form.agreedToRules}

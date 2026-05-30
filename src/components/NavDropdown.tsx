@@ -58,7 +58,7 @@ export function NavDropdown({ label, items }: NavDropdownProps) {
 
       {open && (
         <div className="absolute left-0 top-full z-50 min-w-[180px] pt-1">
-          <div className="rounded-xl border border-white/10 bg-[#12121a] py-1 shadow-xl shadow-black/40">
+          <div className="rounded-xl border border-border bg-background py-1 shadow-xl shadow-black/40">
             {items.map((item) => (
               <Link
                 key={item.href}

@@ -26,7 +26,7 @@ export function StaffMemberCard({ member }: StaffMemberCardProps) {
 
   return (
     <article
-      className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+      className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4"
       suppressHydrationWarning
     >
       <Image

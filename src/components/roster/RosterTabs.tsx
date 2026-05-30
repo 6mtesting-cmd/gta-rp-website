@@ -25,7 +25,7 @@ export function RosterTabs({ activeTab }: RosterTabsProps) {
   }
 
   return (
-    <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
+    <div className="inline-flex rounded-xl border border-border bg-surface p-1">
       {TABS.map((tab) => {
         const isActive = activeTab === tab.id;
 

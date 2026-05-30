@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/layout/PageHeader";
 import { RosterGrid } from "@/components/RosterGrid";
 import {
   fetchGroupedDiscordPoliceMembers,
@@ -29,17 +30,12 @@ export async function PoliceRoster() {
   );
 
   return (
-    <div>
-      <div>
-        <p className="text-sm font-medium uppercase tracking-wider text-violet-400">
-          Department
-        </p>
-        <h2 className="mt-2 text-3xl font-bold text-white">Police roster</h2>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-          Active department members, live synced from Discord whenever you view
-          this page.
-        </p>
-      </div>
+    <div className="mt-10">
+      <PageHeader
+        eyebrow="Department"
+        title="Police roster"
+        description="Active department members, live synced from Discord whenever you view this page."
+      />
 
       {loadError ? (
         <p className="mt-8 text-sm text-zinc-500">
