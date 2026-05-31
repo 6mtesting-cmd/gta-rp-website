@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   clearOAuthStateCookie,
   clearReturnToCookie,
+  discordAvatarUrl,
   exchangeDiscordCode,
   fetchDiscordUser,
   fetchGuildMember,
@@ -76,6 +77,7 @@ export async function GET(request: Request) {
       globalName: discordUser.global_name,
       nick,
       roles,
+      image: discordAvatarUrl(discordUser.id, discordUser.avatar),
     });
     const sessionToken = await createSessionToken(user);
 

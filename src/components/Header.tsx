@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthNav } from "@/components/AuthNav";
 import { NavDropdown } from "@/components/NavDropdown";
 import { siteConfig } from "@/lib/site-config";
 
@@ -43,6 +44,7 @@ export function Header() {
           >
             Discord
           </a>
+          <AuthNav />
         </nav>
       </div>
     </header>

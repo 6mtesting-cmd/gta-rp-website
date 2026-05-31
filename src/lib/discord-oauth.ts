@@ -27,13 +27,25 @@ export type DiscordOAuthUser = {
   id: string;
   username: string;
   global_name: string | null;
+  avatar: string | null;
 };
 
 export type DiscordGuildMember = {
   roles: string[];
   nick: string | null;
+  joined_at: string | null;
   user: DiscordOAuthUser;
 };
+
+// Resolves a user's Discord avatar to a CDN URL, falling back to the default
+// avatar derived from their snowflake.
+export function discordAvatarUrl(id: string, avatar: string | null): string {
+  if (avatar) {
+    return `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=256`;
+  }
+  const index = Number((BigInt(id) >> BigInt(22)) % BigInt(6));
+  return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
 
 function getDiscordOAuthConfig() {
   const clientId = process.env.DISCORD_CLIENT_ID?.trim();

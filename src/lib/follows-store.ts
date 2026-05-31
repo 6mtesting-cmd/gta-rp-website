@@ -1,0 +1,141 @@
+import { getSupabase } from "./supabase";
+import type { ProfileUserCard } from "./profile-types";
+
+const LIST_CAP = 100;
+
+type StaffUserCardRow = {
+  discord_id: string;
+  display_name: string;
+  discord_username: string;
+  image: string | null;
+};
+
+function rowToCard(row: StaffUserCardRow): ProfileUserCard {
+  return {
+    discordId: row.discord_id,
+    name: row.display_name,
+    username: row.discord_username,
+    image: row.image,
+  };
+}
+
+// Idempotent follow: no-op on self-follow, and ignores the duplicate-key error
+// from the UNIQUE(follower_id, following_id) constraint so re-follows are safe.
+export async function followUser(
+  followerId: number,
+  followingId: number,
+): Promise<void> {
+  if (followerId === followingId) return;
+
+  const { error } = await getSupabase()
+    .from("follows")
+    .upsert(
+      { follower_id: followerId, following_id: followingId },
+      { onConflict: "follower_id,following_id", ignoreDuplicates: true },
+    );
+
+  if (error) throw error;
+}
+
+export async function unfollowUser(
+  followerId: number,
+  followingId: number,
+): Promise<void> {
+  const { error } = await getSupabase()
+    .from("follows")
+    .delete()
+    .eq("follower_id", followerId)
+    .eq("following_id", followingId);
+
+  if (error) throw error;
+}
+
+export async function isFollowing(
+  followerId: number,
+  followingId: number,
+): Promise<boolean> {
+  const { count, error } = await getSupabase()
+    .from("follows")
+    .select("id", { count: "exact", head: true })
+    .eq("follower_id", followerId)
+    .eq("following_id", followingId);
+
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
+export async function countFollowers(userId: number): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from("follows")
+    .select("id", { count: "exact", head: true })
+    .eq("following_id", userId);
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function countFollowing(userId: number): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from("follows")
+    .select("id", { count: "exact", head: true })
+    .eq("follower_id", userId);
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
+// Resolves a set of users rows by primary key into profile cards,
+// preserving the caller's ordering (newest-follow first).
+async function loadUserCards(userIds: number[]): Promise<ProfileUserCard[]> {
+  if (userIds.length === 0) return [];
+
+  const { data, error } = await getSupabase()
+    .from("users")
+    .select("id, discord_id, display_name, discord_username, image")
+    .in("id", userIds);
+
+  if (error) throw error;
+
+  const byId = new Map<number, ProfileUserCard>();
+  for (const row of (data ?? []) as (StaffUserCardRow & { id: number })[]) {
+    byId.set(row.id, rowToCard(row));
+  }
+
+  return userIds
+    .map((id) => byId.get(id))
+    .filter((card): card is ProfileUserCard => Boolean(card));
+}
+
+// Users who follow `userId`, newest first, capped.
+export async function listFollowers(userId: number): Promise<ProfileUserCard[]> {
+  const { data, error } = await getSupabase()
+    .from("follows")
+    .select("follower_id")
+    .eq("following_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(LIST_CAP);
+
+  if (error) throw error;
+
+  const ids = ((data ?? []) as { follower_id: number }[]).map(
+    (row) => row.follower_id,
+  );
+  return loadUserCards(ids);
+}
+
+// Users `userId` follows, newest first, capped.
+export async function listFollowing(userId: number): Promise<ProfileUserCard[]> {
+  const { data, error } = await getSupabase()
+    .from("follows")
+    .select("following_id")
+    .eq("follower_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(LIST_CAP);
+
+  if (error) throw error;
+
+  const ids = ((data ?? []) as { following_id: number }[]).map(
+    (row) => row.following_id,
+  );
+  return loadUserCards(ids);
+}
