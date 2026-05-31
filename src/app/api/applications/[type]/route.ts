@@ -7,6 +7,7 @@ import {
   getType,
   createSubmission,
   validateResponses,
+  ensureDefaultApplicationTypes,
 } from "@/lib/application-store";
 
 type RouteContext = { params: Promise<{ type: string }> };
@@ -16,6 +17,9 @@ export async function GET(_request: Request, context: RouteContext) {
   const { type: slug } = await context.params;
 
   try {
+    // Seed built-in types (e.g. "moderator") so direct navigation works even
+    // if the listing endpoint hasn't been hit yet.
+    await ensureDefaultApplicationTypes();
     const type = await getType(slug);
     // 404 for both missing and closed types so a closed form isn't probeable.
     if (!type || !type.isOpen) {

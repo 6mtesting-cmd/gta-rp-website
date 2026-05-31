@@ -60,25 +60,29 @@ export function DynamicApplicationForm({ slug }: DynamicApplicationFormProps) {
           if (!cancelled) setLoadState("missing");
           return;
         }
-        const typeData = (await typeResponse.json().catch(() => ({}))) as
-          | ApplicationType
-          | { error?: string };
+        const typeData = (await typeResponse.json().catch(() => ({}))) as {
+          type?: ApplicationType;
+          error?: string;
+        };
         if (!typeResponse.ok) {
           throw new Error(
-            ("error" in typeData && typeData.error) ||
-              "Failed to load this application.",
+            typeData.error || "Failed to load this application.",
           );
+        }
+        if (!typeData.type) {
+          if (!cancelled) setLoadState("missing");
+          return;
         }
 
         const draftData = draftResponse.ok
-          ? ((await draftResponse.json().catch(() => null)) as
-              | ApplicationDraft
-              | null)
+          ? ((await draftResponse.json().catch(() => null)) as {
+              draft?: ApplicationDraft | null;
+            } | null)
           : null;
 
         if (cancelled) return;
-        setType(typeData as ApplicationType);
-        const initial = draftData?.responses ?? {};
+        setType(typeData.type);
+        const initial = draftData?.draft?.responses ?? {};
         setResponses(initial);
         latestResponses.current = initial;
         setLoadState("ready");
@@ -293,7 +297,9 @@ export function DynamicApplicationForm({ slug }: DynamicApplicationFormProps) {
     );
   }
 
-  const questions = [...type.questions].sort((a, b) => a.order - b.order);
+  const questions = [...(type.questions ?? [])].sort(
+    (a, b) => a.order - b.order,
+  );
 
   return (
     <>
