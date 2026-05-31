@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import {
+  getHardcodedDefault,
   getViewerContextFromRequest,
   invalidatePermissionCache,
 } from "@/lib/permissions";
@@ -22,7 +23,19 @@ export async function GET(request: Request) {
 
   try {
     const grants = await listAllGrants();
-    return NextResponse.json({ grants });
+
+    // Built-in defaults per (role, scope) so the UI can show a third "default"
+    // state for cells that have no explicit saved grant.
+    const defaults: Record<string, Record<string, boolean>> = {};
+    for (const role of ROLE_HIERARCHY) {
+      const row: Record<string, boolean> = {};
+      for (const scope of PERMISSION_SCOPES) {
+        row[scope] = getHardcodedDefault(role, scope);
+      }
+      defaults[role] = row;
+    }
+
+    return NextResponse.json({ grants, defaults });
   } catch (error) {
     console.error("GET /api/admin/permissions failed:", error);
     return NextResponse.json(

@@ -71,8 +71,8 @@ export default async function AdminPermissionsPage() {
     <PageContainer>
       <PageHeader
         eyebrow="Admin"
-        title="Role permissions"
-        description="Grant or revoke permission scopes per role."
+        title="Permission Matrix"
+        description="Control who can access what across the app. Webmaster always has full access."
       />
       <PermissionMatrix />
     </PageContainer>

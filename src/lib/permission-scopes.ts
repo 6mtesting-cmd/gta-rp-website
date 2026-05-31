@@ -26,3 +26,30 @@ export const PERMISSION_SCOPE_LABELS: Record<PermissionScope, string> = {
   "webhooks.manage": "Manage webhooks",
   "settings.manage": "Manage site settings",
 };
+
+// Scopes grouped into collapsible sections for the permission matrix UI.
+export type PermissionCategory = {
+  label: string;
+  scopes: PermissionScope[];
+};
+
+export const PERMISSION_CATEGORIES: PermissionCategory[] = [
+  {
+    label: "Applications",
+    scopes: ["applications.review", "applications.manage"],
+  },
+  {
+    label: "Community",
+    scopes: ["rosters.manage", "users.manage"],
+  },
+  {
+    label: "System",
+    scopes: [
+      "analytics.view",
+      "errors.view",
+      "webhooks.manage",
+      "settings.manage",
+      "permissions.manage",
+    ],
+  },
+];
