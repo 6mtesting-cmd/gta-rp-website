@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import {
   clearOAuthStateCookie,
   clearReturnToCookie,
-  discordAvatarUrl,
   exchangeDiscordCode,
   fetchDiscordUser,
   fetchGuildMember,
@@ -12,6 +11,7 @@ import {
   getReturnToFromRequest,
   getSiteUrl,
   redirectWithAuthError,
+  resolveUserAvatar,
 } from "@/lib/discord-oauth";
 import {
   buildSessionCookie,
@@ -61,6 +61,7 @@ export async function GET(request: Request) {
     // non-member simply has no roles. Reviewer access is derived from roles.
     let roles: string[] = [];
     let nick: string | null = null;
+    let memberAvatar: string | null = null;
     const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
     const guildId = process.env.DISCORD_GUILD_ID?.trim();
     if (botToken && guildId) {
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
       if (member) {
         roles = member.roles;
         nick = member.nick;
+        memberAvatar = member.avatar;
       }
     }
 
@@ -77,7 +79,14 @@ export async function GET(request: Request) {
       globalName: discordUser.global_name,
       nick,
       roles,
-      image: discordAvatarUrl(discordUser.id, discordUser.avatar),
+      // Prefer the user's server (per-guild) photo, then their global avatar.
+      // Re-resolved on every login so it stays current.
+      image: resolveUserAvatar({
+        userId: discordUser.id,
+        userAvatar: discordUser.avatar,
+        guildId,
+        memberAvatar,
+      }),
     });
     const sessionToken = await createSessionToken(user);
 

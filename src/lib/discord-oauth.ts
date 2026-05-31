@@ -33,18 +33,46 @@ export type DiscordOAuthUser = {
 export type DiscordGuildMember = {
   roles: string[];
   nick: string | null;
+  avatar: string | null; // per-guild (server) avatar hash, if the user set one
   joined_at: string | null;
   user: DiscordOAuthUser;
 };
 
-// Resolves a user's Discord avatar to a CDN URL, falling back to the default
-// avatar derived from their snowflake.
+function avatarExt(hash: string): string {
+  return hash.startsWith("a_") ? "gif" : "png";
+}
+
+// Resolves a user's global Discord avatar to a CDN URL, falling back to the
+// default avatar derived from their snowflake.
 export function discordAvatarUrl(id: string, avatar: string | null): string {
   if (avatar) {
-    return `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=256`;
+    return `https://cdn.discordapp.com/avatars/${id}/${avatar}.${avatarExt(avatar)}?size=256`;
   }
   const index = Number((BigInt(id) >> BigInt(22)) % BigInt(6));
   return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+// The server-specific (per-guild) avatar a user set for this Discord server.
+export function discordGuildAvatarUrl(
+  guildId: string,
+  userId: string,
+  memberAvatar: string,
+): string {
+  return `https://cdn.discordapp.com/guilds/${guildId}/users/${userId}/avatars/${memberAvatar}.${avatarExt(memberAvatar)}?size=256`;
+}
+
+// The avatar to store for a user: prefer their server photo, then their global
+// avatar, then the Discord default.
+export function resolveUserAvatar(args: {
+  userId: string;
+  userAvatar: string | null;
+  guildId?: string | null;
+  memberAvatar?: string | null;
+}): string {
+  if (args.guildId && args.memberAvatar) {
+    return discordGuildAvatarUrl(args.guildId, args.userId, args.memberAvatar);
+  }
+  return discordAvatarUrl(args.userId, args.userAvatar);
 }
 
 function getDiscordOAuthConfig() {
