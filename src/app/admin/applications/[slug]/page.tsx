@@ -52,7 +52,7 @@ export default async function AdminApplicationEditPage({
     );
   }
 
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("applications.manage")) {
     return (
       <PageContainer>
         <PageHeader eyebrow="Admin" title="Edit application" />

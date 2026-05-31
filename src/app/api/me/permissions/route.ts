@@ -1,18 +1,23 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
-import { getGrantedScopes } from "@/lib/role-permissions-store";
+import {
+  getViewerContextFromRequest,
+  getPermissionsForRole,
+} from "@/lib/permissions";
 
-// The current viewer's granted permission scopes. Anonymous viewers (or those
-// without a role) simply get an empty list rather than an error.
+// The current viewer's effective permission scopes (DB grants + hardcoded
+// defaults + webmaster/founder bypass). Anonymous viewers get an empty list.
 export async function GET(request: Request) {
   const ctx = await getViewerContextFromRequest(request);
-  if (!ctx || !ctx.role) {
+  if (!ctx) {
     return NextResponse.json({ scopes: [] });
   }
 
   try {
-    const scopes = await getGrantedScopes(ctx.role);
+    const resolved = await getPermissionsForRole(ctx.role, ctx.isWebmaster);
+    const scopes = Object.entries(resolved)
+      .filter(([, granted]) => granted)
+      .map(([scope]) => scope);
     return NextResponse.json({ scopes });
   } catch (error) {
     console.error("GET /api/me/permissions failed:", error);

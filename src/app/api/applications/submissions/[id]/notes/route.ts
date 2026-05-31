@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requireReviewer } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/permissions";
 import { addNote, getSubmission } from "@/lib/application-store";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -15,8 +15,8 @@ function parseId(raw: string): number | null {
 
 // POST: a reviewer (Moderator+) adds an internal note to a submission.
 export async function POST(request: Request, context: RouteContext) {
-  const auth = await requireReviewer(request);
-  if (auth.error) return auth.error;
+  const auth = await requirePermission(request, "applications.review");
+  if ("error" in auth) return auth.error;
 
   const { id: rawId } = await context.params;
   const id = parseId(rawId);
@@ -55,7 +55,7 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const note = await addNote(id, auth.session.userId, trimmed);
+    const note = await addNote(id, auth.ctx.userId, trimmed);
     return NextResponse.json({ note }, { status: 201 });
   } catch (error) {
     console.error("Failed to add note:", error);

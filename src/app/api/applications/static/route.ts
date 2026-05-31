@@ -14,7 +14,7 @@ async function requireAdmin(request: Request) {
       error: NextResponse.json({ error: "Unauthorized." }, { status: 401 }),
     };
   }
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("applications.manage")) {
     return {
       error: NextResponse.json({ error: "Forbidden." }, { status: 403 }),
     };

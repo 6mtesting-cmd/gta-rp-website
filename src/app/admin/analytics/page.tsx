@@ -42,7 +42,7 @@ export default async function AdminAnalyticsPage() {
     );
   }
 
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("analytics.view")) {
     return (
       <PageContainer>
         <PageHeader eyebrow="Admin" title="Analytics" />

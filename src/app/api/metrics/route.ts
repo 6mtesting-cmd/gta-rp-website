@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { getSupabase } from "@/lib/supabase";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,13 +17,8 @@ function dayKey(date: Date): string {
 }
 
 export async function GET(request: Request) {
-  const ctx = await getViewerContextFromRequest(request);
-  if (!ctx) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  if (!ctx.isAdmin) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
+  const auth = await requirePermission(request, "analytics.view");
+  if ("error" in auth) return auth.error;
 
   const supabase = getSupabase();
 

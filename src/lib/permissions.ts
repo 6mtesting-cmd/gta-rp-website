@@ -1,48 +1,206 @@
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 
 import { getStaffSession } from "./admin-auth";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
 import { getStaffUserById } from "./staff-users";
-import { roleRank, STAFF_MIN_RANK, ADMIN_MIN_RANK, type StaffRole } from "./roles";
+import {
+  ADMIN_ROLES,
+  STAFF_ROLES,
+  ROLE_HIERARCHY,
+  roleRank,
+  type StaffRole,
+} from "./roles";
+import { listAllGrants } from "./role-permissions-store";
+import { PERMISSION_SCOPES, type PermissionScope } from "./permission-scopes";
+
+// ===========================================================================
+// Scope-based RBAC — mirrors community-forum's permissions.ts. Access is driven
+// by the role_permissions table (edited live in /admin/permissions) layered
+// over hardcoded defaults, with a webmaster absolute-bypass on top.
+//
+// Webmaster sits ABOVE founder, is set ONLY in the DB (users.is_webmaster),
+// is never shown as a "role" (the site shows the staff role), and gets EVERY
+// permission. Founder gets everything by default but stays toggleable.
+// ===========================================================================
 
 export type Permissions = {
-  isStaff: boolean; // edit roster members, /staff portal, review applications
-  isAdmin: boolean; // create/manage rosters, /admin
-  isWebmaster: boolean; // delete rosters (DB-only flag)
+  isStaff: boolean; // can review applications / staff portal
+  isAdmin: boolean; // holds any management-tier scope
+  isWebmaster: boolean; // DB-only absolute bypass
 };
 
-// Permissions come from the user's stored role (synced at login) plus the
-// DB-only webmaster flag. Webmasters keep their displayed staff role but gain
-// delete powers regardless of rank.
-export function computePermissions(
+// Scopes that make someone "admin" for coarse gates / nav.
+const ADMIN_SCOPES: PermissionScope[] = [
+  "applications.manage",
+  "rosters.manage",
+  "users.manage",
+  "errors.view",
+  "permissions.manage",
+  "analytics.view",
+];
+
+// ---------------------------------------------------------------------------
+// Grant cache (short TTL so portal edits propagate quickly)
+// ---------------------------------------------------------------------------
+type PermissionCache = { map: Map<string, boolean>; expiresAt: number };
+let permissionCache: PermissionCache | null = null;
+const CACHE_TTL_MS = 5_000;
+
+function grantKey(role: string, permission: string): string {
+  return `${role}:${permission}`;
+}
+
+async function loadGrants(): Promise<Map<string, boolean>> {
+  const now = Date.now();
+  if (permissionCache && permissionCache.expiresAt > now) {
+    return permissionCache.map;
+  }
+  const map = new Map<string, boolean>();
+  for (const grant of await listAllGrants()) {
+    map.set(grantKey(grant.role, grant.permission), grant.granted);
+  }
+  permissionCache = { map, expiresAt: now + CACHE_TTL_MS };
+  return map;
+}
+
+export function invalidatePermissionCache(): void {
+  permissionCache = null;
+}
+
+// ---------------------------------------------------------------------------
+// Core checks
+// ---------------------------------------------------------------------------
+
+// Hardcoded defaults (safety net), by role rank — used when the DB has no row.
+// Founder defaults to everything (but is overridable in the matrix).
+export function getHardcodedDefault(
+  role: StaffRole | null,
+  permission: string,
+): boolean {
+  if (!role) return false;
+  // Founder is owner-equivalent: everything by default (still toggleable).
+  if (role === "founder") return true;
+
+  // Admin/manager roles: the management surface (not permissions.manage).
+  if (ADMIN_ROLES.includes(role)) {
+    if (
+      permission === "applications.review" ||
+      permission === "applications.manage" ||
+      permission === "rosters.manage" ||
+      permission === "analytics.view" ||
+      permission === "errors.view" ||
+      permission === "users.manage"
+    ) {
+      return true;
+    }
+  }
+
+  // Staff roles: review applications.
+  if (STAFF_ROLES.includes(role) && permission === "applications.review") {
+    return true;
+  }
+
+  return false;
+}
+
+// Roles at or below `role` in seniority — the role itself plus all juniors.
+// Senior roles inherit every permission their juniors hold.
+function inheritedRoles(role: StaffRole): StaffRole[] {
+  const rank = roleRank(role);
+  return ROLE_HIERARCHY.filter((other) => roleRank(other) <= rank);
+}
+
+// A single role's OWN grant for a scope: explicit DB value if set, else the
+// hardcoded default. (No inheritance at this level.)
+function ownGrant(
+  map: Map<string, boolean>,
+  role: StaffRole,
+  permission: string,
+): boolean {
+  const key = grantKey(role, permission);
+  if (map.has(key)) return map.get(key)!;
+  return getHardcodedDefault(role, permission);
+}
+
+// Resolution order: webmaster bypass -> inherited grant (this role OR any
+// junior role, via DB grant or hardcoded default).
+export async function hasPermission(
   role: StaffRole | null,
   isWebmaster: boolean,
-): Permissions {
-  const rank = roleRank(role);
+  permission: PermissionScope | string,
+): Promise<boolean> {
+  if (isWebmaster) return true;
+  if (!role) return false;
+
+  const map = await loadGrants();
+  return inheritedRoles(role).some((r) => ownGrant(map, r, permission));
+}
+
+// Every scope -> granted, for a role (used by the matrix / me route).
+export async function getPermissionsForRole(
+  role: StaffRole | null,
+  isWebmaster: boolean,
+): Promise<Record<string, boolean>> {
+  const result: Record<string, boolean> = {};
+
+  if (isWebmaster) {
+    for (const scope of PERMISSION_SCOPES) result[scope] = true;
+    return result;
+  }
+
+  const map = await loadGrants();
+  const roles = role ? inheritedRoles(role) : [];
+  for (const scope of PERMISSION_SCOPES) {
+    result[scope] = roles.some((r) => ownGrant(map, r, scope));
+  }
+  return result;
+}
+
+// The granted scope list for a role (the resolved set).
+export async function getGrantedScopeList(
+  role: StaffRole | null,
+  isWebmaster: boolean,
+): Promise<string[]> {
+  const resolved = await getPermissionsForRole(role, isWebmaster);
+  return Object.entries(resolved)
+    .filter(([, granted]) => granted)
+    .map(([scope]) => scope);
+}
+
+// Coarse boolean flags derived from the resolved scope set.
+export function deriveFlags(scopes: string[], isWebmaster: boolean): Permissions {
   return {
-    isStaff: rank >= STAFF_MIN_RANK,
-    isAdmin: rank >= ADMIN_MIN_RANK,
-    isWebmaster: Boolean(isWebmaster),
+    isStaff: scopes.includes("applications.review"),
+    isAdmin: scopes.some((scope) => (ADMIN_SCOPES as string[]).includes(scope)),
+    isWebmaster,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Viewer context
+// ---------------------------------------------------------------------------
 
 export type ViewerContext = {
   userId: number;
   discordId: string;
   role: StaffRole | null;
+  scopes: string[];
 } & Permissions;
 
-function toContext(user: {
+async function buildContext(user: {
   id: number;
   discordId: string;
   role: StaffRole | null;
   isWebmaster: boolean;
-}): ViewerContext {
+}): Promise<ViewerContext> {
+  const scopes = await getGrantedScopeList(user.role, user.isWebmaster);
   return {
     userId: user.id,
     discordId: user.discordId,
     role: user.role,
-    ...computePermissions(user.role, user.isWebmaster),
+    scopes,
+    ...deriveFlags(scopes, user.isWebmaster),
   };
 }
 
@@ -56,7 +214,7 @@ export async function getViewerContextFromRequest(
   const user = await getStaffUserById(session.userId);
   if (!user) return null;
 
-  return toContext(user);
+  return buildContext(user);
 }
 
 // For server components (read the session cookie directly). Null if anonymous.
@@ -72,8 +230,27 @@ export async function getViewerContextFromCookies(): Promise<ViewerContext | nul
     const user = await getStaffUserById(payload.userId);
     if (!user || user.discordId !== payload.discordId) return null;
 
-    return toContext(user);
+    return buildContext(user);
   } catch {
     return null;
   }
+}
+
+// Gate for a specific scope in route handlers. Returns { error } or { ctx }.
+export async function requirePermission(
+  request: Request,
+  scope: PermissionScope,
+) {
+  const ctx = await getViewerContextFromRequest(request);
+  if (!ctx) {
+    return {
+      error: NextResponse.json({ error: "Unauthorized." }, { status: 401 }),
+    };
+  }
+  if (!ctx.scopes.includes(scope)) {
+    return {
+      error: NextResponse.json({ error: "Forbidden." }, { status: 403 }),
+    };
+  }
+  return { ctx };
 }

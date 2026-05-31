@@ -45,7 +45,7 @@ export default async function AdminApplicationsPage() {
     );
   }
 
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("applications.manage")) {
     return (
       <PageContainer>
         <PageHeader eyebrow="Admin" title="Manage applications" />

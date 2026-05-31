@@ -54,8 +54,8 @@ export default async function RosterEditPage({
     );
   }
 
-  // Signed in without a staff role.
-  if (!ctx.isStaff) {
+  // Signed in without roster-management permission.
+  if (!ctx.scopes.includes("rosters.manage")) {
     return (
       <PageContainer>
         <PageHeader eyebrow="Staff" title="Edit rosters" />

@@ -21,11 +21,14 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
   if (!roster) return null;
 
   const viewer = await getViewerContextFromCookies();
+  // Roster editing (the Edit button, hidden members, notes) is gated on the
+  // rosters.manage scope, matching the member-edit API gate.
+  const canManage = !!viewer && viewer.scopes.includes("rosters.manage");
   const permissions: RosterViewerPermissions = {
     isAuthenticated: !!viewer,
     isAdmin: !!viewer?.isAdmin,
     isWebmaster: !!viewer?.isWebmaster,
-    isStaff: !!viewer?.isStaff,
+    isStaff: canManage,
   };
 
   const [rows, directory] = await Promise.all([

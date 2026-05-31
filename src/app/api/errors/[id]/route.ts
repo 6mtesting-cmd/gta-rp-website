@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { resolveError } from "@/lib/error-store";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -12,13 +12,9 @@ function parseId(raw: string): number | null {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const ctx = await getViewerContextFromRequest(request);
-  if (!ctx) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  if (!ctx.isAdmin) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
+  const auth = await requirePermission(request, "errors.view");
+  if ("error" in auth) return auth.error;
+  const { ctx } = auth;
 
   const { id: rawId } = await context.params;
   const id = parseId(rawId);

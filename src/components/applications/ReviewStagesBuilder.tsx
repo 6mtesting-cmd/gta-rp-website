@@ -4,7 +4,7 @@ import type {
   ReviewStage,
   ReviewStageAction,
 } from "@/lib/application-types";
-import { ROLE_TIERS } from "@/lib/roles";
+import { ROLE_HIERARCHY, formatRoleDisplay } from "@/lib/roles";
 
 type ReviewStagesBuilderProps = {
   stages: ReviewStage[];
@@ -41,7 +41,7 @@ export function ReviewStagesBuilder({
   function add() {
     const stage: ReviewStage = {
       stage: stages.length + 1,
-      role: ROLE_TIERS[0]?.key ?? "moderator",
+      role: "moderator",
       action: "review_requirements",
     };
     onChange(renumber([...stages, stage]));
@@ -137,9 +137,9 @@ export function ReviewStagesBuilder({
                       disabled={disabled}
                       className={FIELD_CLASS}
                     >
-                      {ROLE_TIERS.map((tier) => (
-                        <option key={tier.key} value={tier.key}>
-                          {tier.label}
+                      {ROLE_HIERARCHY.map((role) => (
+                        <option key={role} value={role}>
+                          {formatRoleDisplay(role)}
                         </option>
                       ))}
                     </select>

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getStaffSession } from "@/lib/admin-auth";
 import { clearSessionCookie } from "@/lib/staff-auth";
 import { getStaffUserById, touchLastActive } from "@/lib/staff-users";
-import { computePermissions } from "@/lib/permissions";
+import { getGrantedScopeList, deriveFlags } from "@/lib/permissions";
 
 export async function GET(request: Request) {
   try {
@@ -21,10 +21,11 @@ export async function GET(request: Request) {
       console.error("Failed to update last_active:", error);
     }
 
-    const permissions = computePermissions(
+    const scopes = await getGrantedScopeList(
       user?.role ?? null,
       user?.isWebmaster ?? false,
     );
+    const permissions = deriveFlags(scopes, user?.isWebmaster ?? false);
 
     return NextResponse.json({
       user: {
@@ -34,6 +35,7 @@ export async function GET(request: Request) {
       },
       isReviewer: permissions.isStaff,
       permissions,
+      scopes,
     });
   } catch {
     return NextResponse.json(

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import {
   PERMISSION_SCOPES,
   PERMISSION_SCOPE_LABELS,
 } from "@/lib/permission-scopes";
-import { ROLE_TIERS } from "@/lib/roles";
+import { ROLE_HIERARCHY, formatRoleDisplay } from "@/lib/roles";
 
 type Grant = { role: string; permission: string; granted: boolean };
 
@@ -21,10 +21,7 @@ export function PermissionMatrix() {
   const [error, setError] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  const roles = useMemo(
-    () => [...ROLE_TIERS].sort((a, b) => a.rank - b.rank),
-    [],
-  );
+  const roles = ROLE_HIERARCHY;
 
   useEffect(() => {
     let cancelled = false;
@@ -145,24 +142,24 @@ export function PermissionMatrix() {
             <tbody>
               {roles.map((role) => (
                 <tr
-                  key={role.key}
+                  key={role}
                   className="border-b border-border last:border-b-0"
                 >
                   <th
                     scope="row"
                     className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-medium text-white"
                   >
-                    {role.label}
+                    {formatRoleDisplay(role)}
                   </th>
                   {PERMISSION_SCOPES.map((scope) => {
-                    const key = keyOf(role.key, scope);
+                    const key = keyOf(role, scope);
                     const checked = grants.get(key) ?? false;
                     const saving = savingKey === key;
                     return (
                       <td key={scope} className="px-4 py-3 text-center">
                         <label className="inline-flex items-center justify-center">
                           <span className="sr-only">
-                            {PERMISSION_SCOPE_LABELS[scope]} for {role.label}
+                            {PERMISSION_SCOPE_LABELS[scope]} for {formatRoleDisplay(role)}
                           </span>
                           <input
                             type="checkbox"
@@ -170,7 +167,7 @@ export function PermissionMatrix() {
                             disabled={saving}
                             onChange={(event) =>
                               void toggle(
-                                role.key,
+                                role,
                                 scope,
                                 event.target.checked,
                               )
@@ -192,7 +189,9 @@ export function PermissionMatrix() {
       )}
 
       <p className="text-xs text-zinc-600">
-        Grants layer on top of the static role tiers. Changes save immediately.
+        Grants are cumulative — a more senior role inherits every permission held
+        by the roles below it. Each toggle sets that role&apos;s own grant;
+        changes save immediately.
       </p>
     </div>
   );

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requireReviewer } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/permissions";
 import { applyReviewAction } from "@/lib/application-store";
 import { createNotification } from "@/lib/notifications-store";
 import type { ApplicationReviewAction } from "@/lib/application-types";
@@ -25,8 +25,8 @@ function parseId(raw: string): number | null {
 // POST: a reviewer (Moderator+) advances the submission's workflow. On a final
 // accepted/denied decision, the applicant is notified.
 export async function POST(request: Request, context: RouteContext) {
-  const auth = await requireReviewer(request);
-  if (auth.error) return auth.error;
+  const auth = await requirePermission(request, "applications.review");
+  if ("error" in auth) return auth.error;
 
   const { id: rawId } = await context.params;
   const id = parseId(rawId);
@@ -70,7 +70,7 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
-    const result = await applyReviewAction(id, auth.session.userId, action, notes);
+    const result = await applyReviewAction(id, auth.ctx.userId, action, notes);
     if (!result.ok) {
       if (result.reason === "not_found") {
         return NextResponse.json(

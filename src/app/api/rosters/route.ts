@@ -1,19 +1,15 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
+import { requirePermission } from "@/lib/permissions";
 import { createRoster } from "@/lib/rosters-store";
 
 const NAME_MAX = 80;
 const DESCRIPTION_MAX = 500;
 
 export async function POST(request: Request) {
-  const ctx = await getViewerContextFromRequest(request);
-  if (!ctx) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  if (!ctx.isAdmin) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
+  const auth = await requirePermission(request, "rosters.manage");
+  if ("error" in auth) return auth.error;
+  const { ctx } = auth;
 
   let body: unknown;
   try {

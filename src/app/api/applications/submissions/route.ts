@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getStaffSession, requireReviewer } from "@/lib/admin-auth";
+import { getStaffSession } from "@/lib/admin-auth";
+import { requirePermission } from "@/lib/permissions";
 import {
   listMySubmissions,
   listSubmissionsForReview,
@@ -44,8 +45,8 @@ export async function GET(request: Request) {
   }
 
   // Reviewer queue.
-  const auth = await requireReviewer(request);
-  if (auth.error) return auth.error;
+  const auth = await requirePermission(request, "applications.review");
+  if ("error" in auth) return auth.error;
 
   const filters: ReviewFilters = {};
 

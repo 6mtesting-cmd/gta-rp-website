@@ -37,6 +37,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Claude Code / MCP (local & private — never push)
+.mcp.json
+.claude/settings.local.json
+.claude/.credentials.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

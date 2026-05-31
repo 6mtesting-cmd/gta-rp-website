@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
+import {
+  getViewerContextFromRequest,
+  invalidatePermissionCache,
+} from "@/lib/permissions";
 import { listAllGrants, setPermission } from "@/lib/role-permissions-store";
 import { PERMISSION_SCOPES } from "@/lib/permission-scopes";
-import { ROLE_TIERS } from "@/lib/roles";
+import { ROLE_HIERARCHY } from "@/lib/roles";
 
-const ROLE_KEYS = new Set<string>(ROLE_TIERS.map((tier) => tier.key));
+const ROLE_KEYS = new Set<string>(ROLE_HIERARCHY);
 const SCOPE_KEYS = new Set<string>(PERMISSION_SCOPES);
 
 export async function GET(request: Request) {
@@ -13,7 +16,7 @@ export async function GET(request: Request) {
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("permissions.manage")) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
@@ -34,7 +37,7 @@ export async function POST(request: Request) {
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("permissions.manage")) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
@@ -65,6 +68,7 @@ export async function POST(request: Request) {
 
   try {
     await setPermission(role, permission, granted);
+    invalidatePermissionCache();
   } catch (error) {
     console.error("POST /api/admin/permissions failed:", error);
     return NextResponse.json(

@@ -114,7 +114,10 @@ export default async function AdminPage() {
 
       <div className="mt-10">
         <h2 className="text-lg font-semibold text-white">Rosters</h2>
-        <AdminRosterManager rosters={rosters} canDelete={ctx.isWebmaster} />
+        <AdminRosterManager
+          rosters={rosters}
+          canDelete={ctx.scopes.includes("rosters.manage")}
+        />
       </div>
     </PageContainer>
   );

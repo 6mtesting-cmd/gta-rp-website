@@ -42,7 +42,7 @@ export default async function AdminErrorsPage() {
     );
   }
 
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("errors.view")) {
     return (
       <PageContainer>
         <PageHeader eyebrow="Admin" title="Error logs" />

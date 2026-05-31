@@ -42,7 +42,7 @@ export default async function AdminPermissionsPage() {
     );
   }
 
-  if (!ctx.isAdmin) {
+  if (!ctx.scopes.includes("permissions.manage")) {
     return (
       <PageContainer>
         <PageHeader eyebrow="Admin" title="Role permissions" />

@@ -9,7 +9,7 @@ import type {
   ProfileUserCard,
 } from "./profile-types";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
-import { roleRank, STAFF_MIN_RANK } from "./roles";
+import { hasPermission } from "./permissions";
 import {
   getStaffUserById,
   getStaffUserByDiscordId,
@@ -163,7 +163,9 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 
   const isSelf = viewer?.discordId === discordId;
   const isAuthenticated = !!viewer;
-  const viewerIsStaff = viewer ? roleRank(viewer.role) >= STAFF_MIN_RANK : false;
+  const viewerIsStaff = viewer
+    ? await hasPermission(viewer.role, viewer.isWebmaster, "applications.review")
+    : false;
   const canViewApplications = isSelf || viewerIsStaff;
   const canViewNotifications = isSelf;
 
