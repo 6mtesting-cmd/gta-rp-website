@@ -112,3 +112,20 @@ export function mapDiscordRoleToAppRole(
 
 // Alias kept for existing callers.
 export const deriveRoleFromIds = mapDiscordRoleToAppRole;
+
+// Tailwind pill classes per role, used for role group headers / badges. Literal
+// class strings so the Tailwind JIT includes them.
+export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {
+  FOUNDER: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  CO_FOUNDER: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+  COMMUNITY_DIRECTOR: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
+  MANAGEMENT: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
+  ADMIN: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+  MODERATOR: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  MEMBER: "border-zinc-500/40 bg-zinc-500/10 text-zinc-300",
+};
+
+// Pill classes for any role string (unknown roles fall back to the MEMBER style).
+export function rolePillClasses(role: string | null): string {
+  return isStaffRole(role) ? ROLE_PILL_CLASSES[role] : ROLE_PILL_CLASSES.MEMBER;
+}

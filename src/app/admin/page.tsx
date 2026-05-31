@@ -68,28 +68,45 @@ export default async function AdminPage() {
 
   const rosters = await listRosterSummaries();
 
-  const tools = [
+  const allTools = [
     {
       href: "/admin/applications",
       title: "Applications",
       description: "Create and edit application types.",
+      scope: "applications.manage",
+    },
+    {
+      href: "/admin/webhooks",
+      title: "Webhooks",
+      description: "Post community events to Discord channels.",
+      scope: "webhooks.manage",
     },
     {
       href: "/admin/permissions",
       title: "Permissions",
       description: "Grant or revoke role permissions.",
+      scope: "permissions.manage",
     },
     {
       href: "/admin/errors",
       title: "Error logs",
       description: "View and resolve system errors.",
+      scope: "errors.view",
     },
     {
       href: "/admin/analytics",
       title: "Analytics",
       description: "Community metrics and activity.",
+      scope: "analytics.view",
+    },
+    {
+      href: "/admin/settings",
+      title: "Settings",
+      description: "Branding, announcements, maintenance mode.",
+      scope: "settings.manage",
     },
   ];
+  const tools = allTools.filter((tool) => ctx.scopes.includes(tool.scope));
 
   return (
     <PageContainer>

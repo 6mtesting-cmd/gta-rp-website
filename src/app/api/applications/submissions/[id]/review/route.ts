@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { requirePermission } from "@/lib/permissions";
-import { applyReviewAction } from "@/lib/application-store";
+import { applyReviewAction, getType } from "@/lib/application-store";
 import { createNotification } from "@/lib/notifications-store";
+import { getStaffUserById } from "@/lib/staff-users";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 import type { ApplicationReviewAction } from "@/lib/application-types";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -99,6 +101,35 @@ export async function POST(request: Request, context: RouteContext) {
         message: `Your application was ${action}.`,
         link: "/applications/status",
       });
+
+      // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+      const [applicant, type] = await Promise.all([
+        getStaffUserById(result.submission.userId).catch(() => null),
+        getType(result.submission.applicationType).catch(() => null),
+      ]);
+      void fireWebhookEvent(
+        action === "accepted" ? "application.accepted" : "application.denied",
+        {
+          title:
+            action === "accepted"
+              ? "Application accepted"
+              : "Application denied",
+          color: action === "accepted" ? 0x22c55e : 0xef4444,
+          fields: [
+            {
+              name: "Applicant",
+              value: applicant?.name ?? "Unknown",
+              inline: true,
+            },
+            {
+              name: "Type",
+              value: type?.name ?? result.submission.applicationType,
+              inline: true,
+            },
+          ],
+          footer: `Application ${action}`,
+        },
+      );
     }
 
     return NextResponse.json({ success: true, submission: result.submission });

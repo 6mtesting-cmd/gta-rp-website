@@ -9,6 +9,8 @@ export const PERMISSION_SCOPES = [
   "errors.view", // view the error log
   "permissions.manage", // grant/revoke role permissions
   "analytics.view", // view the analytics dashboard
+  "webhooks.manage", // create/edit Discord webhooks
+  "settings.manage", // edit site settings + maintenance mode
 ] as const;
 
 export type PermissionScope = (typeof PERMISSION_SCOPES)[number];
@@ -21,4 +23,6 @@ export const PERMISSION_SCOPE_LABELS: Record<PermissionScope, string> = {
   "errors.view": "View error logs",
   "permissions.manage": "Manage permissions",
   "analytics.view": "View analytics",
+  "webhooks.manage": "Manage webhooks",
+  "settings.manage": "Manage site settings",
 };

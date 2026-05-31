@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import type { MemberListItem } from "@/lib/staff-users";
 import { isOnline } from "@/lib/online";
-import { roleLabel } from "@/lib/roles";
 
 type MemberCardProps = {
   member: MemberListItem;
@@ -13,9 +12,23 @@ function isDiscordCdn(url: string | null): url is string {
   return Boolean(url && url.startsWith("https://cdn.discordapp.com"));
 }
 
+// Fixed locale + UTC so the server and client render the same string (no
+// hydration mismatch).
+function formatJoinDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  return new Date(ts).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function MemberCard({ member }: MemberCardProps) {
   const online = isOnline(member.lastActive);
-  const label = roleLabel(member.role);
+  const joined = formatJoinDate(member.serverJoinDate);
 
   return (
     <Link
@@ -58,17 +71,10 @@ export function MemberCard({ member }: MemberCardProps) {
       </span>
 
       <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium text-white">
-            {member.name}
-          </p>
-          {label ? (
-            <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-zinc-300">
-              {label}
-            </span>
-          ) : null}
-        </div>
-        <p className="truncate text-xs text-zinc-500">@{member.discordId}</p>
+        <p className="truncate text-sm font-medium text-white">{member.name}</p>
+        <p className="truncate text-xs text-zinc-500">
+          {joined ? `Member since ${joined}` : `@${member.discordId}`}
+        </p>
       </div>
     </Link>
   );

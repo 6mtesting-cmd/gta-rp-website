@@ -1,5 +1,6 @@
 import { getSupabase } from "./supabase";
-import type { StaffRole } from "./roles";
+import { deriveRoleFromIds, type StaffRole } from "./roles";
+import { fetchGuildMember, resolveUserAvatar } from "./discord-oauth";
 
 export type StaffUser = {
   id: number;
@@ -119,6 +120,58 @@ export async function upsertStaffUserFromDiscord(discord: {
   return rowToUser(data as StaffUserRow);
 }
 
+// Re-syncs a signed-in user's identity from Discord on demand (the "Refresh
+// Roles" action) without requiring a re-login. Mirrors the login callback:
+// pulls the guild member via the bot, re-derives the highest staff role, and
+// refreshes name + server avatar + join date. If the user has left the server,
+// their staff role is cleared (identity kept). `inServer` is null when Discord
+// isn't configured, in which case the stored record is returned unchanged.
+export async function syncUserRolesFromDiscord(
+  discordId: string,
+): Promise<{ user: StaffUser; inServer: boolean | null }> {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  const existing = await getStaffUserByDiscordId(discordId);
+
+  if (!botToken || !guildId) {
+    if (!existing) throw new Error("Discord is not configured.");
+    return { user: existing, inServer: null };
+  }
+
+  const member = await fetchGuildMember(botToken, guildId, discordId);
+
+  if (!member) {
+    // Left the server (or never joined): clear the staff role, keep identity.
+    const user = await upsertStaffUserFromDiscord({
+      id: discordId,
+      name: existing?.name ?? discordId,
+      role: null,
+      serverJoinDate: existing?.serverJoinDate ?? null,
+      image: existing?.image ?? null,
+    });
+    return { user, inServer: false };
+  }
+
+  const name =
+    member.nick?.trim() ||
+    member.user.global_name?.trim() ||
+    member.user.username;
+
+  const user = await upsertStaffUserFromDiscord({
+    id: discordId,
+    name,
+    role: deriveRoleFromIds(member.roles),
+    serverJoinDate: member.joined_at,
+    image: resolveUserAvatar({
+      userId: discordId,
+      userAvatar: member.user.avatar,
+      guildId,
+      memberAvatar: member.avatar,
+    }),
+  });
+  return { user, inServer: true };
+}
+
 // Passive activity update used to drive the online indicator. Throttled to at
 // most once per minute per user so it can be called on every authed request.
 export async function touchLastActive(userId: number) {
@@ -144,14 +197,16 @@ export type MemberListItem = {
   image: string | null;
   role: string | null;
   lastActive: string | null;
+  serverJoinDate: string | null;
 };
 
 type MemberListRow = Pick<
   StaffUserRow,
-  "discord_id" | "name" | "image" | "role" | "last_active"
+  "discord_id" | "name" | "image" | "role" | "last_active" | "server_join_date"
 >;
 
-const MEMBER_LIST_COLUMNS = "discord_id, name, image, role, last_active";
+const MEMBER_LIST_COLUMNS =
+  "discord_id, name, image, role, last_active, server_join_date";
 
 function rowToMember(row: MemberListRow): MemberListItem {
   return {
@@ -160,6 +215,7 @@ function rowToMember(row: MemberListRow): MemberListItem {
     image: row.image,
     role: row.role,
     lastActive: row.last_active,
+    serverJoinDate: row.server_join_date,
   };
 }
 

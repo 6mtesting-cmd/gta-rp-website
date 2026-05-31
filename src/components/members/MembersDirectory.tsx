@@ -3,7 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MemberCard } from "@/components/members/MemberCard";
+import { cn } from "@/lib/cn";
 import { onlineStatus } from "@/lib/online";
+import {
+  ROLE_HIERARCHY,
+  formatRoleDisplay,
+  isStaffRole,
+  rolePillClasses,
+} from "@/lib/roles";
 import type { MemberListItem } from "@/lib/staff-users";
 
 type MembersDirectoryProps = {
@@ -11,6 +18,12 @@ type MembersDirectoryProps = {
 };
 
 const DEBOUNCE_MS = 300;
+
+type RoleGroup = {
+  key: string;
+  label: string;
+  members: MemberListItem[];
+};
 
 export function MembersDirectory({ initialMembers }: MembersDirectoryProps) {
   const [members, setMembers] = useState<MemberListItem[]>(initialMembers);
@@ -50,6 +63,23 @@ export function MembersDirectory({ initialMembers }: MembersDirectoryProps) {
     return members.filter((member) => onlineStatus(member.lastActive).isOnline);
   }, [members, onlineOnly]);
 
+  // Group by role following the hierarchy (most senior first). Members without
+  // a recognised staff role fall into the Member bucket.
+  const groups = useMemo<RoleGroup[]>(() => {
+    const byRole = new Map<string, MemberListItem[]>();
+    for (const member of visibleMembers) {
+      const key = isStaffRole(member.role) ? member.role : "MEMBER";
+      const list = byRole.get(key);
+      if (list) list.push(member);
+      else byRole.set(key, [member]);
+    }
+    return ROLE_HIERARCHY.flatMap((role) => {
+      const list = byRole.get(role);
+      if (!list || list.length === 0) return [];
+      return [{ key: role, label: formatRoleDisplay(role), members: list }];
+    });
+  }, [visibleMembers]);
+
   return (
     <div className="mt-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -84,13 +114,34 @@ export function MembersDirectory({ initialMembers }: MembersDirectoryProps) {
                 : "No members yet."}
           </p>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleMembers.map((member) => (
-              <li key={member.discordId}>
-                <MemberCard member={member} />
-              </li>
+          <div className="space-y-8">
+            {groups.map((group) => (
+              <section key={group.key}>
+                <div className="mb-3 flex items-center gap-3">
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                      rolePillClasses(group.key),
+                    )}
+                  >
+                    {group.label}
+                  </span>
+                  <span className="shrink-0 text-xs text-zinc-500">
+                    {group.members.length}{" "}
+                    {group.members.length === 1 ? "member" : "members"}
+                  </span>
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.members.map((member) => (
+                    <li key={member.discordId}>
+                      <MemberCard member={member} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </div>
     </div>

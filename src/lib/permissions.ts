@@ -38,6 +38,8 @@ const ADMIN_SCOPES: PermissionScope[] = [
   "errors.view",
   "permissions.manage",
   "analytics.view",
+  "webhooks.manage",
+  "settings.manage",
 ];
 
 // ---------------------------------------------------------------------------
@@ -90,7 +92,9 @@ export function getHardcodedDefault(
       permission === "rosters.manage" ||
       permission === "analytics.view" ||
       permission === "errors.view" ||
-      permission === "users.manage"
+      permission === "users.manage" ||
+      permission === "webhooks.manage" ||
+      permission === "settings.manage"
     ) {
       return true;
     }

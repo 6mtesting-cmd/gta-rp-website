@@ -9,6 +9,8 @@ import {
   validateResponses,
   ensureDefaultApplicationTypes,
 } from "@/lib/application-store";
+import { getStaffUserById } from "@/lib/staff-users";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 
 type RouteContext = { params: Promise<{ type: string }> };
 
@@ -135,6 +137,18 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 409 },
       );
     }
+
+    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+    const applicant = await getStaffUserById(session.userId).catch(() => null);
+    void fireWebhookEvent("application.submitted", {
+      title: "New application submitted",
+      fields: [
+        { name: "Applicant", value: applicant?.name ?? "Unknown", inline: true },
+        { name: "Type", value: type.name, inline: true },
+      ],
+      footer: "Application submitted",
+    });
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Failed to submit application:", error);

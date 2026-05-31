@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { cn } from "@/lib/cn";
 
 type AuthUser = {
   userId: number;
@@ -39,6 +40,8 @@ export function AuthNav() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [permissions, setPermissions] = useState<AuthPermissions | null>(null);
   const [open, setOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -89,6 +92,39 @@ export function AuthNav() {
     } finally {
       setUser(null);
       setPermissions(null);
+    }
+  }
+
+  // Re-sync Discord roles/avatar/name on demand (no re-login). Updates the menu
+  // in place from the response.
+  async function handleRefreshRoles() {
+    setRefreshing(true);
+    setRefreshMsg(null);
+    try {
+      const response = await fetch("/api/auth/refresh-roles", {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: AuthUser;
+        permissions?: AuthPermissions;
+        inServer?: boolean | null;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error ?? "Failed to refresh roles.");
+      if (data.user) setUser(data.user);
+      if (data.permissions) setPermissions(data.permissions);
+      setRefreshMsg(
+        data.inServer === false
+          ? "You're not in the Discord server — staff role cleared."
+          : "Roles updated.",
+      );
+    } catch (error) {
+      setRefreshMsg(
+        error instanceof Error ? error.message : "Failed to refresh roles.",
+      );
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -160,28 +196,61 @@ export function AuthNav() {
             >
               My Profile
             </Link>
-            {permissions?.isStaff ? (
-              <Link
-                href="/staff"
-                onClick={() => setOpen(false)}
-                className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+            <button
+              type="button"
+              onClick={() => void handleRefreshRoles()}
+              disabled={refreshing}
+              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white disabled:opacity-60"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className={cn("h-4 w-4", refreshing && "animate-spin")}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                Staff Portal
-              </Link>
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              {refreshing ? "Refreshing…" : "Refresh Roles"}
+            </button>
+            {refreshMsg ? (
+              <p className="px-4 pb-1.5 text-xs text-zinc-500">{refreshMsg}</p>
             ) : null}
-            {permissions?.isAdmin ? (
-              <Link
-                href="/admin"
-                onClick={() => setOpen(false)}
-                className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
-              >
-                Admin
-              </Link>
+
+            {permissions?.isStaff || permissions?.isAdmin ? (
+              <>
+                <p className="border-t border-border px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-600">
+                  Staff
+                </p>
+                {permissions?.isStaff ? (
+                  <Link
+                    href="/staff"
+                    onClick={() => setOpen(false)}
+                    className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+                  >
+                    Staff Panel
+                  </Link>
+                ) : null}
+                {permissions?.isAdmin ? (
+                  <Link
+                    href="/admin"
+                    onClick={() => setOpen(false)}
+                    className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+                  >
+                    Admin Panel
+                  </Link>
+                ) : null}
+              </>
             ) : null}
+
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="block w-full px-4 py-2.5 text-left text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+              className="block w-full border-t border-border px-4 py-2.5 text-left text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
             >
               Sign out
             </button>
