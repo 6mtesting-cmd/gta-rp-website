@@ -20,7 +20,7 @@ type ReviewDetailProps = {
 
 type ReviewDetailData = {
   submission: ApplicationSubmission;
-  type: ApplicationType;
+  type: ApplicationType | null;
   notes?: ApplicationNote[];
   history?: ApplicationReviewHistoryEntry[];
 };
@@ -105,7 +105,9 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
   const { submission, type } = data;
   const notes = data.notes ?? [];
   const history = data.history ?? [];
-  const questions = [...type.questions].sort((a, b) => a.order - b.order);
+  const questions = type
+    ? [...type.questions].sort((a, b) => a.order - b.order)
+    : [];
 
   const isTerminal =
     submission.status === "accepted" || submission.status === "denied";
@@ -117,8 +119,8 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Review board"
-        title={type.name}
-        description={type.description ?? undefined}
+        title={type?.name ?? submission.applicationType}
+        description={type?.description ?? undefined}
       />
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-400">

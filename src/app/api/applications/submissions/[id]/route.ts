@@ -4,6 +4,7 @@ import { getStaffSession } from "@/lib/admin-auth";
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import {
   getSubmission,
+  getType,
   listNotes,
   listHistory,
 } from "@/lib/application-store";
@@ -55,16 +56,19 @@ export async function GET(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
+    // The type carries the question labels the detail view renders.
+    const type = await getType(submission.applicationType);
+
     // Notes + history are reviewer-only.
     if (isReviewer) {
       const [notes, history] = await Promise.all([
         listNotes(id),
         listHistory(id),
       ]);
-      return NextResponse.json({ submission, notes, history });
+      return NextResponse.json({ submission, type, notes, history });
     }
 
-    return NextResponse.json({ submission });
+    return NextResponse.json({ submission, type });
   } catch (error) {
     console.error("Failed to load submission:", error);
     return NextResponse.json(
