@@ -16,6 +16,7 @@ import { RosterMemberRow } from "@/components/roster/RosterMemberRow";
 
 type RosterViewProps = {
   data: RosterPageData;
+  editing: boolean;
 };
 
 type EditableFields = {
@@ -45,12 +46,11 @@ function nullable(value: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-export function RosterView({ data }: RosterViewProps) {
+export function RosterView({ data, editing }: RosterViewProps) {
   const router = useRouter();
-  const { roster, permissions } = data;
+  const { roster } = data;
 
   const [members, setMembers] = useState<RosterMemberCard[]>(data.members);
-  const [editing, setEditing] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -155,28 +155,10 @@ export function RosterView({ data }: RosterViewProps) {
 
   return (
     <div className="mt-8 space-y-5">
-      {permissions.isStaff ? (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-zinc-500">
-            {members.length} {members.length === 1 ? "member" : "members"}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setEditing((current) => !current);
-              setError(null);
-            }}
-            className="rounded-lg border border-border bg-white/[0.04] px-4 py-2 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:text-white"
-          >
-            {editing ? "Done editing" : "Edit roster"}
-          </button>
-        </div>
-      ) : (
-        <p className="text-sm text-zinc-500">
-          {visibleMembers.length}{" "}
-          {visibleMembers.length === 1 ? "member" : "members"}
-        </p>
-      )}
+      <p className="text-sm text-zinc-500">
+        {visibleMembers.length}{" "}
+        {visibleMembers.length === 1 ? "member" : "members"}
+      </p>
 
       {error ? (
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
