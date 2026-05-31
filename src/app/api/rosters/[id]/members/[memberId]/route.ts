@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import {
+  getRosterById,
   getRosterMemberById,
   removeRosterMember,
   updateRosterMember,
 } from "@/lib/rosters-store";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 import {
   ROSTER_STATUSES,
   type RosterMemberEdit,
@@ -57,7 +59,7 @@ async function authorize(request: Request, context: RouteContext) {
     };
   }
 
-  return { memberId };
+  return { memberId, member };
 }
 
 type ValidationResult =
@@ -187,6 +189,21 @@ export async function DELETE(request: Request, context: RouteContext) {
       { status: 500 },
     );
   }
+
+  // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+  const roster = await getRosterById(auth.member.rosterId).catch(() => null);
+  void fireWebhookEvent("roster.member_removed", {
+    title: "Roster member removed",
+    fields: [
+      {
+        name: "Roster",
+        value: roster?.name ?? `#${auth.member.rosterId}`,
+        inline: true,
+      },
+      { name: "Member", value: `<@${auth.member.discordId}>`, inline: true },
+    ],
+    footer: "Roster updated",
+  });
 
   return NextResponse.json({ success: true });
 }

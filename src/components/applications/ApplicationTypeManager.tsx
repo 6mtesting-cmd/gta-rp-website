@@ -69,7 +69,6 @@ export function ApplicationTypeManager() {
           category: category.trim() || undefined,
           description: description.trim() || undefined,
           questions: [],
-          reviewStages: [],
           isOpen: false,
         }),
       });
@@ -105,7 +104,7 @@ export function ApplicationTypeManager() {
           Create an application type
         </h2>
         <p className="mt-1 text-sm text-zinc-500">
-          New types start closed. Add questions and review stages, then open it.
+          New types start closed. Add questions, then open it.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>

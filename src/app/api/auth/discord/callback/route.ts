@@ -17,8 +17,12 @@ import {
   buildSessionCookie,
   createSessionToken,
 } from "@/lib/staff-auth";
-import { upsertStaffUserFromDiscord } from "@/lib/staff-users";
+import {
+  getStaffUserByDiscordId,
+  upsertStaffUserFromDiscord,
+} from "@/lib/staff-users";
 import { deriveRoleFromIds } from "@/lib/roles";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -79,6 +83,11 @@ export async function GET(request: Request) {
     const name =
       nick?.trim() || discordUser.global_name?.trim() || discordUser.username;
 
+    // Detect first-time accounts so we can announce new members once.
+    const existing = await getStaffUserByDiscordId(discordUser.id).catch(
+      () => null,
+    );
+
     const user = await upsertStaffUserFromDiscord({
       id: discordUser.id,
       name,
@@ -94,6 +103,16 @@ export async function GET(request: Request) {
       }),
     });
     const sessionToken = await createSessionToken(user);
+
+    // Fire-and-forget: announce brand-new members. Never throws.
+    if (!existing) {
+      void fireWebhookEvent("member.joined", {
+        title: "New member",
+        description: `${name} just created an account.`,
+        fields: [{ name: "Discord", value: `<@${user.discordId}>`, inline: true }],
+        footer: "Member joined",
+      });
+    }
 
     const response = NextResponse.redirect(new URL(returnTo, getSiteUrl(request)));
     for (const cookie of clearCookies) {

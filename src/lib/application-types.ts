@@ -20,14 +20,6 @@ export type ApplicationQuestion = {
   maxLength?: number;
 };
 
-export type ReviewStageAction = "review_requirements" | "final_decision";
-
-export type ReviewStage = {
-  stage: number;
-  role: string; // StaffRole key required to act on this stage
-  action: ReviewStageAction;
-};
-
 // Applicant-visible status.
 export type ApplicationStatus =
   | "pending"
@@ -35,20 +27,13 @@ export type ApplicationStatus =
   | "accepted"
   | "denied";
 
-// Internal review workflow status (reviewer-only).
+// Internal review status (reviewer-only). The flow is simply Accept / Deny.
 export type ApplicationReviewStatus =
   | "awaiting_review"
-  | "requirements_met"
-  | "requirements_not_met"
-  | "awaiting_decision"
   | "accepted"
   | "denied";
 
-export type ApplicationReviewAction =
-  | "requirements_met"
-  | "requirements_not_met"
-  | "accepted"
-  | "denied";
+export type ApplicationReviewAction = "accepted" | "denied";
 
 export type ApplicationType = {
   id: number;
@@ -59,9 +44,10 @@ export type ApplicationType = {
   requirements: string | null;
   questions: ApplicationQuestion[];
   requiredRole: string | null;
-  reviewStages: ReviewStage[];
   isOpen: boolean;
   sortOrder: number;
+  // Discord channel ID the bot posts this type's submissions to (null = off).
+  discordChannelId: string | null;
 };
 
 export type ApplicationSubmission = {
@@ -75,6 +61,10 @@ export type ApplicationSubmission = {
   denialCount: number;
   lastDeniedAt: string | null;
   cooldownUntil: string | null;
+  // Coordinates of the bot-posted Discord message (so it can be edited in place
+  // when a decision is made), captured at submit time.
+  discordChannelId: string | null;
+  discordMessageId: string | null;
   createdAt: string;
   updatedAt: string;
 };

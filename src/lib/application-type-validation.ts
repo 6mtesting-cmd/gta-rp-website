@@ -2,12 +2,7 @@
 // Shared by the static type-management routes so the question/review-stage
 // shape rules live in one place.
 
-import type {
-  ApplicationQuestion,
-  QuestionType,
-  ReviewStage,
-  ReviewStageAction,
-} from "./application-types";
+import type { ApplicationQuestion, QuestionType } from "./application-types";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_MAX = 100;
@@ -17,7 +12,6 @@ const TEXT_MAX = 4000;
 const QUESTION_TEXT_MAX = 1000;
 const QUESTION_ID_MAX = 100;
 const MAX_QUESTIONS = 200;
-const MAX_STAGES = 20;
 const MAX_OPTIONS = 50;
 const OPTION_MAX = 200;
 
@@ -27,11 +21,6 @@ const QUESTION_TYPES: QuestionType[] = [
   "number",
   "select",
   "checkbox",
-];
-
-const STAGE_ACTIONS: ReviewStageAction[] = [
-  "review_requirements",
-  "final_decision",
 ];
 
 export type RawTypePayload = Record<string, unknown> | null | undefined;
@@ -44,9 +33,9 @@ export type ValidatedTypeValue = {
   requirements: string | null;
   questions: ApplicationQuestion[];
   requiredRole: string | null;
-  reviewStages: ReviewStage[];
   isOpen: boolean;
   sortOrder: number;
+  discordChannelId: string | null;
 };
 
 export type ValidateResult =
@@ -152,41 +141,6 @@ function validateQuestions(raw: unknown): { ok: true; value: ApplicationQuestion
   return { ok: true, value: questions };
 }
 
-function validateReviewStages(raw: unknown): { ok: true; value: ReviewStage[] } | { ok: false; error: string } {
-  if (!Array.isArray(raw)) {
-    return { ok: false, error: "Review stages must be an array." };
-  }
-  if (raw.length > MAX_STAGES) {
-    return { ok: false, error: `A type may have at most ${MAX_STAGES} review stages.` };
-  }
-
-  const stages: ReviewStage[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") {
-      return { ok: false, error: "Each review stage must be an object." };
-    }
-    const s = item as Record<string, unknown>;
-
-    if (typeof s.stage !== "number" || !Number.isInteger(s.stage) || s.stage < 1) {
-      return { ok: false, error: "Each review stage needs a positive integer stage." };
-    }
-    if (typeof s.role !== "string" || !s.role.trim()) {
-      return { ok: false, error: "Each review stage needs a role." };
-    }
-    if (typeof s.action !== "string" || !STAGE_ACTIONS.includes(s.action as ReviewStageAction)) {
-      return { ok: false, error: "Each review stage needs a valid action." };
-    }
-
-    stages.push({
-      stage: s.stage,
-      role: s.role.trim(),
-      action: s.action as ReviewStageAction,
-    });
-  }
-
-  return { ok: true, value: stages };
-}
-
 // Validates a create/update payload. `requireSlug` (create) forces slug+name;
 // for updates only the supplied keys are validated, others default through.
 export function validateTypeInput(
@@ -201,9 +155,9 @@ export function validateTypeInput(
     requirements: null,
     questions: [],
     requiredRole: null,
-    reviewStages: [],
     isOpen: true,
     sortOrder: 0,
+    discordChannelId: null,
   };
 
   // slug
@@ -259,12 +213,6 @@ export function validateTypeInput(
     value.questions = r.value;
   }
 
-  if ("reviewStages" in payload) {
-    const r = validateReviewStages(payload.reviewStages);
-    if (!r.ok) return r;
-    value.reviewStages = r.value;
-  }
-
   if ("isOpen" in payload) {
     if (typeof payload.isOpen !== "boolean") {
       return { ok: false, error: "isOpen must be a boolean." };
@@ -277,6 +225,18 @@ export function validateTypeInput(
       return { ok: false, error: "sortOrder must be an integer." };
     }
     value.sortOrder = payload.sortOrder;
+  }
+
+  if ("discordChannelId" in payload) {
+    const r = trimmedStringOrNull(payload.discordChannelId, 32);
+    if (!r.ok) return { ok: false, error: "Invalid Discord channel ID." };
+    if (r.value !== null && !/^\d{5,25}$/.test(r.value)) {
+      return {
+        ok: false,
+        error: "Discord channel ID must be a numeric ID (or blank).",
+      };
+    }
+    value.discordChannelId = r.value;
   }
 
   return { ok: true, value };

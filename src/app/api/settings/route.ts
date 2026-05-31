@@ -6,6 +6,7 @@ import {
   updateSiteSettings,
   type SiteSettings,
 } from "@/lib/settings-store";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 
 // GET: the current site settings. Public-safe — these are site-wide,
 // non-sensitive values (name, tagline, invite, flags) used to render the UI.
@@ -105,6 +106,14 @@ export async function PATCH(request: Request) {
   try {
     await updateSiteSettings(partial); // invalidates the cache internally
     const settings = await getSiteSettings();
+
+    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+    void fireWebhookEvent("settings.changed", {
+      title: "Site settings updated",
+      description: `Changed: ${Object.keys(partial).join(", ")}`,
+      footer: "Settings",
+    });
+
     return NextResponse.json({ settings });
   } catch (error) {
     console.error("PATCH /api/settings failed:", error);

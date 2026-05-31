@@ -68,9 +68,9 @@ export async function POST(request: Request) {
       requirements: result.value.requirements,
       questions: result.value.questions,
       requiredRole: result.value.requiredRole,
-      reviewStages: result.value.reviewStages,
       isOpen: result.value.isOpen,
       sortOrder: result.value.sortOrder,
+      discordChannelId: result.value.discordChannelId,
     });
 
     if (!created.ok) {

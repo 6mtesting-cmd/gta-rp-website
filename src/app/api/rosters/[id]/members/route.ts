@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import { addRosterMember, getRosterById } from "@/lib/rosters-store";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 import {
   fetchGuildMember,
   resolveUserAvatar,
@@ -126,6 +127,16 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 409 },
       );
     }
+
+    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+    void fireWebhookEvent("roster.member_added", {
+      title: "Roster member added",
+      fields: [
+        { name: "Roster", value: roster.name, inline: true },
+        { name: "Member", value: snapshot.displayName, inline: true },
+      ],
+      footer: "Roster updated",
+    });
   } catch (error) {
     console.error("Failed to add roster member:", error);
     return NextResponse.json(

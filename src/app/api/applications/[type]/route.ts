@@ -7,10 +7,10 @@ import {
   getType,
   createSubmission,
   validateResponses,
-  ensureDefaultApplicationTypes,
 } from "@/lib/application-store";
 import { getStaffUserById } from "@/lib/staff-users";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
+import { announceApplicationSubmitted } from "@/lib/application-discord";
 
 type RouteContext = { params: Promise<{ type: string }> };
 
@@ -19,9 +19,6 @@ export async function GET(_request: Request, context: RouteContext) {
   const { type: slug } = await context.params;
 
   try {
-    // Seed built-in types (e.g. "moderator") so direct navigation works even
-    // if the listing endpoint hasn't been hit yet.
-    await ensureDefaultApplicationTypes();
     const type = await getType(slug);
     // 404 for both missing and closed types so a closed form isn't probeable.
     if (!type || !type.isOpen) {
@@ -138,8 +135,9 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
     const applicant = await getStaffUserById(session.userId).catch(() => null);
+
+    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
     void fireWebhookEvent("application.submitted", {
       title: "New application submitted",
       fields: [
@@ -148,6 +146,14 @@ export async function POST(request: Request, context: RouteContext) {
       ],
       footer: "Application submitted",
     });
+
+    // Post the interactive (Accept/Deny) bot message to the type's channel and
+    // record its coordinates on the submission. Never throws.
+    void announceApplicationSubmitted(
+      result.submission,
+      type,
+      applicant?.name ?? "Unknown",
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ApplicationStatusBadge } from "@/components/applications/ApplicationStatusBadge";
 import { ReviewActions } from "@/components/applications/ReviewActions";
-import { roleLabel } from "@/lib/roles";
 import type {
   ApplicationNote,
   ApplicationReviewAction,
@@ -39,22 +38,9 @@ function formatDateTime(value: string): string {
 }
 
 const ACTION_LABELS: Record<ApplicationReviewAction, string> = {
-  requirements_met: "Requirements met",
-  requirements_not_met: "Requirements not met",
   accepted: "Accepted",
   denied: "Denied",
 };
-
-// Map a review stage's action to the concrete reviewer actions it offers.
-function actionsForStage(action: string): ApplicationReviewAction[] {
-  if (action === "review_requirements") {
-    return ["requirements_met", "requirements_not_met"];
-  }
-  if (action === "final_decision") {
-    return ["accepted", "denied"];
-  }
-  return [];
-}
 
 export function ReviewDetail({ submissionId }: ReviewDetailProps) {
   const router = useRouter();
@@ -121,16 +107,11 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
   const history = data.history ?? [];
   const questions = [...type.questions].sort((a, b) => a.order - b.order);
 
-  const currentStage = type.reviewStages.find(
-    (stage) => stage.stage === submission.currentStage,
-  );
   const isTerminal =
     submission.status === "accepted" || submission.status === "denied";
-  const availableActions = isTerminal
+  const availableActions: ApplicationReviewAction[] = isTerminal
     ? []
-    : currentStage
-      ? actionsForStage(currentStage.action)
-      : [];
+    : ["accepted", "denied"];
 
   return (
     <div className="space-y-8">
@@ -142,15 +123,6 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-400">
         <ApplicationStatusBadge status={submission.status} />
-        <span>Stage {submission.currentStage}</span>
-        {currentStage ? (
-          <span>
-            Reviewer:{" "}
-            <span className="text-zinc-300">
-              {roleLabel(currentStage.role) ?? currentStage.role}
-            </span>
-          </span>
-        ) : null}
         <span>Submitted {formatDateTime(submission.createdAt)}</span>
       </div>
 
@@ -225,7 +197,7 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
                     {ACTION_LABELS[entry.action] ?? entry.action}
                   </p>
                   <span className="text-xs text-zinc-600">
-                    Stage {entry.stage} · {formatDateTime(entry.createdAt)}
+                    {formatDateTime(entry.createdAt)}
                   </span>
                 </div>
                 {entry.notes ? (

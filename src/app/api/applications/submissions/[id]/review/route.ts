@@ -5,16 +5,12 @@ import { applyReviewAction, getType } from "@/lib/application-store";
 import { createNotification } from "@/lib/notifications-store";
 import { getStaffUserById } from "@/lib/staff-users";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
+import { reflectApplicationDecision } from "@/lib/application-discord";
 import type { ApplicationReviewAction } from "@/lib/application-types";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-const REVIEW_ACTIONS: ApplicationReviewAction[] = [
-  "requirements_met",
-  "requirements_not_met",
-  "accepted",
-  "denied",
-];
+const REVIEW_ACTIONS: ApplicationReviewAction[] = ["accepted", "denied"];
 
 const NOTES_MAX = 4000;
 
@@ -102,11 +98,13 @@ export async function POST(request: Request, context: RouteContext) {
         link: "/applications/status",
       });
 
-      // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
-      const [applicant, type] = await Promise.all([
+      const [applicant, type, reviewer] = await Promise.all([
         getStaffUserById(result.submission.userId).catch(() => null),
         getType(result.submission.applicationType).catch(() => null),
+        getStaffUserById(auth.ctx.userId).catch(() => null),
       ]);
+
+      // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
       void fireWebhookEvent(
         action === "accepted" ? "application.accepted" : "application.denied",
         {
@@ -129,6 +127,15 @@ export async function POST(request: Request, context: RouteContext) {
           ],
           footer: `Application ${action}`,
         },
+      );
+
+      // Recolor the interactive bot message in place (purple -> green/red).
+      void reflectApplicationDecision(
+        result.submission,
+        action,
+        applicant?.name ?? "Unknown",
+        type?.name ?? result.submission.applicationType,
+        reviewer?.name ?? null,
       );
     }
 

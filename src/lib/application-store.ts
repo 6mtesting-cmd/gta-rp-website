@@ -4,11 +4,9 @@
 // camelCase contract in application-types.ts.
 
 import { getSupabase } from "./supabase";
-import { scenarioQuestions } from "./scenario-questions";
 import type {
   ApplicationType,
   ApplicationQuestion,
-  ReviewStage,
   ApplicationSubmission,
   ApplicationStatus,
   ApplicationReviewStatus,
@@ -36,13 +34,13 @@ type ApplicationTypeRow = {
   requirements: string | null;
   questions: ApplicationQuestion[] | null;
   required_role: string | null;
-  review_stages: ReviewStage[] | null;
   is_open: boolean;
   sort_order: number;
+  discord_channel_id: string | null;
 };
 
 const TYPE_COLUMNS =
-  "id, slug, name, category, description, requirements, questions, required_role, review_stages, is_open, sort_order";
+  "id, slug, name, category, description, requirements, questions, required_role, is_open, sort_order, discord_channel_id";
 
 function rowToType(row: ApplicationTypeRow): ApplicationType {
   return {
@@ -54,9 +52,9 @@ function rowToType(row: ApplicationTypeRow): ApplicationType {
     requirements: row.requirements,
     questions: row.questions ?? [],
     requiredRole: row.required_role,
-    reviewStages: row.review_stages ?? [],
     isOpen: row.is_open,
     sortOrder: row.sort_order,
+    discordChannelId: row.discord_channel_id,
   };
 }
 
@@ -71,12 +69,14 @@ type SubmissionRow = {
   denial_count: number;
   last_denied_at: string | null;
   cooldown_until: string | null;
+  discord_channel_id: string | null;
+  discord_message_id: string | null;
   created_at: string;
   updated_at: string;
 };
 
 const SUBMISSION_COLUMNS =
-  "id, user_id, application_type, responses, status, review_status, current_stage, denial_count, last_denied_at, cooldown_until, created_at, updated_at";
+  "id, user_id, application_type, responses, status, review_status, current_stage, denial_count, last_denied_at, cooldown_until, discord_channel_id, discord_message_id, created_at, updated_at";
 
 function rowToSubmission(row: SubmissionRow): ApplicationSubmission {
   return {
@@ -90,6 +90,8 @@ function rowToSubmission(row: SubmissionRow): ApplicationSubmission {
     denialCount: row.denial_count,
     lastDeniedAt: row.last_denied_at,
     cooldownUntil: row.cooldown_until,
+    discordChannelId: row.discord_channel_id,
+    discordMessageId: row.discord_message_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -208,9 +210,9 @@ export type ApplicationTypeInput = {
   requirements?: string | null;
   questions?: ApplicationQuestion[];
   requiredRole?: string | null;
-  reviewStages?: ReviewStage[];
   isOpen?: boolean;
   sortOrder?: number;
+  discordChannelId?: string | null;
 };
 
 export async function createType(
@@ -226,9 +228,9 @@ export async function createType(
       requirements: input.requirements ?? null,
       questions: input.questions ?? [],
       required_role: input.requiredRole ?? null,
-      review_stages: input.reviewStages ?? [],
       is_open: input.isOpen ?? true,
       sort_order: input.sortOrder ?? 0,
+      discord_channel_id: input.discordChannelId ?? null,
     })
     .select(TYPE_COLUMNS)
     .single();
@@ -248,9 +250,9 @@ export type ApplicationTypePatch = {
   requirements?: string | null;
   questions?: ApplicationQuestion[];
   requiredRole?: string | null;
-  reviewStages?: ReviewStage[];
   isOpen?: boolean;
   sortOrder?: number;
+  discordChannelId?: string | null;
 };
 
 export async function updateType(
@@ -265,9 +267,11 @@ export async function updateType(
   if (patch.requirements !== undefined) update.requirements = patch.requirements;
   if (patch.questions !== undefined) update.questions = patch.questions;
   if (patch.requiredRole !== undefined) update.required_role = patch.requiredRole;
-  if (patch.reviewStages !== undefined) update.review_stages = patch.reviewStages;
   if (patch.isOpen !== undefined) update.is_open = patch.isOpen;
   if (patch.sortOrder !== undefined) update.sort_order = patch.sortOrder;
+  if (patch.discordChannelId !== undefined) {
+    update.discord_channel_id = patch.discordChannelId;
+  }
   update.updated_at = new Date().toISOString();
 
   const { data, error } = await getSupabase()
@@ -288,102 +292,6 @@ export async function deleteType(slug: string): Promise<void> {
     .eq("slug", slug);
 
   if (error) throw error;
-}
-
-// Idempotent seed of the default "moderator" application type. Only inserts when
-// the slug is absent so admin edits to an existing row are never clobbered.
-export async function ensureDefaultApplicationTypes(): Promise<void> {
-  const existing = await getType("moderator");
-  if (existing) return;
-
-  // Fixed-position questions first, then one long-answer scenario question per
-  // entry in scenarioQuestions (reusing their key as the question id and their
-  // label/hint), then the rules agreement checkbox at the end.
-  const questions: ApplicationQuestion[] = [
-    {
-      id: "inGameName",
-      text: "In-game name",
-      type: "short_text",
-      required: true,
-      order: 1,
-    },
-    {
-      id: "age",
-      text: "Age",
-      type: "number",
-      required: true,
-      order: 2,
-    },
-    {
-      id: "timezone",
-      text: "Timezone",
-      type: "short_text",
-      required: true,
-      order: 3,
-    },
-    {
-      id: "hoursPerWeek",
-      text: "Hours available per week",
-      type: "short_text",
-      required: true,
-      order: 4,
-    },
-    {
-      id: "experience",
-      text: "Describe any relevant experience.",
-      type: "long_text",
-      required: true,
-      order: 5,
-      minLength: 20,
-    },
-    {
-      id: "whyStaff",
-      text: "Why do you want to join the staff team?",
-      type: "long_text",
-      required: true,
-      order: 6,
-      minLength: 30,
-    },
-  ];
-
-  for (const scenario of scenarioQuestions) {
-    questions.push({
-      id: scenario.key,
-      text: scenario.label,
-      type: "long_text",
-      required: true,
-      order: questions.length + 1,
-      hint: scenario.hint,
-      minLength: 40,
-    });
-  }
-
-  questions.push({
-    id: "agreedToRules",
-    text: "I have read and agree to the staff rules and guidelines.",
-    type: "checkbox",
-    required: true,
-    order: questions.length + 1,
-  });
-
-  const reviewStages: ReviewStage[] = [
-    { stage: 1, role: "MODERATOR", action: "final_decision" },
-  ];
-
-  // Insert only — a concurrent seed could race us, so a duplicate result is a
-  // benign no-op (another process won the seed).
-  await createType({
-    slug: "moderator",
-    name: "Moderator Application",
-    category: "Staff",
-    description: null,
-    requirements: null,
-    questions,
-    requiredRole: null,
-    reviewStages,
-    isOpen: true,
-    sortOrder: 0,
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -512,6 +420,24 @@ export async function createSubmission(
   }
 
   return { ok: true, submission: rowToSubmission(data as SubmissionRow) };
+}
+
+// Record where this submission's bot message lives, so a later decision (from
+// the website or the bot) can edit it in place.
+export async function setSubmissionDiscordMessage(
+  submissionId: number,
+  channelId: string,
+  messageId: string,
+): Promise<void> {
+  const { error } = await getSupabase()
+    .from("application_submissions")
+    .update({
+      discord_channel_id: channelId,
+      discord_message_id: messageId,
+    })
+    .eq("id", submissionId);
+
+  if (error) throw error;
 }
 
 export async function listMySubmissions(
@@ -710,14 +636,11 @@ export type ApplyReviewResult =
   | { ok: true; submission: ApplicationSubmission }
   | { ok: false; reason: "not_found" | "already_decided" | "invalid_action" };
 
-// Advances a submission through its type's review workflow.
+// Records a final decision on a submission.
 //
-//  - "requirements_met"     -> review_status requirements_met (stays in stage,
-//                              moves the applicant-facing status to under_review)
-//  - "requirements_not_met" -> review_status requirements_not_met (under_review)
-//  - "accepted"             -> FINAL: status accepted, review_status accepted
-//  - "denied"               -> FINAL: status denied, review_status denied,
-//                              bump denial_count + last_denied_at, set cooldown
+//  - "accepted" -> status accepted, review_status accepted
+//  - "denied"   -> status denied, review_status denied, bump denial_count +
+//                  last_denied_at, set cooldown
 //
 // Every action is recorded in application_review_history. Submissions that are
 // already accepted/denied are locked.
@@ -744,18 +667,6 @@ export async function applyReviewAction(
   let reviewStatus: ApplicationReviewStatus;
 
   switch (action) {
-    case "requirements_met": {
-      reviewStatus = "requirements_met";
-      update.review_status = reviewStatus;
-      update.status = "under_review";
-      break;
-    }
-    case "requirements_not_met": {
-      reviewStatus = "requirements_not_met";
-      update.review_status = reviewStatus;
-      update.status = "under_review";
-      break;
-    }
     case "accepted": {
       reviewStatus = "accepted";
       update.review_status = reviewStatus;

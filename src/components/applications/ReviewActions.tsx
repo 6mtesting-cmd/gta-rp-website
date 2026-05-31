@@ -13,17 +13,11 @@ type ReviewActionsProps = {
 };
 
 const ACTION_LABELS: Record<ApplicationReviewAction, string> = {
-  requirements_met: "Mark requirements met",
-  requirements_not_met: "Mark requirements not met",
   accepted: "Accept",
   denied: "Deny",
 };
 
 const ACTION_STYLES: Record<ApplicationReviewAction, string> = {
-  requirements_met:
-    "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20",
-  requirements_not_met:
-    "border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20",
   accepted:
     "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20",
   denied: "border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20",

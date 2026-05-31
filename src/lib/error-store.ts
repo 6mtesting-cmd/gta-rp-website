@@ -1,5 +1,12 @@
 import { getSupabase } from "./supabase";
 import type { ErrorCategory, ErrorSeverity } from "./error-codes";
+import { fireWebhookEvent } from "./discord-webhook";
+
+// Only the worst errors alert Discord, and at most once per cooldown window, so
+// the public (unauthenticated) /api/errors/log endpoint can't flood a channel.
+const ERROR_ALERT_SEVERITIES = new Set<string>(["high", "critical"]);
+const ERROR_ALERT_COOLDOWN_MS = 30_000;
+let lastErrorAlertAt = 0;
 
 // Input accepted by logError. Snake_case is handled internally; callers pass
 // camelCase. `details` is free-form JSON-serialisable context.
@@ -107,6 +114,25 @@ export async function logError(input: ErrorLogInput): Promise<void> {
 
     if (error) {
       console.error("logError: failed to insert error log:", error);
+    } else if (ERROR_ALERT_SEVERITIES.has(input.severity)) {
+      const now = Date.now();
+      if (now - lastErrorAlertAt > ERROR_ALERT_COOLDOWN_MS) {
+        lastErrorAlertAt = now;
+        // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+        void fireWebhookEvent("error.logged", {
+          title: `Error: ${input.code}`,
+          description: input.adminMessage.slice(0, 500),
+          color: input.severity === "critical" ? 0xef4444 : 0xf59e0b,
+          fields: [
+            { name: "Severity", value: input.severity, inline: true },
+            { name: "Category", value: input.category, inline: true },
+            ...(input.path
+              ? [{ name: "Path", value: input.path, inline: true }]
+              : []),
+          ],
+          footer: "Error log",
+        });
+      }
     }
   } catch (err) {
     console.error("logError: unexpected failure:", err);

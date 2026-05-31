@@ -63,9 +63,11 @@ export async function PATCH(request: Request, context: RouteContext) {
   if ("requirements" in payload) patch.requirements = result.value.requirements;
   if ("questions" in payload) patch.questions = result.value.questions;
   if ("requiredRole" in payload) patch.requiredRole = result.value.requiredRole;
-  if ("reviewStages" in payload) patch.reviewStages = result.value.reviewStages;
   if ("isOpen" in payload) patch.isOpen = result.value.isOpen;
   if ("sortOrder" in payload) patch.sortOrder = result.value.sortOrder;
+  if ("discordChannelId" in payload) {
+    patch.discordChannelId = result.value.discordChannelId;
+  }
 
   try {
     const updated = await updateType(slug, patch);

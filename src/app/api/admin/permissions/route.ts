@@ -7,7 +7,8 @@ import {
 } from "@/lib/permissions";
 import { listAllGrants, setPermission } from "@/lib/role-permissions-store";
 import { PERMISSION_SCOPES } from "@/lib/permission-scopes";
-import { ROLE_HIERARCHY } from "@/lib/roles";
+import { ROLE_HIERARCHY, formatRoleDisplay } from "@/lib/roles";
+import { fireWebhookEvent } from "@/lib/discord-webhook";
 
 const ROLE_KEYS = new Set<string>(ROLE_HIERARCHY);
 const SCOPE_KEYS = new Set<string>(PERMISSION_SCOPES);
@@ -82,6 +83,18 @@ export async function POST(request: Request) {
   try {
     await setPermission(role, permission, granted);
     invalidatePermissionCache();
+
+    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
+    void fireWebhookEvent("permissions.changed", {
+      title: "Permission changed",
+      color: granted ? 0x22c55e : 0xef4444,
+      fields: [
+        { name: "Role", value: formatRoleDisplay(role), inline: true },
+        { name: "Permission", value: permission, inline: true },
+        { name: "Granted", value: granted ? "Yes" : "No", inline: true },
+      ],
+      footer: "Permissions",
+    });
   } catch (error) {
     console.error("POST /api/admin/permissions failed:", error);
     return NextResponse.json(

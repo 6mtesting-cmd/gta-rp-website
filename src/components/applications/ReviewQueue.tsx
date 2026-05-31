@@ -91,7 +91,6 @@ export function ReviewQueue() {
         <thead>
           <tr className="border-b border-border text-xs uppercase tracking-wider text-zinc-500">
             <th className="px-4 py-3 font-medium">Application</th>
-            <th className="px-4 py-3 font-medium">Stage</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">Submitted</th>
             <th className="px-4 py-3" />
@@ -105,9 +104,6 @@ export function ReviewQueue() {
             >
               <td className="px-4 py-3 font-medium text-white">
                 {submission.applicationType}
-              </td>
-              <td className="px-4 py-3 text-zinc-400">
-                Stage {submission.currentStage}
               </td>
               <td className="px-4 py-3">
                 <ApplicationStatusBadge status={submission.status} />

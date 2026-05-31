@@ -6,11 +6,9 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { QuestionBuilder } from "@/components/applications/QuestionBuilder";
-import { ReviewStagesBuilder } from "@/components/applications/ReviewStagesBuilder";
 import type {
   ApplicationQuestion,
   ApplicationType,
-  ReviewStage,
 } from "@/lib/application-types";
 
 type ApplicationTypeEditorProps = {
@@ -32,9 +30,9 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
+  const [discordChannelId, setDiscordChannelId] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [questions, setQuestions] = useState<ApplicationQuestion[]>([]);
-  const [reviewStages, setReviewStages] = useState<ReviewStage[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -47,11 +45,11 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
     setCategory(type.category ?? "");
     setDescription(type.description ?? "");
     setRequirements(type.requirements ?? "");
+    setDiscordChannelId(type.discordChannelId ?? "");
     setIsOpen(type.isOpen);
     setQuestions(
       [...type.questions].sort((a, b) => a.order - b.order),
     );
-    setReviewStages([...type.reviewStages].sort((a, b) => a.stage - b.stage));
   }, []);
 
   useEffect(() => {
@@ -115,8 +113,8 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
             category: category.trim() || null,
             description: description.trim() || null,
             requirements: requirements.trim() || null,
+            discordChannelId: discordChannelId.trim() || null,
             questions,
-            reviewStages,
             isOpen,
           }),
         },
@@ -291,6 +289,29 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
             </div>
             <div className="sm:col-span-2">
               <label
+                htmlFor="edit-discord-channel"
+                className="block text-sm font-medium text-zinc-300"
+              >
+                Discord channel ID
+              </label>
+              <input
+                id="edit-discord-channel"
+                type="text"
+                inputMode="numeric"
+                value={discordChannelId}
+                onChange={(event) => setDiscordChannelId(event.target.value)}
+                disabled={busy}
+                placeholder="e.g. 123456789012345678 — bot posts submissions here (blank = off)"
+                className={FIELD_CLASS}
+              />
+              <p className="mt-1 text-xs text-zinc-600">
+                The bot posts each submission here with Accept/Deny buttons and
+                recolors it on a decision. Enable Developer Mode in Discord, then
+                right-click the channel → Copy Channel ID.
+              </p>
+            </div>
+            <div className="sm:col-span-2">
+              <label
                 htmlFor="edit-open"
                 className="flex items-center gap-2 text-sm text-zinc-300"
               >
@@ -312,14 +333,6 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
           <QuestionBuilder
             questions={questions}
             onChange={setQuestions}
-            disabled={busy}
-          />
-        </section>
-
-        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
-          <ReviewStagesBuilder
-            stages={reviewStages}
-            onChange={setReviewStages}
             disabled={busy}
           />
         </section>
