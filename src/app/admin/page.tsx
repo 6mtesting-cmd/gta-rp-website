@@ -68,14 +68,54 @@ export default async function AdminPage() {
 
   const rosters = await listRosterSummaries();
 
+  const tools = [
+    {
+      href: "/admin/applications",
+      title: "Applications",
+      description: "Create and edit application types.",
+    },
+    {
+      href: "/admin/permissions",
+      title: "Permissions",
+      description: "Grant or revoke role permissions.",
+    },
+    {
+      href: "/admin/errors",
+      title: "Error logs",
+      description: "View and resolve system errors.",
+    },
+    {
+      href: "/admin/analytics",
+      title: "Analytics",
+      description: "Community metrics and activity.",
+    },
+  ];
+
   return (
     <PageContainer>
       <PageHeader
         eyebrow="Admin"
-        title="Manage rosters"
-        description="Create and manage community rosters."
+        title="Admin"
+        description="Manage the community."
       />
-      <AdminRosterManager rosters={rosters} canDelete={ctx.isWebmaster} />
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {tools.map((tool) => (
+          <Link key={tool.href} href={tool.href} className="group block">
+            <ContentCard className="h-full transition group-hover:border-white/25">
+              <h2 className="text-base font-semibold text-white group-hover:text-violet-200">
+                {tool.title}
+              </h2>
+              <p className="mt-2 text-sm text-zinc-400">{tool.description}</p>
+            </ContentCard>
+          </Link>
+        ))}
+      </div>
+
+      <div className="mt-10">
+        <h2 className="text-lg font-semibold text-white">Rosters</h2>
+        <AdminRosterManager rosters={rosters} canDelete={ctx.isWebmaster} />
+      </div>
     </PageContainer>
   );
 }

@@ -9,7 +9,7 @@ import type {
   ProfileUserCard,
 } from "./profile-types";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
-import { isReviewer } from "./admin-auth";
+import { roleRank, STAFF_MIN_RANK } from "./roles";
 import {
   getStaffUserById,
   getStaffUserByDiscordId,
@@ -23,7 +23,7 @@ import {
 import { roleColorHex } from "./discord-roster";
 import { computeBadges } from "./badges";
 import { onlineStatus } from "./online";
-import { listApplicationsByDiscordId } from "./profile-store";
+import { listApplicationsByUserId } from "./profile-store";
 import {
   countFollowers,
   countFollowing,
@@ -134,7 +134,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     following,
   ] = await Promise.all([
     loadDiscordLive(discordId),
-    listApplicationsByDiscordId(discordId),
+    listApplicationsByUserId(target.id),
     countFollowers(target.id),
     countFollowing(target.id),
     viewer ? isFollowing(viewer.id, target.id) : Promise.resolve(false),
@@ -143,7 +143,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   ]);
 
   const badges = computeBadges({
-    roleIds: discordLive?.roleIds ?? target.discordRoles,
+    role: target.role,
     memberSince: target.memberSince,
   });
 
@@ -163,11 +163,11 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 
   const isSelf = viewer?.discordId === discordId;
   const isAuthenticated = !!viewer;
-  const canViewApplications =
-    isSelf || (viewer ? await isReviewer(viewer.discordId) : false);
+  const viewerIsStaff = viewer ? roleRank(viewer.role) >= STAFF_MIN_RANK : false;
+  const canViewApplications = isSelf || viewerIsStaff;
   const canViewNotifications = isSelf;
 
-  const name = discordLive?.nickname ?? target.displayName;
+  const name = discordLive?.nickname ?? target.name;
 
   const permittedApplications: ProfileApplicationSummary[] | null =
     canViewApplications ? applications : null;

@@ -29,25 +29,27 @@ export async function updateProfile(
 
 type ApplicationSummaryRow = {
   id: number;
-  role: string;
+  application_type: string;
   status: string;
   created_at: string;
 };
 
-export async function listApplicationsByDiscordId(
-  discordId: string,
+// Submissions from the applications engine, shown on the profile Applications
+// tab. `role` carries the application type slug.
+export async function listApplicationsByUserId(
+  userId: number,
 ): Promise<ProfileApplicationSummary[]> {
   const { data, error } = await getSupabase()
-    .from("applications")
-    .select("id, role, status, created_at")
-    .eq("discord_id", discordId)
+    .from("application_submissions")
+    .select("id, application_type, status, created_at")
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
 
   return ((data ?? []) as ApplicationSummaryRow[]).map((row) => ({
     id: row.id,
-    role: row.role,
+    role: row.application_type,
     status: row.status,
     createdAt: row.created_at,
   }));

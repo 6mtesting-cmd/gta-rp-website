@@ -87,17 +87,17 @@ export default function Home() {
       <PageSection>
         <PageContainer className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-xl font-semibold text-white">Staff review</h2>
+            <h2 className="text-xl font-semibold text-white">Staff portal</h2>
             <p className="mt-2 max-w-xl text-sm text-zinc-400">
-              Reviewers with the right Discord roles can sign in to manage
-              moderator applications.
+              Staff with the right Discord roles can sign in to review
+              applications and manage the community.
             </p>
           </div>
           <Link
-            href="/staff/review"
+            href="/staff"
             className="inline-flex shrink-0 items-center justify-center rounded-xl border border-border bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
           >
-            Staff Review
+            Staff Portal
           </Link>
         </PageContainer>
       </PageSection>

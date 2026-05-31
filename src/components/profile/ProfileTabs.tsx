@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import type { ProfilePageData } from "@/lib/profile-types";
+import type { AppNotification } from "@/lib/notification-types";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { UserCardList } from "@/components/profile/UserCardList";
 import { formatDate } from "@/components/profile/format-date";
@@ -130,12 +131,108 @@ export function ProfileTabs({ data }: ProfileTabsProps) {
           />
         ) : null}
 
-        {active === "notifications" ? (
-          <div className="py-6 text-center">
-            <p className="text-sm text-zinc-500">No notifications yet.</p>
-          </div>
-        ) : null}
+        {active === "notifications" ? <NotificationsTab /> : null}
       </ContentCard>
     </div>
+  );
+}
+
+// Notifications are viewer-private (owner only), so they aren't part of the
+// server-rendered ProfilePageData. Fetch them client-side the first time the
+// tab is opened.
+function NotificationsTab() {
+  const [loaded, setLoaded] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch("/api/notifications", {
+          credentials: "include",
+        });
+        if (!active) return;
+        if (response.ok) {
+          const data = (await response.json()) as {
+            notifications: AppNotification[];
+          };
+          setNotifications(data.notifications ?? []);
+        }
+      } catch {
+        // Leave the list empty on failure.
+      } finally {
+        if (active) setLoaded(true);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!loaded) {
+    return (
+      <div className="py-6 text-center">
+        <p className="text-sm text-zinc-500">Loading...</p>
+      </div>
+    );
+  }
+
+  if (notifications.length === 0) {
+    return (
+      <div className="py-6 text-center">
+        <p className="text-sm text-zinc-500">No notifications yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="space-y-3">
+      {notifications.map((notification) => {
+        const content = (
+          <div className="flex items-start gap-3">
+            {!notification.read ? (
+              <span
+                className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"
+                aria-hidden
+              />
+            ) : (
+              <span className="mt-1.5 h-2 w-2 flex-shrink-0" aria-hidden />
+            )}
+            <div className="min-w-0 flex-1">
+              <p
+                className={cn(
+                  "text-sm",
+                  notification.read ? "text-zinc-400" : "text-white",
+                )}
+              >
+                {notification.message}
+              </p>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                {formatDate(notification.createdAt)}
+              </p>
+            </div>
+          </div>
+        );
+
+        return (
+          <li
+            key={notification.id}
+            className={cn(
+              "rounded-xl border border-border p-4",
+              notification.read ? "bg-white/[0.03]" : "bg-white/[0.05]",
+            )}
+          >
+            {notification.link ? (
+              <a href={notification.link} className="block">
+                {content}
+              </a>
+            ) : (
+              content
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

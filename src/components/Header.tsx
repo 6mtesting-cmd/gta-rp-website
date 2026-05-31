@@ -23,16 +23,16 @@ export function Header() {
             Rosters
           </Link>
           <Link
-            href="/apply/staff"
+            href="/members"
             className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
           >
-            Apply for Staff
+            Members
           </Link>
           <Link
-            href="/staff/review"
+            href="/applications"
             className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
           >
-            Staff Review
+            Apply
           </Link>
           <a
             href={siteConfig.discordInvite}

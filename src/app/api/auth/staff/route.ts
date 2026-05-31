@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { getStaffSession, isReviewer } from "@/lib/admin-auth";
+import { getStaffSession } from "@/lib/admin-auth";
 import { clearSessionCookie } from "@/lib/staff-auth";
 import { getStaffUserById, touchLastActive } from "@/lib/staff-users";
-import { resolvePermissions } from "@/lib/permissions";
+import { computePermissions } from "@/lib/permissions";
 
 export async function GET(request: Request) {
   try {
@@ -21,16 +21,19 @@ export async function GET(request: Request) {
       console.error("Failed to update last_active:", error);
     }
 
+    const permissions = computePermissions(
+      user?.role ?? null,
+      user?.isWebmaster ?? false,
+    );
+
     return NextResponse.json({
       user: {
         ...session,
         image: user?.image ?? null,
+        role: user?.role ?? null,
       },
-      isReviewer: await isReviewer(session.discordId),
-      permissions: await resolvePermissions(
-        session.discordId,
-        user?.discordRoles ?? [],
-      ),
+      isReviewer: permissions.isStaff,
+      permissions,
     });
   } catch {
     return NextResponse.json(

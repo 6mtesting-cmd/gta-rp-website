@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+
 type AuthUser = {
   userId: number;
   discordId: string;
-  discordUsername: string;
-  displayName: string;
+  name: string;
   image: string | null;
 };
 
@@ -36,7 +37,6 @@ function returnToPath(): string {
 export function AuthNav() {
   const [loaded, setLoaded] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isReviewer, setIsReviewer] = useState(false);
   const [permissions, setPermissions] = useState<AuthPermissions | null>(null);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -52,7 +52,6 @@ export function AuthNav() {
         if (response.ok) {
           const data = (await response.json()) as StaffWhoamiResponse;
           setUser(data.user);
-          setIsReviewer(Boolean(data.isReviewer));
           setPermissions(data.permissions ?? null);
         }
       } catch {
@@ -89,7 +88,6 @@ export function AuthNav() {
       });
     } finally {
       setUser(null);
-      setIsReviewer(false);
       setPermissions(null);
     }
   }
@@ -118,7 +116,9 @@ export function AuthNav() {
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div className="flex items-center gap-2">
+      <NotificationBell />
+      <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -130,14 +130,14 @@ export function AuthNav() {
         {isDiscordCdn(user.image) ? (
           <Image
             src={user.image}
-            alt={user.displayName}
+            alt={user.name}
             width={36}
             height={36}
             className="h-9 w-9 rounded-full object-cover"
           />
         ) : (
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-sm font-bold text-white">
-            {user.displayName.slice(0, 1).toUpperCase()}
+            {user.name.slice(0, 1).toUpperCase()}
           </span>
         )}
       </button>
@@ -147,10 +147,10 @@ export function AuthNav() {
           <div className="rounded-xl border border-border bg-background py-1 shadow-xl shadow-black/40">
             <div className="border-b border-border px-4 py-2.5">
               <p className="truncate text-sm font-medium text-white">
-                {user.displayName}
+                {user.name}
               </p>
               <p className="truncate text-xs text-zinc-500">
-                @{user.discordUsername}
+                @{user.discordId}
               </p>
             </div>
             <Link
@@ -160,15 +160,6 @@ export function AuthNav() {
             >
               My Profile
             </Link>
-            {isReviewer ? (
-              <Link
-                href="/staff/review"
-                onClick={() => setOpen(false)}
-                className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
-              >
-                Staff Review
-              </Link>
-            ) : null}
             {permissions?.isStaff ? (
               <Link
                 href="/staff"
@@ -197,6 +188,7 @@ export function AuthNav() {
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

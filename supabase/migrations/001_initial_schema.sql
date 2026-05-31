@@ -17,27 +17,30 @@ CREATE TABLE IF NOT EXISTS applications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Every Discord user who signs in gets a row here (not just reviewers). Their
--- guild roles are stored in discord_roles and refreshed on each sign-in;
--- reviewer access is derived from those roles plus DISCORD_REVIEWER_ROLE_IDS.
+-- Every Discord user who signs in gets a row here (not just reviewers).
+-- `name` is their Discord server nickname (public handle is @discord_id).
+-- `role` is their single highest staff tier (member..founder), synced at login.
+-- `is_webmaster` is a DB-only permission flag (not a Discord role); webmasters
+-- keep their displayed staff role but gain webmaster powers.
 CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
   discord_id TEXT NOT NULL UNIQUE,
-  discord_username TEXT NOT NULL,
-  display_name TEXT NOT NULL,
-  discord_roles JSONB NOT NULL DEFAULT '[]'::jsonb,
-  -- Profile fields. `image` is the Discord avatar (synced every login);
-  -- `custom_image` is an optional whitelisted override. `member_since` is the
-  -- community join date (defaults to first sign-in); Discord guild join date is
-  -- read live from Discord, not stored.
+  name TEXT NOT NULL,
+  email TEXT,
+  role TEXT,
   image TEXT,
   custom_image TEXT,
   bio TEXT,
   cover_color TEXT,
   cover_image TEXT,
+  is_banned BOOLEAN NOT NULL DEFAULT FALSE,
+  is_webmaster BOOLEAN NOT NULL DEFAULT FALSE,
+  server_join_date TIMESTAMPTZ,
   last_active TIMESTAMPTZ,
+  last_seen_notifications_at TIMESTAMPTZ,
   member_since TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- One-directional follow graph (Twitter-style, not mutual).

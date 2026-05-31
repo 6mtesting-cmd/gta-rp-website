@@ -58,7 +58,7 @@ export function UserCardList({ users, emptyLabel }: UserCardListProps) {
               <p className="truncate text-sm font-medium text-white">
                 {user.name}
               </p>
-              <p className="truncate text-xs text-zinc-500">@{user.username}</p>
+              <p className="truncate text-xs text-zinc-500">@{user.discordId}</p>
             </div>
           </Link>
         </li>

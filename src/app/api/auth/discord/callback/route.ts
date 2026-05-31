@@ -18,6 +18,7 @@ import {
   createSessionToken,
 } from "@/lib/staff-auth";
 import { upsertStaffUserFromDiscord } from "@/lib/staff-users";
+import { deriveRoleFromIds } from "@/lib/roles";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -56,12 +57,13 @@ export async function GET(request: Request) {
     const accessToken = await exchangeDiscordCode(code, redirectUri);
     const discordUser = await fetchDiscordUser(accessToken);
 
-    // Capture the user's guild roles (via the bot) so their account reflects
-    // what they have in Discord. Membership is not required to sign in — a
-    // non-member simply has no roles. Reviewer access is derived from roles.
+    // Capture the user's guild data (via the bot) so their account reflects
+    // Discord at login: their highest staff role, server nickname, server join
+    // date, and server avatar. Membership isn't required to sign in.
     let roles: string[] = [];
     let nick: string | null = null;
     let memberAvatar: string | null = null;
+    let serverJoinDate: string | null = null;
     const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
     const guildId = process.env.DISCORD_GUILD_ID?.trim();
     if (botToken && guildId) {
@@ -70,15 +72,18 @@ export async function GET(request: Request) {
         roles = member.roles;
         nick = member.nick;
         memberAvatar = member.avatar;
+        serverJoinDate = member.joined_at;
       }
     }
 
+    const name =
+      nick?.trim() || discordUser.global_name?.trim() || discordUser.username;
+
     const user = await upsertStaffUserFromDiscord({
       id: discordUser.id,
-      username: discordUser.username,
-      globalName: discordUser.global_name,
-      nick,
-      roles,
+      name,
+      role: deriveRoleFromIds(roles),
+      serverJoinDate,
       // Prefer the user's server (per-guild) photo, then their global avatar.
       // Re-resolved on every login so it stays current.
       image: resolveUserAvatar({

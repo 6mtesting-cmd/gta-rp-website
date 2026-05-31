@@ -20,8 +20,7 @@ export type ProfileApplicationSummary = {
 // Minimal user info for follower/following lists.
 export type ProfileUserCard = {
   discordId: string;
-  name: string; // displayName
-  username: string; // discordUsername
+  name: string; // server nickname
   image: string | null;
 };
 

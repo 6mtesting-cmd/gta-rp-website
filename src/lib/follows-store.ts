@@ -1,20 +1,19 @@
 import { getSupabase } from "./supabase";
+import { createNotification } from "./notifications-store";
 import type { ProfileUserCard } from "./profile-types";
 
 const LIST_CAP = 100;
 
 type StaffUserCardRow = {
   discord_id: string;
-  display_name: string;
-  discord_username: string;
+  name: string;
   image: string | null;
 };
 
 function rowToCard(row: StaffUserCardRow): ProfileUserCard {
   return {
     discordId: row.discord_id,
-    name: row.display_name,
-    username: row.discord_username,
+    name: row.name,
     image: row.image,
   };
 }
@@ -35,6 +34,14 @@ export async function followUser(
     );
 
   if (error) throw error;
+
+  // Notify the followed user. createNotification swallows its own errors, so a
+  // notification failure never breaks the follow.
+  await createNotification({
+    userId: followingId,
+    type: "follow",
+    message: "You have a new follower.",
+  });
 }
 
 export async function unfollowUser(
@@ -91,7 +98,7 @@ async function loadUserCards(userIds: number[]): Promise<ProfileUserCard[]> {
 
   const { data, error } = await getSupabase()
     .from("users")
-    .select("id, discord_id, display_name, discord_username, image")
+    .select("id, discord_id, name, image")
     .in("id", userIds);
 
   if (error) throw error;

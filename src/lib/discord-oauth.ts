@@ -5,7 +5,7 @@ const DISCORD_OAUTH_TOKEN = "https://discord.com/api/oauth2/token";
 export const OAUTH_STATE_COOKIE = "discord_oauth_state";
 export const OAUTH_RETURN_COOKIE = "discord_oauth_return";
 
-const DEFAULT_RETURN_TO = "/staff/review";
+const DEFAULT_RETURN_TO = "/";
 
 // Only allow same-site absolute paths so `returnTo` can't be used as an open
 // redirect. Rejects protocol-relative (`//evil.com`), schemes, backslashes
