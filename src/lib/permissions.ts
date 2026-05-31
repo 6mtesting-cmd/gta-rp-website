@@ -4,6 +4,7 @@ import { getStaffSession } from "./admin-auth";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
 import { getStaffUserById } from "./staff-users";
 import { REVIEWER_ROLE_IDS } from "./discord-application";
+import { fetchGuildMember } from "./discord-oauth";
 
 // Known Discord role IDs (mirrors the defaults in discord-staff.ts).
 const FOUNDER = "1399255537044029470";
@@ -55,17 +56,61 @@ export function computePermissions(roleIds: string[]): Permissions {
   };
 }
 
+// Resolve a user's roles LIVE from Discord (cached briefly), so permissions
+// reflect their current server roles rather than the snapshot taken at login.
+// Falls back to the stored roles when Discord can't be reached or the bot
+// isn't configured.
+const liveRolesCache = new Map<string, { roleIds: string[]; expiresAt: number }>();
+const LIVE_ROLES_TTL_MS = 60_000;
+
+async function liveRoleIds(discordId: string): Promise<string[] | null> {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  if (!botToken || !guildId) return null;
+
+  const cached = liveRolesCache.get(discordId);
+  if (cached && cached.expiresAt > Date.now()) return cached.roleIds;
+
+  try {
+    const member = await fetchGuildMember(botToken, guildId, discordId);
+    if (!member) return null; // not in the guild — fall back to stored roles
+    liveRolesCache.set(discordId, {
+      roleIds: member.roles,
+      expiresAt: Date.now() + LIVE_ROLES_TTL_MS,
+    });
+    return member.roles;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveRoleIds(
+  discordId: string,
+  storedRoles: string[],
+): Promise<string[]> {
+  const live = await liveRoleIds(discordId);
+  return live ?? storedRoles;
+}
+
+export async function resolvePermissions(
+  discordId: string,
+  storedRoles: string[],
+): Promise<Permissions> {
+  return computePermissions(await resolveRoleIds(discordId, storedRoles));
+}
+
 export type ViewerContext = {
   userId: number;
   discordId: string;
   roleIds: string[];
 } & Permissions;
 
-function toContext(
+async function buildContext(
   userId: number,
   discordId: string,
-  roleIds: string[],
-): ViewerContext {
+  storedRoles: string[],
+): Promise<ViewerContext> {
+  const roleIds = await resolveRoleIds(discordId, storedRoles);
   return { userId, discordId, roleIds, ...computePermissions(roleIds) };
 }
 
@@ -79,7 +124,7 @@ export async function getViewerContextFromRequest(
   const user = await getStaffUserById(session.userId);
   if (!user) return null;
 
-  return toContext(user.id, user.discordId, user.discordRoles);
+  return buildContext(user.id, user.discordId, user.discordRoles);
 }
 
 // For server components (read the session cookie directly). Null if anonymous.
@@ -95,7 +140,7 @@ export async function getViewerContextFromCookies(): Promise<ViewerContext | nul
     const user = await getStaffUserById(payload.userId);
     if (!user || user.discordId !== payload.discordId) return null;
 
-    return toContext(user.id, user.discordId, user.discordRoles);
+    return buildContext(user.id, user.discordId, user.discordRoles);
   } catch {
     return null;
   }

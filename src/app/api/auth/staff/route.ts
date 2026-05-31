@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getStaffSession, isReviewer } from "@/lib/admin-auth";
 import { clearSessionCookie } from "@/lib/staff-auth";
 import { getStaffUserById, touchLastActive } from "@/lib/staff-users";
-import { computePermissions } from "@/lib/permissions";
+import { resolvePermissions } from "@/lib/permissions";
 
 export async function GET(request: Request) {
   try {
@@ -27,7 +27,10 @@ export async function GET(request: Request) {
         image: user?.image ?? null,
       },
       isReviewer: await isReviewer(session.discordId),
-      permissions: computePermissions(user?.discordRoles ?? []),
+      permissions: await resolvePermissions(
+        session.discordId,
+        user?.discordRoles ?? [],
+      ),
     });
   } catch {
     return NextResponse.json(
