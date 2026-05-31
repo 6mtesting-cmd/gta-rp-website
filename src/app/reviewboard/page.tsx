@@ -4,12 +4,45 @@ import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ReviewQueue } from "@/components/applications/ReviewQueue";
+import { cn } from "@/lib/cn";
+import { getSubmissionStats, getType } from "@/lib/application-store";
 import { getViewerContextFromCookies } from "@/lib/permissions";
 
 // Staff-gated review surface. Always per-request.
 export const dynamic = "force-dynamic";
 
-export default async function ReviewBoardPage() {
+type ReviewBoardPageProps = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
+
+function StatCard({
+  label,
+  value,
+  sub,
+  dot,
+  valueClass,
+}: {
+  label: string;
+  value: number;
+  sub: string;
+  dot: string;
+  valueClass: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-zinc-300">{label}</p>
+        <span className={cn("h-2 w-2 rounded-full", dot)} aria-hidden />
+      </div>
+      <p className={cn("mt-3 text-3xl font-bold", valueClass)}>{value}</p>
+      <p className="mt-1 text-xs text-zinc-500">{sub}</p>
+    </div>
+  );
+}
+
+export default async function ReviewBoardPage({
+  searchParams,
+}: ReviewBoardPageProps) {
   const ctx = await getViewerContextFromCookies();
 
   if (!ctx) {
@@ -70,14 +103,65 @@ export default async function ReviewBoardPage() {
     );
   }
 
+  const params = await searchParams;
+  const typeSlug = typeof params.type === "string" ? params.type : null;
+
+  // A specific application type selected in the sidebar -> its queue.
+  if (typeSlug) {
+    const type = await getType(typeSlug);
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Review board"
+          title={type?.name ?? typeSlug}
+          description="Submissions for this application type."
+        />
+        <ReviewQueue type={typeSlug} />
+      </div>
+    );
+  }
+
+  // Dashboard -> aggregate stats.
+  const stats = await getSubmissionStats();
+
   return (
-    <PageContainer>
+    <div>
       <PageHeader
         eyebrow="Review board"
-        title="Application review"
-        description="Review submitted applications and move them through their stages."
+        title="App Dashboard"
+        description="Review and manage applications."
       />
-      <ReviewQueue />
-    </PageContainer>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Pending"
+          value={stats.pending}
+          sub="Awaiting review"
+          dot="bg-amber-400"
+          valueClass="text-amber-400"
+        />
+        <StatCard
+          label="Accepted"
+          value={stats.accepted}
+          sub="Successfully accepted"
+          dot="bg-emerald-400"
+          valueClass="text-emerald-400"
+        />
+        <StatCard
+          label="Denied"
+          value={stats.denied}
+          sub="Applications denied"
+          dot="bg-red-400"
+          valueClass="text-red-400"
+        />
+        <StatCard
+          label="Total"
+          value={stats.total}
+          sub="All submissions"
+          dot="bg-violet-400"
+          valueClass="text-violet-300"
+        />
+      </div>
+    </div>
   );
 }

@@ -488,6 +488,36 @@ export async function listSubmissionsForReview(
   return ((data ?? []) as SubmissionRow[]).map(rowToSubmission);
 }
 
+export type SubmissionStats = {
+  pending: number; // pending or under_review (awaiting a decision)
+  accepted: number;
+  denied: number;
+  total: number;
+};
+
+// Aggregate submission counts for the review dashboard.
+export async function getSubmissionStats(): Promise<SubmissionStats> {
+  const { data, error } = await getSupabase()
+    .from("application_submissions")
+    .select("status");
+
+  if (error) throw error;
+
+  const rows = (data ?? []) as { status: ApplicationStatus }[];
+  const stats: SubmissionStats = {
+    pending: 0,
+    accepted: 0,
+    denied: 0,
+    total: rows.length,
+  };
+  for (const row of rows) {
+    if (row.status === "accepted") stats.accepted += 1;
+    else if (row.status === "denied") stats.denied += 1;
+    else stats.pending += 1;
+  }
+  return stats;
+}
+
 // ---------------------------------------------------------------------------
 // Validation
 // ---------------------------------------------------------------------------

@@ -20,7 +20,6 @@ export default async function AdminLayout({
 
   const candidates: NavLink[] = [
     { href: "/admin", label: "Overview" },
-    { href: "/admin/applications", label: "Applications", scope: "applications.manage" },
     { href: "/admin/webhooks", label: "Webhooks", scope: "webhooks.manage" },
     { href: "/admin/errors", label: "Errors", scope: "errors.view" },
     { href: "/admin/analytics", label: "Analytics", scope: "analytics.view" },

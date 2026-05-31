@@ -70,12 +70,6 @@ export default async function AdminPage() {
 
   const allTools = [
     {
-      href: "/admin/applications",
-      title: "Applications",
-      description: "Create and edit application types.",
-      scope: "applications.manage",
-    },
-    {
       href: "/admin/webhooks",
       title: "Webhooks",
       description: "Post community events to Discord channels.",

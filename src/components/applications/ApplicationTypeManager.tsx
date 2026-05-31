@@ -238,7 +238,7 @@ export function ApplicationTypeManager() {
                   </p>
                 </div>
                 <Link
-                  href={`/admin/applications/${type.slug}`}
+                  href={`/reviewboard/manage/${type.slug}`}
                   className="rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:text-white"
                 >
                   Edit

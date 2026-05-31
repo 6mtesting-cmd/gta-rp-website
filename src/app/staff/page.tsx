@@ -67,19 +67,9 @@ export default async function StaffPortalPage() {
 
   const links = [
     {
-      href: "/reviewboard",
-      title: "Review board",
-      description: "Review and act on application submissions.",
-    },
-    {
       href: "/roster",
       title: "Rosters",
       description: "View and edit community rosters.",
-    },
-    {
-      href: "/applications",
-      title: "Applications",
-      description: "Browse open applications.",
     },
     ...(ctx.isAdmin
       ? [

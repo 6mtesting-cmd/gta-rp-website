@@ -3,31 +3,38 @@ import Link from "next/link";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ApplicationTypeManager } from "@/components/applications/ApplicationTypeManager";
+import { ApplicationTypeEditor } from "@/components/applications/ApplicationTypeEditor";
 import { getViewerContextFromCookies } from "@/lib/permissions";
 
-// Admin-gated; per-request.
+// Application type editor, inside the App Panel. Per-request.
 export const dynamic = "force-dynamic";
 
-export default async function AdminApplicationsPage() {
+type ManageApplicationEditPageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+export default async function ManageApplicationEditPage({
+  params,
+}: ManageApplicationEditPageProps) {
+  const { slug } = await params;
   const ctx = await getViewerContextFromCookies();
 
   if (!ctx) {
     return (
       <PageContainer>
         <PageHeader
-          eyebrow="Admin"
-          title="Manage applications"
+          eyebrow="App Panel"
+          title="Edit application"
           description="Sign in with Discord to manage application types."
         />
         <div className="mt-10 max-w-md">
           <ContentCard>
             <p className="text-sm text-zinc-400">
-              You need to sign in with an admin Discord account to manage
+              You need to sign in with an admin Discord account to edit
               application types.
             </p>
             <a
-              href="/api/auth/discord?returnTo=/admin/applications"
+              href={`/api/auth/discord?returnTo=/reviewboard/manage/${encodeURIComponent(slug)}`}
               className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl bg-[#5865F2] px-5 py-3 font-medium text-white transition hover:bg-[#4752C4]"
             >
               <svg
@@ -48,21 +55,17 @@ export default async function AdminApplicationsPage() {
   if (!ctx.scopes.includes("applications.manage")) {
     return (
       <PageContainer>
-        <PageHeader eyebrow="Admin" title="Manage applications" />
+        <PageHeader eyebrow="App Panel" title="Edit application" />
         <div className="mt-10 max-w-md">
           <ContentCard>
             <p className="text-sm text-zinc-300">
-              You don&apos;t have admin access.
-            </p>
-            <p className="mt-2 text-sm text-zinc-400">
-              If you believe this is a mistake, ask a webmaster to review your
-              Discord roles.
+              You don&apos;t have permission to manage application types.
             </p>
             <Link
-              href="/"
+              href="/reviewboard"
               className="mt-5 inline-block text-sm text-violet-300 hover:text-violet-200"
             >
-              Back to home
+              Back to the App Panel
             </Link>
           </ContentCard>
         </div>
@@ -70,14 +73,5 @@ export default async function AdminApplicationsPage() {
     );
   }
 
-  return (
-    <PageContainer>
-      <PageHeader
-        eyebrow="Admin"
-        title="Manage applications"
-        description="Create application types and edit their questions and review workflow."
-      />
-      <ApplicationTypeManager />
-    </PageContainer>
-  );
+  return <ApplicationTypeEditor slug={slug} />;
 }

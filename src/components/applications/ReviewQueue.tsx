@@ -16,7 +16,7 @@ function formatDate(value: string): string {
   });
 }
 
-export function ReviewQueue() {
+export function ReviewQueue({ type }: { type?: string }) {
   const [submissions, setSubmissions] = useState<ApplicationSubmission[] | null>(
     null,
   );
@@ -27,7 +27,10 @@ export function ReviewQueue() {
 
     async function load() {
       try {
-        const response = await fetch("/api/applications/submissions", {
+        const url = type
+          ? `/api/applications/submissions?type=${encodeURIComponent(type)}`
+          : "/api/applications/submissions";
+        const response = await fetch(url, {
           credentials: "include",
         });
         const data = (await response.json().catch(() => ({}))) as {
@@ -59,7 +62,7 @@ export function ReviewQueue() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [type]);
 
   if (error) {
     return (

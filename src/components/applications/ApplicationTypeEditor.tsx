@@ -157,7 +157,7 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
         };
         throw new Error(data.error ?? "Failed to delete this type.");
       }
-      router.push("/admin/applications");
+      router.push("/reviewboard/manage");
       router.refresh();
     } catch (error) {
       setSaveError(
@@ -182,7 +182,7 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
           That application type could not be found.
         </p>
         <Link
-          href="/admin/applications"
+          href="/reviewboard/manage"
           className="mt-5 inline-block text-sm text-violet-300 hover:text-violet-200"
         >
           Back to applications
@@ -205,7 +205,7 @@ export function ApplicationTypeEditor({ slug }: ApplicationTypeEditorProps) {
     <>
       <div className="mb-2">
         <Link
-          href="/admin/applications"
+          href="/reviewboard/manage"
           className="text-sm text-violet-300 hover:text-violet-200"
         >
           &larr; Back to applications
