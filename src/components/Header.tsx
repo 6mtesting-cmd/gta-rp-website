@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { AuthNav } from "@/components/AuthNav";
-import { NavDropdown } from "@/components/NavDropdown";
 import { siteConfig } from "@/lib/site-config";
 
 export function Header() {
@@ -17,13 +16,12 @@ export function Header() {
         </Link>
 
         <nav className="flex items-center gap-2 sm:gap-4">
-          <NavDropdown
-            label="Roster"
-            items={[
-              { label: "Staff Roster", href: "/roster?tab=staff" },
-              { label: "Police Roster", href: "/roster?tab=police" },
-            ]}
-          />
+          <Link
+            href="/roster"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
+          >
+            Rosters
+          </Link>
           <Link
             href="/apply/staff"
             className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"

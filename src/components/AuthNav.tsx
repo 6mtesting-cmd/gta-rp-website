@@ -12,6 +12,18 @@ type AuthUser = {
   image: string | null;
 };
 
+type AuthPermissions = {
+  isAdmin: boolean;
+  isWebmaster: boolean;
+  isStaff: boolean;
+};
+
+type StaffWhoamiResponse = {
+  user: AuthUser | null;
+  isReviewer?: boolean;
+  permissions?: AuthPermissions;
+};
+
 function isDiscordCdn(url: string | null): url is string {
   return Boolean(url && url.startsWith("https://cdn.discordapp.com"));
 }
@@ -25,6 +37,7 @@ export function AuthNav() {
   const [loaded, setLoaded] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isReviewer, setIsReviewer] = useState(false);
+  const [permissions, setPermissions] = useState<AuthPermissions | null>(null);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -37,12 +50,10 @@ export function AuthNav() {
         });
         if (!active) return;
         if (response.ok) {
-          const data = (await response.json()) as {
-            user: AuthUser | null;
-            isReviewer?: boolean;
-          };
+          const data = (await response.json()) as StaffWhoamiResponse;
           setUser(data.user);
           setIsReviewer(Boolean(data.isReviewer));
+          setPermissions(data.permissions ?? null);
         }
       } catch {
         // Treat any failure as signed-out.
@@ -79,6 +90,7 @@ export function AuthNav() {
     } finally {
       setUser(null);
       setIsReviewer(false);
+      setPermissions(null);
     }
   }
 
@@ -155,6 +167,24 @@ export function AuthNav() {
                 className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
               >
                 Staff Review
+              </Link>
+            ) : null}
+            {permissions?.isStaff ? (
+              <Link
+                href="/staff"
+                onClick={() => setOpen(false)}
+                className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+              >
+                Staff Portal
+              </Link>
+            ) : null}
+            {permissions?.isAdmin ? (
+              <Link
+                href="/admin"
+                onClick={() => setOpen(false)}
+                className="block px-4 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+              >
+                Admin
               </Link>
             ) : null}
             <button
