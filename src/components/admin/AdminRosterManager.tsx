@@ -182,7 +182,7 @@ export function AdminRosterManager({
                 </div>
                 <div className="flex items-center gap-3">
                   <Link
-                    href={`/roster/${roster.slug}`}
+                    href={`/roster?tab=${roster.slug}`}
                     className="rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm font-medium text-zinc-200 transition hover:border-white/25 hover:text-white"
                   >
                     Manage members
