@@ -41,7 +41,7 @@ export function ReviewStagesBuilder({
   function add() {
     const stage: ReviewStage = {
       stage: stages.length + 1,
-      role: "moderator",
+      role: "MODERATOR",
       action: "review_requirements",
     };
     onChange(renumber([...stages, stage]));

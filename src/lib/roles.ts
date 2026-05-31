@@ -1,54 +1,92 @@
 // Role definitions + helpers, modeled on the community-forum app's roles.ts
-// (genericized for this project's roles — no LEO/GSRP roles). Access control is
-// scope-based RBAC (see permissions.ts); roles only provide identity, display,
-// and an ordering for "X or higher" checks. `role` is the single highest tier a
-// user holds in Discord, synced at login. Webmaster is NOT a role here — it's a
-// DB-only flag (users.is_webmaster) that bypasses all permission checks and is
-// never shown (the site displays the staff role).
+// (genericized for this project — no LEO/subdivision roles, no Prisma). Access
+// control is scope-based RBAC (see permissions.ts); roles provide identity,
+// display, an ordering for "X or higher" checks, and Discord-ID mapping.
+//
+// `role` is the single highest tier a user holds in Discord, synced at login.
+// Webmaster is NOT a role here — it's a DB-only flag (users.is_webmaster) that
+// bypasses all permission checks and is never shown (the site shows the role).
 
 // Role hierarchy from highest to lowest.
 export const ROLE_HIERARCHY = [
-  "founder",
-  "co_founder",
-  "community_director",
-  "management",
-  "admin",
-  "moderator",
-  "member",
+  "FOUNDER",
+  "CO_FOUNDER",
+  "COMMUNITY_DIRECTOR",
+  "MANAGEMENT",
+  "ADMIN",
+  "MODERATOR",
+  "MEMBER",
 ] as const;
 
 export type StaffRole = (typeof ROLE_HIERARCHY)[number];
 
-// Group roles by permission level (used for default permission grants).
+// Group roles by permission level (feeds the default permission grants).
 export const ADMIN_ROLES: StaffRole[] = [
-  "founder",
-  "co_founder",
-  "community_director",
-  "management",
-  "admin",
+  "FOUNDER",
+  "CO_FOUNDER",
+  "COMMUNITY_DIRECTOR",
+  "MANAGEMENT",
+  "ADMIN",
 ];
-export const STAFF_ROLES: StaffRole[] = ["moderator"];
-export const BASIC_ROLES: StaffRole[] = ["member"];
+export const STAFF_ROLES: StaffRole[] = ["MODERATOR"];
+export const BASIC_ROLES: StaffRole[] = ["MEMBER"];
 
 export function isStaffRole(value: string | null): value is StaffRole {
   return value !== null && (ROLE_HIERARCHY as readonly string[]).includes(value);
+}
+
+// Coarse role-based checks (community-forum's hasAdminPermission /
+// hasStaffPermission). Granular access is scope-based (see permissions.ts).
+export function hasAdminPermission(role?: string | null): boolean {
+  return !!role && ADMIN_ROLES.includes(role as StaffRole);
+}
+
+export function hasStaffPermission(role?: string | null): boolean {
+  return (
+    !!role &&
+    (ADMIN_ROLES.includes(role as StaffRole) ||
+      STAFF_ROLES.includes(role as StaffRole))
+  );
+}
+
+// Seniority as a comparable number (higher = more senior), from hierarchy
+// position. Used for "X or higher" checks (e.g. an application's requiredRole).
+export function roleRank(role: string | null): number {
+  if (!isStaffRole(role)) return 0;
+  return (
+    ROLE_HIERARCHY.length - (ROLE_HIERARCHY as readonly string[]).indexOf(role)
+  );
+}
+
+// Format a role key for display: "CO_FOUNDER" -> "Co Founder".
+export function formatRoleDisplay(role: string | null): string {
+  if (!role) return "";
+  return role
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
+// Display label for a known role (null for unknown values).
+export function roleLabel(role: string | null): string | null {
+  return isStaffRole(role) ? formatRoleDisplay(role) : null;
 }
 
 // Discord role ID per app role — overridable via DISCORD_ROLE_<KEY>_ID env vars,
 // with the current server's IDs as defaults. Config, not secret; read
 // defensively so this module is safe to import from client components too.
 const DEFAULT_ROLE_IDS: Record<StaffRole, string> = {
-  founder: "1399255537044029470",
-  co_founder: "1468060196394762453",
-  community_director: "1510239155270062101",
-  management: "1399255611182551221",
-  admin: "1399255940326363146",
-  moderator: "1399492046091452487",
-  member: "1399765779733286942",
+  FOUNDER: "1399255537044029470",
+  CO_FOUNDER: "1468060196394762453",
+  COMMUNITY_DIRECTOR: "1510239155270062101",
+  MANAGEMENT: "1399255611182551221",
+  ADMIN: "1399255940326363146",
+  MODERATOR: "1399492046091452487",
+  MEMBER: "1399765779733286942",
 };
 
 function envRoleId(role: StaffRole): string {
-  const key = `DISCORD_ROLE_${role.toUpperCase()}_ID`;
+  const key = `DISCORD_ROLE_${role}_ID`; // role keys are already UPPER_SNAKE
   const value = typeof process !== "undefined" ? process.env?.[key] : undefined;
   return value?.trim() || DEFAULT_ROLE_IDS[role];
 }
@@ -74,38 +112,3 @@ export function mapDiscordRoleToAppRole(
 
 // Alias kept for existing callers.
 export const deriveRoleFromIds = mapDiscordRoleToAppRole;
-
-// Seniority as a comparable number (higher = more senior), from hierarchy
-// position. Used for "X or higher" checks (e.g. an application's requiredRole).
-export function roleRank(role: string | null): number {
-  if (!isStaffRole(role)) return 0;
-  return ROLE_HIERARCHY.length - (ROLE_HIERARCHY as readonly string[]).indexOf(role);
-}
-
-// Title-case a role key for display (community-forum's formatRoleDisplay):
-// "co_founder" -> "Co Founder".
-export function formatRoleDisplay(role: string | null): string {
-  if (!role) return "";
-  return role
-    .split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(" ");
-}
-
-// Display label for a known role (null for unknown values).
-export function roleLabel(role: string | null): string | null {
-  return isStaffRole(role) ? formatRoleDisplay(role) : null;
-}
-
-// Permission-group helpers (community-forum's hasAdminPermission /
-// hasStaffPermission). Coarse role-based checks; granular access is scope-based.
-export function hasAdminPermission(role: string | null): boolean {
-  return isStaffRole(role) && ADMIN_ROLES.includes(role);
-}
-
-export function hasStaffPermission(role: string | null): boolean {
-  return (
-    isStaffRole(role) &&
-    (ADMIN_ROLES.includes(role) || STAFF_ROLES.includes(role))
-  );
-}

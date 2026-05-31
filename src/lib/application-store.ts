@@ -367,7 +367,7 @@ export async function ensureDefaultApplicationTypes(): Promise<void> {
   });
 
   const reviewStages: ReviewStage[] = [
-    { stage: 1, role: "moderator", action: "final_decision" },
+    { stage: 1, role: "MODERATOR", action: "final_decision" },
   ];
 
   // Insert only — a concurrent seed could race us, so a duplicate result is a

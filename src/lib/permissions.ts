@@ -80,7 +80,7 @@ export function getHardcodedDefault(
 ): boolean {
   if (!role) return false;
   // Founder is owner-equivalent: everything by default (still toggleable).
-  if (role === "founder") return true;
+  if (role === "FOUNDER") return true;
 
   // Admin/manager roles: the management surface (not permissions.manage).
   if (ADMIN_ROLES.includes(role)) {
