@@ -50,7 +50,7 @@ export default function Home() {
         <PageContainer>
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-border bg-surface p-6">
-              <h2 className="text-lg font-semibold text-white">Semi-serious RP</h2>
+              <h2 className="text-lg font-semibold text-white">Serious RP</h2>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
                 Immersive roleplay with structure and rules, but room for fun
                 moments. An active staff team keeps the city fair for everyone.
@@ -74,7 +74,7 @@ export default function Home() {
               <h2 className="text-lg font-semibold text-white">Police roleplay</h2>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
                 Run patrols, respond to calls, and build a real department story.
-                Structured training, rank progression, and semi-serious law
+                Structured training, rank progression, and serious law
                 enforcement RP for players who want to protect the city.
               </p>
             </div>
