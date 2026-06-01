@@ -124,12 +124,15 @@ export async function POST(request: Request) {
       link: "/applications/status",
     });
 
-    // Recolor the message in place (the bot already handled the click).
+    // Re-render the message in place (the bot already handled the click).
     void reflectApplicationDecision(
       result.submission,
+      type,
+      {
+        name: applicant?.name ?? "Unknown",
+        discordId: applicant?.discordId ?? "",
+      },
       action,
-      applicant?.name ?? "Unknown",
-      type?.name ?? result.submission.applicationType,
       reviewer.name,
     );
 

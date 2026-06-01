@@ -147,13 +147,12 @@ export async function POST(request: Request, context: RouteContext) {
       footer: "Application submitted",
     });
 
-    // Post the interactive (Accept/Deny) bot message to the type's channel and
+    // Post the interactive (Approve/Deny) bot message to the type's channel and
     // record its coordinates on the submission. Never throws.
-    void announceApplicationSubmitted(
-      result.submission,
-      type,
-      applicant?.name ?? "Unknown",
-    );
+    void announceApplicationSubmitted(result.submission, type, {
+      name: applicant?.name ?? "Unknown",
+      discordId: session.discordId,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

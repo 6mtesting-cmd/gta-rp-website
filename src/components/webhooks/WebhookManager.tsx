@@ -20,6 +20,26 @@ function toggleEvent(events: WebhookEvent[], event: WebhookEvent): WebhookEvent[
     : [...events, event];
 }
 
+// One-click event bundles for the common channels.
+const WEBHOOK_PRESETS: { label: string; events: WebhookEvent[] }[] = [
+  { label: "Member log", events: ["member.joined"] },
+  {
+    label: "Roster log",
+    events: ["roster.member_added", "roster.member_removed"],
+  },
+  { label: "Audit log", events: ["permissions.changed", "settings.changed"] },
+  { label: "Error alerts", events: ["error.logged"] },
+  {
+    label: "Applications log",
+    events: [
+      "application.submitted",
+      "application.accepted",
+      "application.denied",
+    ],
+  },
+  { label: "Everything", events: [...WEBHOOK_EVENTS] },
+];
+
 export function WebhookManager() {
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,6 +86,11 @@ export function WebhookManager() {
       cancelled = true;
     };
   }, []);
+
+  function applyPreset(preset: { label: string; events: WebhookEvent[] }) {
+    setEvents(preset.events);
+    setName((current) => (current.trim() ? current : preset.label));
+  }
 
   async function handleCreate(submitEvent: React.FormEvent) {
     submitEvent.preventDefault();
@@ -222,6 +247,25 @@ export function WebhookManager() {
               placeholder="https://discord.com/api/webhooks/..."
               className="mt-1 w-full rounded-xl border border-border bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-zinc-300">Presets</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {WEBHOOK_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className="rounded-lg border border-border bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:text-white"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-zinc-600">
+              Quick-fill the events for a common channel (also names it if blank).
+            </p>
           </div>
 
           <fieldset>

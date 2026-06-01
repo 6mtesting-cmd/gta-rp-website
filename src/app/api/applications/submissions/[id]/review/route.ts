@@ -129,12 +129,15 @@ export async function POST(request: Request, context: RouteContext) {
         },
       );
 
-      // Recolor the interactive bot message in place (purple -> green/red).
+      // Re-render the interactive bot message in place (purple -> green/red).
       void reflectApplicationDecision(
         result.submission,
+        type,
+        {
+          name: applicant?.name ?? "Unknown",
+          discordId: applicant?.discordId ?? "",
+        },
         action,
-        applicant?.name ?? "Unknown",
-        type?.name ?? result.submission.applicationType,
         reviewer?.name ?? null,
       );
     }

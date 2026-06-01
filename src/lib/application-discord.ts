@@ -1,21 +1,33 @@
-// Orchestrates the bot-driven application message: posts a purple "Pending"
-// message with Accept/Deny buttons when a submission is created, and recolors
-// it green/red (dropping the buttons) when a decision is made — from either the
-// website or the Discord bot. All functions are best-effort and never throw.
+// Orchestrates the bot-driven application message: posts a rich "Pending"
+// message (applicant + every question/answer) with Approve/Deny buttons when a
+// submission is created, and re-renders it green/red with a decision block when
+// a decision is made — from either the website or the Discord bot. All
+// functions are best-effort and never throw.
 
 import { setSubmissionDiscordMessage } from "./application-store";
 import {
   editApplicationMessage,
   postApplicationMessage,
+  type ApplicationQuestionField,
 } from "./discord-bot";
 import type { ApplicationSubmission, ApplicationType } from "./application-types";
+
+type Applicant = { name: string; discordId: string };
+
+function questionFields(type: ApplicationType | null): ApplicationQuestionField[] {
+  return (type?.questions ?? []).map((question) => ({
+    id: question.id,
+    text: question.text,
+    order: question.order,
+  }));
+}
 
 // Post the pending message for a freshly-created submission, then store the
 // message coordinates on the submission so a later decision can edit it.
 export async function announceApplicationSubmitted(
   submission: ApplicationSubmission,
   type: ApplicationType,
-  applicantName: string,
+  applicant: Applicant,
 ): Promise<void> {
   try {
     const channelId = type.discordChannelId?.trim();
@@ -23,8 +35,11 @@ export async function announceApplicationSubmitted(
 
     const messageId = await postApplicationMessage(channelId, {
       submissionId: submission.id,
-      applicantName,
       typeName: type.name,
+      applicantName: applicant.name,
+      applicantDiscordId: applicant.discordId,
+      questions: questionFields(type),
+      responses: submission.responses,
       status: "pending",
     });
     if (!messageId) return;
@@ -35,13 +50,13 @@ export async function announceApplicationSubmitted(
   }
 }
 
-// Recolor the stored message to reflect a final decision. No-op if the
-// submission has no posted message (the type had no channel at submit time).
+// Re-render the stored message with the final decision. No-op if the submission
+// has no posted message (the type had no channel at submit time).
 export async function reflectApplicationDecision(
   submission: ApplicationSubmission,
+  type: ApplicationType | null,
+  applicant: Applicant,
   status: "accepted" | "denied",
-  applicantName: string,
-  typeName: string,
   reviewerLabel: string | null,
 ): Promise<void> {
   try {
@@ -51,10 +66,14 @@ export async function reflectApplicationDecision(
 
     await editApplicationMessage(channelId, messageId, {
       submissionId: submission.id,
-      applicantName,
-      typeName,
+      typeName: type?.name ?? submission.applicationType,
+      applicantName: applicant.name,
+      applicantDiscordId: applicant.discordId,
+      questions: questionFields(type),
+      responses: submission.responses,
       status,
       reviewerLabel,
+      decidedAt: new Date().toISOString(),
     });
   } catch (error) {
     console.error("reflectApplicationDecision error:", error);

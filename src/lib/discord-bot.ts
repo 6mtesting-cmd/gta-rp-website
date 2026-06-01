@@ -16,20 +16,35 @@ export const APPLICATION_COLORS = {
 
 export type ApplicationMessageStatus = keyof typeof APPLICATION_COLORS;
 
-export type ApplicationMessageInput = {
-  submissionId: number;
-  applicantName: string;
-  typeName: string;
-  status: ApplicationMessageStatus;
-  reviewerLabel?: string | null;
-  url?: string | null; // deep link to the submission on the website
+export type ApplicationQuestionField = {
+  id: string;
+  text: string;
+  order: number;
 };
 
-const STATUS_LABEL: Record<ApplicationMessageStatus, string> = {
-  pending: "Pending review",
-  accepted: "Accepted",
-  denied: "Denied",
+export type ApplicationMessageInput = {
+  submissionId: number;
+  typeName: string;
+  applicantName: string;
+  applicantDiscordId: string;
+  questions: ApplicationQuestionField[];
+  responses: Record<string, string>;
+  status: ApplicationMessageStatus;
+  reviewerLabel?: string | null;
+  decidedAt?: string | null;
 };
+
+const TITLE_EMOJI = "📋";
+const DECISION_LABEL: Record<ApplicationMessageStatus, string> = {
+  pending: "Pending review",
+  accepted: "✅ Approved",
+  denied: "⛔ Denied",
+};
+
+// Discord embed limits we defend against.
+const FIELD_NAME_MAX = 256;
+const FIELD_VALUE_MAX = 1024;
+const MAX_QUESTION_FIELDS = 20;
 
 // Discord message component type/style constants.
 const COMPONENT_ACTION_ROW = 1;
@@ -45,49 +60,100 @@ function botToken(): string | null {
   return process.env.DISCORD_BOT_TOKEN?.trim() || null;
 }
 
-// Build the Discord message body (embed + buttons) for an application state.
-// Buttons are present only while pending; a decided message drops them.
+function truncate(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
+// Discord <t:unix:F> timestamp tag (renders in the viewer's locale), or null.
+function discordTimestamp(iso: string): string | null {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  return `<t:${Math.floor(ts / 1000)}:F>`;
+}
+
+// Build the rich Discord message (embed + Approve/Deny buttons) for an
+// application: the applicant, every question/answer, and—once decided—a
+// decision block. Buttons stay visible but are disabled after a decision.
 function buildMessageBody(input: ApplicationMessageInput) {
-  const fields = [
-    { name: "Applicant", value: input.applicantName || "Unknown", inline: true },
-    { name: "Type", value: input.typeName, inline: true },
-    { name: "Status", value: STATUS_LABEL[input.status], inline: true },
-  ];
-  if (input.reviewerLabel) {
-    fields.push({ name: "Decided by", value: input.reviewerLabel, inline: false });
+  const fields: { name: string; value: string; inline?: boolean }[] = [];
+
+  fields.push({
+    name: "Applicant",
+    value: input.applicantDiscordId
+      ? `<@${input.applicantDiscordId}> (${input.applicantDiscordId})`
+      : input.applicantName || "Unknown",
+  });
+
+  // Section divider, then one field per question/answer.
+  fields.push({ name: "— Application —", value: "​" });
+
+  const sorted = [...input.questions].sort((a, b) => a.order - b.order);
+  const shown = sorted.slice(0, MAX_QUESTION_FIELDS);
+  shown.forEach((question, index) => {
+    const answer = (input.responses[question.id] ?? "").trim();
+    fields.push({
+      name: truncate(`${index + 1}) ${question.text}`, FIELD_NAME_MAX),
+      value: truncate(answer || "—", FIELD_VALUE_MAX),
+    });
+  });
+  if (sorted.length > shown.length) {
+    fields.push({
+      name: "​",
+      value: `…and ${sorted.length - shown.length} more answer(s) — view on the site.`,
+    });
   }
 
+  if (input.status !== "pending") {
+    fields.push({ name: "— Decision —", value: "​" });
+    fields.push({
+      name: "Decision",
+      value: DECISION_LABEL[input.status],
+      inline: true,
+    });
+    if (input.reviewerLabel) {
+      fields.push({ name: "By", value: input.reviewerLabel, inline: true });
+    }
+    const when = input.decidedAt ? discordTimestamp(input.decidedAt) : null;
+    if (when) fields.push({ name: "At", value: when, inline: true });
+  }
+
+  const siteName = process.env.NEXT_PUBLIC_SERVER_NAME?.trim();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+
   const embed = {
-    title: `${input.typeName} — ${STATUS_LABEL[input.status]}`,
-    url: input.url ?? undefined,
+    title: `${TITLE_EMOJI} New ${input.typeName}`,
+    url: siteUrl ? `${siteUrl}/reviewboard/${input.submissionId}` : undefined,
     color: APPLICATION_COLORS[input.status],
     fields,
-    footer: { text: `Submission #${input.submissionId}` },
+    footer: {
+      text: `${siteName ? `${siteName} • ` : ""}Applications • #${input.submissionId}`,
+    },
     timestamp: new Date().toISOString(),
   };
 
-  const components =
-    input.status === "pending"
-      ? [
-          {
-            type: COMPONENT_ACTION_ROW,
-            components: [
-              {
-                type: COMPONENT_BUTTON,
-                style: BUTTON_STYLE_SUCCESS,
-                label: "Accept",
-                custom_id: `${ACCEPT_CUSTOM_ID}:${input.submissionId}`,
-              },
-              {
-                type: COMPONENT_BUTTON,
-                style: BUTTON_STYLE_DANGER,
-                label: "Deny",
-                custom_id: `${DENY_CUSTOM_ID}:${input.submissionId}`,
-              },
-            ],
-          },
-        ]
-      : [];
+  // Buttons are always shown; once decided they're disabled (greyed out).
+  const decided = input.status !== "pending";
+  const components = [
+    {
+      type: COMPONENT_ACTION_ROW,
+      components: [
+        {
+          type: COMPONENT_BUTTON,
+          style: BUTTON_STYLE_SUCCESS,
+          label: "Approve",
+          custom_id: `${ACCEPT_CUSTOM_ID}:${input.submissionId}`,
+          disabled: decided,
+        },
+        {
+          type: COMPONENT_BUTTON,
+          style: BUTTON_STYLE_DANGER,
+          label: "Deny",
+          custom_id: `${DENY_CUSTOM_ID}:${input.submissionId}`,
+          disabled: decided,
+        },
+      ],
+    },
+  ];
 
   return { embeds: [embed], components };
 }
