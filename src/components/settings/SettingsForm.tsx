@@ -112,7 +112,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           value={tagline}
           onChange={(e) => setTagline(e.target.value)}
           className={inputClass}
-          placeholder="Semi-serious roleplay. Real stories."
+          placeholder="Serious roleplay. Real stories."
         />
       </div>
 

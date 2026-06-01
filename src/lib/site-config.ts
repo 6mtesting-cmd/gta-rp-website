@@ -11,7 +11,7 @@ function normalizeDiscordInvite(value: string | undefined) {
 
 export const siteConfig = {
   name: process.env.NEXT_PUBLIC_SERVER_NAME ?? "GTA 6 RP",
-  tagline: process.env.NEXT_PUBLIC_SERVER_TAGLINE ?? "Semi-serious roleplay. Real stories.",
+  tagline: process.env.NEXT_PUBLIC_SERVER_TAGLINE ?? "Serious roleplay. Real stories.",
   discordInvite: normalizeDiscordInvite(process.env.NEXT_PUBLIC_DISCORD_INVITE),
 };
 

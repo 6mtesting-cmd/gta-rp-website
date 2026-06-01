@@ -71,7 +71,7 @@ export type SiteSettings = {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceMode: false,
   siteName: "GTA 6 RP",
-  tagline: "Semi-serious roleplay. Real stories.",
+  tagline: "Serious roleplay. Real stories.",
   discordInvite: "https://discord.gg/aXPGadWAe4",
   registrationOpen: true,
   announcement: "",

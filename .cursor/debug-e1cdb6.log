@@ -1,0 +1,2 @@
+{"sessionId":"e1cdb6","location":"site-config.ts:module","message":"siteConfig resolved at module load","data":{"envTagline":"Serious Roleplay. Real stories.","resolvedTagline":"Serious Roleplay. Real stories.","envName":"6M","nodeEnv":"development"},"timestamp":1780273458475,"hypothesisId":"H1-H5","runId":"pre-fix"}
+{"sessionId":"e1cdb6","location":"page.tsx:Home","message":"Home render tagline","data":{"tagline":"Serious Roleplay. Real stories.","name":"6M","revalidate":300},"timestamp":1780273458518,"hypothesisId":"H2-H3","runId":"pre-fix"}
