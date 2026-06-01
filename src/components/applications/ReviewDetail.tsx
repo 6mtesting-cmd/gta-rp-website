@@ -77,7 +77,7 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
   }, [submissionId]);
 
   useEffect(() => {
-    // eslint-disable-next -line react-hooks/set-state-in-effect -- one-shot fetch-on-mount; setState runs inside the async loader
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot fetch-on-mount; setState runs inside the async loader
     void load();
   }, [load]);
 
