@@ -1,0 +1,103 @@
+import Image from "next/image";
+
+import type { RosterMemberCard } from "@/lib/roster-types";
+import { StatusBadge } from "@/components/roster/StatusBadge";
+
+type RosterMemberRowProps = {
+  member: RosterMemberCard;
+};
+
+function isDiscordCdn(url: string | null): url is string {
+  return Boolean(url && url.startsWith("https://cdn.discordapp.com"));
+}
+
+function roleNameStyle(color: string | null): React.CSSProperties | undefined {
+  if (!color) return undefined;
+
+  return {
+    backgroundImage: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 45%, white), ${color})`,
+    WebkitBackgroundClip: "text",
+    backgroundClip: "text",
+    color: "transparent",
+  };
+}
+
+export function RosterMemberRow({ member }: RosterMemberRowProps) {
+  const hasRoleGradient = Boolean(member.roleColor);
+  const name = member.name || "Unknown member";
+
+  return (
+    <article
+      className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4"
+      suppressHydrationWarning
+    >
+      {isDiscordCdn(member.image) ? (
+        <Image
+          src={member.image}
+          alt={name}
+          width={56}
+          height={56}
+          className="h-14 w-14 shrink-0 rounded-full border border-white/10 object-cover"
+          suppressHydrationWarning
+        />
+      ) : member.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- non-Discord host, plain img by design
+        <img
+          src={member.image}
+          alt={name}
+          width={56}
+          height={56}
+          className="h-14 w-14 shrink-0 rounded-full border border-white/10 object-cover"
+        />
+      ) : (
+        <span
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-lg font-bold text-white"
+          aria-hidden
+        >
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3
+            className={`truncate font-semibold ${
+              hasRoleGradient
+                ? "role-name-shimmer bg-clip-text text-transparent"
+                : "text-white"
+            }`}
+            style={hasRoleGradient ? roleNameStyle(member.roleColor) : undefined}
+            suppressHydrationWarning
+          >
+            {name}
+          </h3>
+          <StatusBadge status={member.status} />
+        </div>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400">
+          {member.rank ? (
+            <span className="text-zinc-300">{member.rank}</span>
+          ) : null}
+          {member.callsign ? (
+            <span
+              className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-semibold tracking-wide text-zinc-200"
+              suppressHydrationWarning
+            >
+              {member.callsign}
+            </span>
+          ) : null}
+          {member.badgeNumber ? (
+            <span className="text-zinc-500">Badge #{member.badgeNumber}</span>
+          ) : null}
+        </div>
+
+        {member.notes ? (
+          <p className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-200/80">
+            <span className="font-medium text-amber-300/90">Staff note:</span>{" "}
+            {member.notes}
+          </p>
+        ) : null}
+      </div>
+    </article>
+  );
+}

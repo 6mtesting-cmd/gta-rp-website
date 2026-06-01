@@ -1,0 +1,209 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+
+import type {
+  BannerStyle,
+  ProfileApplicationSummary,
+  ProfileDiscordLive,
+  ProfilePageData,
+  ProfileUserCard,
+} from "./profile-types";
+import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
+import { hasPermission } from "./permissions";
+import {
+  getStaffUserById,
+  getStaffUserByDiscordId,
+  type StaffUser,
+} from "./staff-users";
+import {
+  discordAvatarUrl,
+  fetchGuildMember,
+  type DiscordGuildMember,
+} from "./discord-oauth";
+import { roleColorHex } from "./discord-roster";
+import { computeBadges } from "./badges";
+import { onlineStatus } from "./online";
+import { listApplicationsByUserId } from "./profile-store";
+import {
+  countFollowers,
+  countFollowing,
+  isFollowing,
+  listFollowers,
+  listFollowing,
+} from "./follows-store";
+
+const DEFAULT_BANNER_COLOR = "#7c3aed";
+const DISCORD_API = "https://discord.com/api/v10";
+
+type GuildRole = {
+  id: string;
+  name: string;
+  color: number;
+  position: number;
+};
+
+async function resolveViewer(): Promise<StaffUser | null> {
+  try {
+    const store = await cookies();
+    const token = store.get(SESSION_COOKIE)?.value;
+    if (!token) return null;
+
+    const payload = await verifySessionToken(token);
+    if (!payload) return null;
+
+    const user = await getStaffUserById(payload.userId);
+    if (!user || user.discordId !== payload.discordId) return null;
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGuildRoles(
+  botToken: string,
+  guildId: string,
+): Promise<GuildRole[]> {
+  const response = await fetch(`${DISCORD_API}/guilds/${guildId}/roles`, {
+    headers: { Authorization: `Bot ${botToken}` },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Failed to fetch guild roles.");
+  return (await response.json()) as GuildRole[];
+}
+
+// Live Discord read for the profile. Never throws: any failure (bot not
+// configured, user not a member, Discord error) resolves to null so the page
+// still renders from stored data.
+async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  if (!botToken || !guildId) return null;
+
+  try {
+    const [member, roles] = await Promise.all([
+      fetchGuildMember(botToken, guildId, discordId),
+      fetchGuildRoles(botToken, guildId),
+    ]);
+
+    if (!member) return null;
+
+    const top = highestMatchingRole(member, roles);
+
+    return {
+      nickname: member.nick,
+      roleName: top?.name ?? null,
+      roleColor: top ? roleColorHex(top.color) : null,
+      joinedAt: member.joined_at,
+      roleIds: member.roles,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// The member's matching role with the highest guild position (their top role).
+function highestMatchingRole(
+  member: DiscordGuildMember,
+  roles: GuildRole[],
+): GuildRole | null {
+  const memberRoleIds = new Set(member.roles);
+  const matched = roles
+    .filter((role) => memberRoleIds.has(role.id))
+    .sort((a, b) => b.position - a.position);
+
+  return matched[0] ?? null;
+}
+
+// Wrapped in React cache() so generateMetadata and the page render share one
+// result per request instead of doubling the Discord/DB work.
+export const loadProfilePageData = cache(async function loadProfilePageData(
+  discordId: string,
+): Promise<ProfilePageData | null> {
+  const viewer = await resolveViewer();
+
+  const target = await getStaffUserByDiscordId(discordId);
+  if (!target) return null;
+
+  const [
+    discordLive,
+    applications,
+    followersCount,
+    followingCount,
+    viewerIsFollowing,
+    followers,
+    following,
+  ] = await Promise.all([
+    loadDiscordLive(discordId),
+    listApplicationsByUserId(target.id),
+    countFollowers(target.id),
+    countFollowing(target.id),
+    viewer ? isFollowing(viewer.id, target.id) : Promise.resolve(false),
+    listFollowers(target.id),
+    listFollowing(target.id),
+  ]);
+
+  const badges = computeBadges({
+    role: target.role,
+    memberSince: target.memberSince,
+  });
+
+  const online = onlineStatus(target.lastActive);
+
+  const effectiveAvatar =
+    target.customImage || target.image || discordAvatarUrl(discordId, null);
+
+  const bannerStyle: BannerStyle = target.coverImage
+    ? { type: "image", url: target.coverImage }
+    : target.coverColor
+      ? { type: "gradient", color: target.coverColor }
+      : {
+          type: "gradient",
+          color: discordLive?.roleColor ?? DEFAULT_BANNER_COLOR,
+        };
+
+  const isSelf = viewer?.discordId === discordId;
+  const isAuthenticated = !!viewer;
+  const viewerIsStaff = viewer
+    ? await hasPermission(viewer.role, viewer.isWebmaster, "applications.review")
+    : false;
+  const canViewApplications = isSelf || viewerIsStaff;
+  const canViewNotifications = isSelf;
+
+  const name = discordLive?.nickname ?? target.name;
+
+  const permittedApplications: ProfileApplicationSummary[] | null =
+    canViewApplications ? applications : null;
+
+  const followersList: ProfileUserCard[] = followers;
+  const followingList: ProfileUserCard[] = following;
+
+  return {
+    profile: {
+      discordId: target.discordId,
+      name,
+      image: target.image,
+      customImage: target.customImage,
+      effectiveAvatar,
+      bio: target.bio,
+      coverColor: target.coverColor,
+      coverImage: target.coverImage,
+      memberSince: target.memberSince,
+      lastActive: target.lastActive,
+      discord: discordLive,
+      badges,
+      online,
+      stats: { followers: followersCount, following: followingCount },
+      bannerStyle,
+    },
+    viewer: {
+      isAuthenticated,
+      isSelf: !!isSelf,
+      isFollowing: viewerIsFollowing,
+      canViewApplications,
+      canViewNotifications,
+    },
+    applications: permittedApplications,
+    followers: followersList,
+    following: followingList,
+  };
+});

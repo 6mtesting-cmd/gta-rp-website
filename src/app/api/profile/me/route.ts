@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+
+import { getStaffSession } from "@/lib/admin-auth";
+import { validateEditableProfile } from "@/lib/profile-validation";
+import { updateProfile } from "@/lib/profile-store";
+
+export async function PATCH(request: Request) {
+  let session;
+  try {
+    session = await getStaffSession(request);
+  } catch {
+    return NextResponse.json(
+      { error: "Sign-in is not configured. Set SESSION_SECRET." },
+      { status: 503 },
+    );
+  }
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const result = validateEditableProfile(body);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: 400 });
+  }
+
+  try {
+    await updateProfile(session.userId, result.value);
+  } catch (error) {
+    console.error("Failed to update profile:", error);
+    return NextResponse.json(
+      { error: "Something went wrong. Please try again." },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({ success: true });
+}

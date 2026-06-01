@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getStaffUserById } from "./staff-users";
 import {
   getSessionTokenFromRequest,
@@ -8,10 +7,12 @@ import {
 export type StaffSession = {
   userId: number;
   discordId: string;
-  discordUsername: string;
-  displayName: string;
+  name: string;
 };
 
+// Returns the session for ANY signed-in Discord user (every sign-in creates an
+// account). Privileged actions are gated by scope via requirePermission /
+// getViewerContextFromRequest in lib/permissions.ts.
 export async function getStaffSession(
   request: Request,
 ): Promise<StaffSession | null> {
@@ -24,29 +25,5 @@ export async function getStaffSession(
   const user = await getStaffUserById(payload.userId);
   if (!user || user.discordId !== payload.discordId) return null;
 
-  return {
-    userId: user.id,
-    discordId: user.discordId,
-    discordUsername: user.discordUsername,
-    displayName: user.displayName,
-  };
-}
-
-export async function requireStaffSession(request: Request) {
-  try {
-    const session = await getStaffSession(request);
-    if (!session) {
-      return {
-        error: NextResponse.json({ error: "Unauthorized." }, { status: 401 }),
-      };
-    }
-    return { session };
-  } catch {
-    return {
-      error: NextResponse.json(
-        { error: "Staff login is not configured. Set SESSION_SECRET." },
-        { status: 503 },
-      ),
-    };
-  }
+  return { userId: user.id, discordId: user.discordId, name: user.name };
 }

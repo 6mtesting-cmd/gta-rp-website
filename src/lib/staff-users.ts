@@ -1,34 +1,75 @@
 import { getSupabase } from "./supabase";
+import { deriveRoleFromIds, type StaffRole } from "./roles";
+import { fetchGuildMember, resolveUserAvatar } from "./discord-oauth";
 
 export type StaffUser = {
   id: number;
   discordId: string;
-  discordUsername: string;
-  displayName: string;
+  name: string;
+  email: string | null;
+  role: StaffRole | null;
+  image: string | null;
+  customImage: string | null;
+  bio: string | null;
+  coverColor: string | null;
+  coverImage: string | null;
+  isBanned: boolean;
+  isWebmaster: boolean;
+  serverJoinDate: string | null;
+  lastActive: string | null;
+  lastSeenNotificationsAt: string | null;
+  memberSince: string | null;
   createdAt: string;
+  updatedAt: string | null;
 };
 
 type StaffUserRow = {
   id: number;
   discord_id: string;
-  discord_username: string;
-  display_name: string;
+  name: string;
+  email: string | null;
+  role: string | null;
+  image: string | null;
+  custom_image: string | null;
+  bio: string | null;
+  cover_color: string | null;
+  cover_image: string | null;
+  is_banned: boolean;
+  is_webmaster: boolean;
+  server_join_date: string | null;
+  last_active: string | null;
+  last_seen_notifications_at: string | null;
+  member_since: string | null;
   created_at: string;
+  updated_at: string | null;
 };
 
 function rowToUser(row: StaffUserRow): StaffUser {
   return {
     id: row.id,
     discordId: row.discord_id,
-    discordUsername: row.discord_username,
-    displayName: row.display_name,
+    name: row.name,
+    email: row.email,
+    role: (row.role as StaffRole | null) ?? null,
+    image: row.image,
+    customImage: row.custom_image,
+    bio: row.bio,
+    coverColor: row.cover_color,
+    coverImage: row.cover_image,
+    isBanned: row.is_banned,
+    isWebmaster: row.is_webmaster,
+    serverJoinDate: row.server_join_date,
+    lastActive: row.last_active,
+    lastSeenNotificationsAt: row.last_seen_notifications_at,
+    memberSince: row.member_since,
     createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
 export async function getStaffUserById(id: number) {
   const { data, error } = await getSupabase()
-    .from("staff_users")
+    .from("users")
     .select("*")
     .eq("id", id)
     .maybeSingle();
@@ -39,7 +80,7 @@ export async function getStaffUserById(id: number) {
 
 export async function getStaffUserByDiscordId(discordId: string) {
   const { data, error } = await getSupabase()
-    .from("staff_users")
+    .from("users")
     .select("*")
     .eq("discord_id", discordId)
     .maybeSingle();
@@ -50,19 +91,25 @@ export async function getStaffUserByDiscordId(discordId: string) {
 
 export async function upsertStaffUserFromDiscord(discord: {
   id: string;
-  username: string;
-  globalName: string | null;
-  nick: string | null;
+  name: string;
+  role: StaffRole | null;
+  image: string | null;
+  serverJoinDate: string | null;
 }) {
-  const displayName = discord.nick?.trim() || discord.globalName?.trim() || discord.username;
-
+  // Only identity/Discord-sourced columns are written; user-edited fields
+  // (bio, cover_*, custom_image), email, is_webmaster, is_banned, and
+  // member_since are left untouched on update.
   const { data, error } = await getSupabase()
-    .from("staff_users")
+    .from("users")
     .upsert(
       {
         discord_id: discord.id,
-        discord_username: discord.username,
-        display_name: displayName,
+        name: discord.name,
+        role: discord.role,
+        image: discord.image,
+        server_join_date: discord.serverJoinDate,
+        last_active: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
       },
       { onConflict: "discord_id" },
     )
@@ -73,6 +120,139 @@ export async function upsertStaffUserFromDiscord(discord: {
   return rowToUser(data as StaffUserRow);
 }
 
+// Re-syncs a signed-in user's identity from Discord on demand (the "Refresh
+// Roles" action) without requiring a re-login. Mirrors the login callback:
+// pulls the guild member via the bot, re-derives the highest staff role, and
+// refreshes name + server avatar + join date. If the user has left the server,
+// their staff role is cleared (identity kept). `inServer` is null when Discord
+// isn't configured, in which case the stored record is returned unchanged.
+export async function syncUserRolesFromDiscord(
+  discordId: string,
+): Promise<{ user: StaffUser; inServer: boolean | null }> {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  const existing = await getStaffUserByDiscordId(discordId);
+
+  if (!botToken || !guildId) {
+    if (!existing) throw new Error("Discord is not configured.");
+    return { user: existing, inServer: null };
+  }
+
+  const member = await fetchGuildMember(botToken, guildId, discordId);
+
+  if (!member) {
+    // Left the server (or never joined): clear the staff role, keep identity.
+    const user = await upsertStaffUserFromDiscord({
+      id: discordId,
+      name: existing?.name ?? discordId,
+      role: null,
+      serverJoinDate: existing?.serverJoinDate ?? null,
+      image: existing?.image ?? null,
+    });
+    return { user, inServer: false };
+  }
+
+  const name =
+    member.nick?.trim() ||
+    member.user.global_name?.trim() ||
+    member.user.username;
+
+  const user = await upsertStaffUserFromDiscord({
+    id: discordId,
+    name,
+    role: deriveRoleFromIds(member.roles),
+    serverJoinDate: member.joined_at,
+    image: resolveUserAvatar({
+      userId: discordId,
+      userAvatar: member.user.avatar,
+      guildId,
+      memberAvatar: member.avatar,
+    }),
+  });
+  return { user, inServer: true };
+}
+
+// Passive activity update used to drive the online indicator. Throttled to at
+// most once per minute per user so it can be called on every authed request.
+export async function touchLastActive(userId: number) {
+  const cutoff = new Date(Date.now() - 60_000).toISOString();
+  const { error } = await getSupabase()
+    .from("users")
+    .update({ last_active: new Date().toISOString() })
+    .eq("id", userId)
+    .or(`last_active.is.null,last_active.lt.${cutoff}`);
+
+  if (error) throw error;
+}
+
 export function formatReviewerLabel(user: StaffUser) {
-  return `${user.displayName} (@${user.discordUsername})`;
+  return `${user.name} (@${user.discordId})`;
+}
+
+// Public-safe shape for the members directory. Never includes email or other
+// sensitive columns.
+export type MemberListItem = {
+  discordId: string;
+  name: string;
+  image: string | null;
+  role: string | null;
+  lastActive: string | null;
+  serverJoinDate: string | null;
+};
+
+type MemberListRow = Pick<
+  StaffUserRow,
+  "discord_id" | "name" | "image" | "role" | "last_active" | "server_join_date"
+>;
+
+const MEMBER_LIST_COLUMNS =
+  "discord_id, name, image, role, last_active, server_join_date";
+
+function rowToMember(row: MemberListRow): MemberListItem {
+  return {
+    discordId: row.discord_id,
+    name: row.name,
+    image: row.image,
+    role: row.role,
+    lastActive: row.last_active,
+    serverJoinDate: row.server_join_date,
+  };
+}
+
+export async function listMembers(limit = 60): Promise<MemberListItem[]> {
+  const { data, error } = await getSupabase()
+    .from("users")
+    .select(MEMBER_LIST_COLUMNS)
+    .eq("is_banned", false)
+    .order("last_active", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return ((data as MemberListRow[] | null) ?? []).map(rowToMember);
+}
+
+export async function searchMembers(
+  query: string,
+  limit = 60,
+): Promise<MemberListItem[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return listMembers(limit);
+
+  // Escape PostgREST `or` filter metacharacters so user input can't break out
+  // of the ilike pattern (commas/parens are filter separators).
+  const escaped = trimmed.replace(/[,()\\]/g, "\\$&");
+  const pattern = `%${escaped}%`;
+
+  const { data, error } = await getSupabase()
+    .from("users")
+    .select(MEMBER_LIST_COLUMNS)
+    .eq("is_banned", false)
+    .or(`name.ilike.${pattern},discord_id.ilike.${pattern}`)
+    .order("last_active", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return ((data as MemberListRow[] | null) ?? []).map(rowToMember);
 }

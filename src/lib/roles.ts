@@ -1,0 +1,131 @@
+// Role definitions + helpers, modeled on the community-forum app's roles.ts
+// (genericized for this project — no LEO/subdivision roles, no Prisma). Access
+// control is scope-based RBAC (see permissions.ts); roles provide identity,
+// display, an ordering for "X or higher" checks, and Discord-ID mapping.
+//
+// `role` is the single highest tier a user holds in Discord, synced at login.
+// Webmaster is NOT a role here — it's a DB-only flag (users.is_webmaster) that
+// bypasses all permission checks and is never shown (the site shows the role).
+
+// Role hierarchy from highest to lowest.
+export const ROLE_HIERARCHY = [
+  "FOUNDER",
+  "CO_FOUNDER",
+  "COMMUNITY_DIRECTOR",
+  "MANAGEMENT",
+  "ADMIN",
+  "MODERATOR",
+  "MEMBER",
+] as const;
+
+export type StaffRole = (typeof ROLE_HIERARCHY)[number];
+
+// Group roles by permission level (feeds the default permission grants).
+export const ADMIN_ROLES: StaffRole[] = [
+  "FOUNDER",
+  "CO_FOUNDER",
+  "COMMUNITY_DIRECTOR",
+  "MANAGEMENT",
+  "ADMIN",
+];
+export const STAFF_ROLES: StaffRole[] = ["MODERATOR"];
+export const BASIC_ROLES: StaffRole[] = ["MEMBER"];
+
+export function isStaffRole(value: string | null): value is StaffRole {
+  return value !== null && (ROLE_HIERARCHY as readonly string[]).includes(value);
+}
+
+// Coarse role-based checks (community-forum's hasAdminPermission /
+// hasStaffPermission). Granular access is scope-based (see permissions.ts).
+export function hasAdminPermission(role?: string | null): boolean {
+  return !!role && ADMIN_ROLES.includes(role as StaffRole);
+}
+
+export function hasStaffPermission(role?: string | null): boolean {
+  return (
+    !!role &&
+    (ADMIN_ROLES.includes(role as StaffRole) ||
+      STAFF_ROLES.includes(role as StaffRole))
+  );
+}
+
+// Seniority as a comparable number (higher = more senior), from hierarchy
+// position. Used for "X or higher" checks (e.g. an application's requiredRole).
+export function roleRank(role: string | null): number {
+  if (!isStaffRole(role)) return 0;
+  return (
+    ROLE_HIERARCHY.length - (ROLE_HIERARCHY as readonly string[]).indexOf(role)
+  );
+}
+
+// Format a role key for display: "CO_FOUNDER" -> "Co Founder".
+export function formatRoleDisplay(role: string | null): string {
+  if (!role) return "";
+  return role
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
+// Display label for a known role (null for unknown values).
+export function roleLabel(role: string | null): string | null {
+  return isStaffRole(role) ? formatRoleDisplay(role) : null;
+}
+
+// Discord role ID per app role — overridable via DISCORD_ROLE_<KEY>_ID env vars,
+// with the current server's IDs as defaults. Config, not secret; read
+// defensively so this module is safe to import from client components too.
+const DEFAULT_ROLE_IDS: Record<StaffRole, string> = {
+  FOUNDER: "1399255537044029470",
+  CO_FOUNDER: "1468060196394762453",
+  COMMUNITY_DIRECTOR: "1510239155270062101",
+  MANAGEMENT: "1399255611182551221",
+  ADMIN: "1399255940326363146",
+  MODERATOR: "1399492046091452487",
+  MEMBER: "1399765779733286942",
+};
+
+function envRoleId(role: StaffRole): string {
+  const key = `DISCORD_ROLE_${role}_ID`; // role keys are already UPPER_SNAKE
+  const value = typeof process !== "undefined" ? process.env?.[key] : undefined;
+  return value?.trim() || DEFAULT_ROLE_IDS[role];
+}
+
+// Discord role ID map per app role (community-forum's getDiscordRoles).
+export function getDiscordRoles(): Record<StaffRole, string> {
+  return Object.fromEntries(
+    ROLE_HIERARCHY.map((role) => [role, envRoleId(role)]),
+  ) as Record<StaffRole, string>;
+}
+
+// Map a set of Discord role IDs to the highest app role held, or null
+// (community-forum's mapDiscordRoleToAppRole).
+export function mapDiscordRoleToAppRole(
+  discordRoleIds: string[],
+): StaffRole | null {
+  const ids = getDiscordRoles();
+  for (const role of ROLE_HIERARCHY) {
+    if (discordRoleIds.includes(ids[role])) return role;
+  }
+  return null;
+}
+
+// Alias kept for existing callers.
+export const deriveRoleFromIds = mapDiscordRoleToAppRole;
+
+// Tailwind pill classes per role, used for role group headers / badges. Literal
+// class strings so the Tailwind JIT includes them.
+export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {
+  FOUNDER: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  CO_FOUNDER: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+  COMMUNITY_DIRECTOR: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
+  MANAGEMENT: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
+  ADMIN: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+  MODERATOR: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  MEMBER: "border-zinc-500/40 bg-zinc-500/10 text-zinc-300",
+};
+
+// Pill classes for any role string (unknown roles fall back to the MEMBER style).
+export function rolePillClasses(role: string | null): string {
+  return isStaffRole(role) ? ROLE_PILL_CLASSES[role] : ROLE_PILL_CLASSES.MEMBER;
+}

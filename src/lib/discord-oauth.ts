@@ -3,18 +3,77 @@ const DISCORD_OAUTH_AUTHORIZE = "https://discord.com/api/oauth2/authorize";
 const DISCORD_OAUTH_TOKEN = "https://discord.com/api/oauth2/token";
 
 export const OAUTH_STATE_COOKIE = "discord_oauth_state";
+export const OAUTH_RETURN_COOKIE = "discord_oauth_return";
+
+const DEFAULT_RETURN_TO = "/";
+
+// Only allow same-site absolute paths so `returnTo` can't be used as an open
+// redirect. Rejects protocol-relative (`//evil.com`), schemes, backslashes
+// (which some browsers normalise to `/`), and whitespace/control chars.
+export function sanitizeReturnTo(value: string | null | undefined): string {
+  if (!value || value.length > 512) return DEFAULT_RETURN_TO;
+  if (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\") ||
+    /\s/.test(value)
+  ) {
+    return DEFAULT_RETURN_TO;
+  }
+  return value;
+}
 
 export type DiscordOAuthUser = {
   id: string;
   username: string;
   global_name: string | null;
+  avatar: string | null;
 };
 
 export type DiscordGuildMember = {
   roles: string[];
   nick: string | null;
+  avatar: string | null; // per-guild (server) avatar hash, if the user set one
+  joined_at: string | null;
   user: DiscordOAuthUser;
 };
+
+function avatarExt(hash: string): string {
+  return hash.startsWith("a_") ? "gif" : "png";
+}
+
+// Resolves a user's global Discord avatar to a CDN URL, falling back to the
+// default avatar derived from their snowflake.
+export function discordAvatarUrl(id: string, avatar: string | null): string {
+  if (avatar) {
+    return `https://cdn.discordapp.com/avatars/${id}/${avatar}.${avatarExt(avatar)}?size=256`;
+  }
+  const index = Number((BigInt(id) >> BigInt(22)) % BigInt(6));
+  return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+// The server-specific (per-guild) avatar a user set for this Discord server.
+export function discordGuildAvatarUrl(
+  guildId: string,
+  userId: string,
+  memberAvatar: string,
+): string {
+  return `https://cdn.discordapp.com/guilds/${guildId}/users/${userId}/avatars/${memberAvatar}.${avatarExt(memberAvatar)}?size=256`;
+}
+
+// The avatar to store for a user: prefer their server photo, then their global
+// avatar, then the Discord default.
+export function resolveUserAvatar(args: {
+  userId: string;
+  userAvatar: string | null;
+  guildId?: string | null;
+  memberAvatar?: string | null;
+}): string {
+  if (args.guildId && args.memberAvatar) {
+    return discordGuildAvatarUrl(args.guildId, args.userId, args.memberAvatar);
+  }
+  return discordAvatarUrl(args.userId, args.userAvatar);
+}
 
 function getDiscordOAuthConfig() {
   const clientId = process.env.DISCORD_CLIENT_ID?.trim();
@@ -29,6 +88,38 @@ function getDiscordOAuthConfig() {
   return { clientId, clientSecret };
 }
 
+function isLocalhost(host: string) {
+  return host.startsWith("localhost") || host.startsWith("127.0.0.1");
+}
+
+function normalizeOrigin(value: string | undefined | null): string | null {
+  if (!value?.trim()) return null;
+  const raw = value.trim();
+  try {
+    const url = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    return `${url.protocol}//${url.host}`.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+// Origins we trust to appear in Host / X-Forwarded-Host. Everything else falls
+// back to the configured site URL so a spoofed header can't drive the OAuth
+// redirect target or the post-login redirect (open-redirect / host-injection).
+function getAllowedOrigins(): Set<string> {
+  const origins = new Set<string>();
+  for (const value of [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.DISCORD_OAUTH_REDIRECT_URI,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+  ]) {
+    const normalized = normalizeOrigin(value);
+    if (normalized) origins.add(normalized);
+  }
+  return origins;
+}
+
 function getRequestOrigin(request: Request) {
   const hostHeader =
     request.headers.get("x-forwarded-host") ?? request.headers.get("host");
@@ -40,9 +131,21 @@ function getRequestOrigin(request: Request) {
   const forwardedProto = request.headers.get("x-forwarded-proto");
   const proto =
     forwardedProto?.split(",")[0]?.trim() ??
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+    (isLocalhost(host) ? "http" : "https");
 
-  return `${proto}://${host}`.replace(/\/$/, "");
+  const origin = `${proto}://${host}`.replace(/\/$/, "");
+
+  // Localhost is always fine in development so local testing needs no config.
+  if (process.env.NODE_ENV !== "production" && isLocalhost(host)) {
+    return origin;
+  }
+
+  const normalized = normalizeOrigin(origin);
+  if (normalized && getAllowedOrigins().has(normalized)) {
+    return origin;
+  }
+
+  return null;
 }
 
 export function getSiteUrl(request?: Request) {
@@ -166,23 +269,18 @@ export function memberHasReviewerRole(
   return member.roles.some((roleId) => reviewerRoleIds.includes(roleId));
 }
 
-export function buildOAuthStateCookie(state: string) {
+function cookieAttributes(maxAgeSeconds: number) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600${secure}`;
+  return `; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
 }
 
-export function clearOAuthStateCookie() {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${OAUTH_STATE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
-}
-
-export function getOAuthStateFromRequest(request: Request) {
+function readCookie(request: Request, name: string): string | null {
   const cookieHeader = request.headers.get("cookie");
   if (!cookieHeader) return null;
 
   for (const part of cookieHeader.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name === OAUTH_STATE_COOKIE) {
+    const [cookieName, ...rest] = part.trim().split("=");
+    if (cookieName === name) {
       return decodeURIComponent(rest.join("="));
     }
   }
@@ -190,8 +288,36 @@ export function getOAuthStateFromRequest(request: Request) {
   return null;
 }
 
-export function redirectWithAuthError(request: Request, message: string) {
-  const url = new URL("/staff/review", getSiteUrl(request));
+export function buildOAuthStateCookie(state: string) {
+  return `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}${cookieAttributes(600)}`;
+}
+
+export function clearOAuthStateCookie() {
+  return `${OAUTH_STATE_COOKIE}=${cookieAttributes(0)}`;
+}
+
+export function getOAuthStateFromRequest(request: Request) {
+  return readCookie(request, OAUTH_STATE_COOKIE);
+}
+
+export function buildReturnToCookie(returnTo: string) {
+  return `${OAUTH_RETURN_COOKIE}=${encodeURIComponent(returnTo)}${cookieAttributes(600)}`;
+}
+
+export function clearReturnToCookie() {
+  return `${OAUTH_RETURN_COOKIE}=${cookieAttributes(0)}`;
+}
+
+export function getReturnToFromRequest(request: Request) {
+  return sanitizeReturnTo(readCookie(request, OAUTH_RETURN_COOKIE));
+}
+
+export function redirectWithAuthError(
+  request: Request,
+  message: string,
+  returnTo: string = DEFAULT_RETURN_TO,
+) {
+  const url = new URL(sanitizeReturnTo(returnTo), getSiteUrl(request));
   url.searchParams.set("auth", "error");
   url.searchParams.set("message", message);
   return url;
