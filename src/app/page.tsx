@@ -2,11 +2,13 @@ import Link from "next/link";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageSection } from "@/components/layout/PageSection";
 import { StaffPreview } from "@/components/StaffPreview";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-store";
 
 export const revalidate = 300;
 
-export default function Home() {
+export default async function Home() {
+  const settings = await getSiteSettings();
+
   return (
     <>
       <section className="relative overflow-hidden bg-background">
@@ -20,10 +22,10 @@ export default function Home() {
           </p>
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-white sm:text-6xl">
             Welcome to{" "}
-            <span className="text-fuchsia-400">{siteConfig.name}</span>
+            <span className="text-fuchsia-400">{settings.siteName}</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-400">
-            {siteConfig.tagline} Join our community, build your story, and help
+            {settings.tagline} Join our community, build your story, and help
             us shape the server. Staff applications are now open.
           </p>
 
@@ -35,7 +37,7 @@ export default function Home() {
               Apply for Staff
             </Link>
             <a
-              href={siteConfig.discordInvite}
+              href={settings.discordInvite}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-glow-discord inline-flex items-center justify-center rounded-xl border border-border bg-white/5 px-6 py-3.5 text-base font-semibold text-white transition hover:border-[#5865F2]/40 hover:bg-white/10"
