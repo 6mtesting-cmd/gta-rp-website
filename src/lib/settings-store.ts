@@ -145,28 +145,6 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     ),
   };
 
-  // #region agent log
-  fetch("http://127.0.0.1:7906/ingest/a78aa666-a0fd-4d85-bec6-073d6c357a0c", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Debug-Session-Id": "b94101",
-    },
-    body: JSON.stringify({
-      sessionId: "b94101",
-      location: "settings-store.ts:getSiteSettings",
-      message: "tagline resolved",
-      data: {
-        dbTaglineRaw: raw[KEYS.tagline] ?? null,
-        resolvedTagline: settings.tagline,
-      },
-      timestamp: Date.now(),
-      hypothesisId: "H2",
-      runId: "post-fix",
-    }),
-  }).catch(() => {});
-  // #endregion
-
   settingsCache = { settings, expiresAt: now + CACHE_TTL_MS };
   return settings;
 }

@@ -9,28 +9,6 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const settings = await getSiteSettings();
 
-  // #region agent log
-  fetch("http://127.0.0.1:7906/ingest/a78aa666-a0fd-4d85-bec6-073d6c357a0c", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Debug-Session-Id": "b94101",
-    },
-    body: JSON.stringify({
-      sessionId: "b94101",
-      location: "page.tsx:Home",
-      message: "homepage tagline render",
-      data: {
-        tagline: settings.tagline,
-        hasCapitalR: /Roleplay/.test(settings.tagline),
-      },
-      timestamp: Date.now(),
-      hypothesisId: "H1-H2",
-      runId: "post-fix",
-    }),
-  }).catch(() => {});
-  // #endregion
-
   return (
     <>
       <section className="relative overflow-hidden bg-background">
