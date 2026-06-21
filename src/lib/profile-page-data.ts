@@ -315,7 +315,6 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       leoRank,
       dojRank,
       electedOfficial,
-      staffRole: badgeRole,
       isClassified,
       badges,
       online,

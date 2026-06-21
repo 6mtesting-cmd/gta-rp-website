@@ -86,7 +86,6 @@ export type ProfileData = {
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
   electedOfficial: ProfileRank | null;
-  staffRole: StaffRole | null;
   isClassified: boolean;
   badges: ProfileBadge[];
   online: OnlineStatus;

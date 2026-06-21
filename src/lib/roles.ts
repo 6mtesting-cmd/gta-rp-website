@@ -60,29 +60,13 @@ export function roleRank(role: string | null): number {
   );
 }
 
-// Format a role key for display: "CO_FOUNDER" -> "Co-Founder".
-const ROLE_DISPLAY_OVERRIDES: Partial<Record<StaffRole, string>> = {
-  FOUNDER: "Founder",
-  CO_FOUNDER: "Co-Founder",
-  LEAD_DEVELOPER: "Lead Developer",
-  COMMUNITY_DIRECTOR: "Community Director",
-};
-
+// Format a role key for display: "CO_FOUNDER" -> "Co Founder".
 export function formatRoleDisplay(role: string | null): string {
   if (!role) return "";
-  if (isStaffRole(role) && ROLE_DISPLAY_OVERRIDES[role]) {
-    return ROLE_DISPLAY_OVERRIDES[role]!;
-  }
   return role
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
-}
-
-export function isLeadershipRole(
-  role: string | null,
-): role is "FOUNDER" | "CO_FOUNDER" {
-  return role === "FOUNDER" || role === "CO_FOUNDER";
 }
 
 // Display label for a known role (null for unknown values).
