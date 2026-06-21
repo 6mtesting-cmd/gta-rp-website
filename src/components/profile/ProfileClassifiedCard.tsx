@@ -13,22 +13,20 @@ export function ProfileClassifiedCard({
     return (
       <div
         className={cn(
-          "inline-flex shrink-0 items-center gap-2 rounded-lg border border-zinc-700/50 bg-gradient-to-r from-black/90 to-zinc-900/90 px-2 py-1",
+          "inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-800/60 bg-zinc-950/70 px-1.5 py-0.5",
           className,
         )}
         title="Designation: [REDACTED] · Compartment: [ CLASSIFIED ]"
       >
         <span
           aria-hidden
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-700 bg-black font-mono text-[8px] font-bold text-zinc-600"
+          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-zinc-800 bg-black font-mono text-[6px] font-bold text-zinc-700"
         >
           ██
         </span>
-        <span className="inline-block h-1.5 w-4 rounded-sm bg-black" aria-hidden />
-        <span className="whitespace-nowrap font-mono text-[9px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
+        <span className="whitespace-nowrap font-mono text-[7px] font-medium uppercase tracking-[0.12em] text-zinc-600">
           Redacted
         </span>
-        <span className="inline-block h-1.5 w-4 rounded-sm bg-black" aria-hidden />
       </div>
     );
   }
