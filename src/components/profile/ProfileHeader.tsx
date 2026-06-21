@@ -1,4 +1,5 @@
 import type { ProfilePageData } from "@/lib/profile-types";
+import { resolveProfileLeadershipLabels } from "@/lib/profile-leadership";
 import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
@@ -32,6 +33,10 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
     profile.discord?.roleColor ?? null,
   );
   const bio = previewBio(profile.bio);
+  const leadershipLabels = resolveProfileLeadershipLabels(
+    profile.staffRole,
+    profile.badges,
+  );
 
   return (
     <RoleColorCardBorder
@@ -84,9 +89,11 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
 
           <div className="mt-2">
             <ProfileRankPills
+              staffRole={profile.staffRole}
               staffRank={profile.staffRank}
               leoRank={profile.leoRank}
               dojRank={profile.dojRank}
+              leadershipLabels={leadershipLabels}
             />
           </div>
 
