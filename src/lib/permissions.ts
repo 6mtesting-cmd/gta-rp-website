@@ -40,6 +40,8 @@ const ADMIN_SCOPES: PermissionScope[] = [
   "analytics.view",
   "webhooks.manage",
   "settings.manage",
+  "court.review",
+  "court.manage",
 ];
 
 // ---------------------------------------------------------------------------
@@ -94,7 +96,9 @@ export function getHardcodedDefault(
       permission === "errors.view" ||
       permission === "users.manage" ||
       permission === "webhooks.manage" ||
-      permission === "settings.manage"
+      permission === "settings.manage" ||
+      permission === "court.review" ||
+      permission === "court.manage"
     ) {
       return true;
     }

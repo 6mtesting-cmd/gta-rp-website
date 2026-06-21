@@ -11,6 +11,8 @@ export const PERMISSION_SCOPES = [
   "analytics.view", // view the analytics dashboard
   "webhooks.manage", // create/edit Discord webhooks
   "settings.manage", // edit site settings + maintenance mode
+  "court.review", // review appeals, seal cases, grant expungement
+  "court.manage", // manually import court records
 ] as const;
 
 export type PermissionScope = (typeof PERMISSION_SCOPES)[number];
@@ -25,6 +27,8 @@ export const PERMISSION_SCOPE_LABELS: Record<PermissionScope, string> = {
   "analytics.view": "View analytics",
   "webhooks.manage": "Manage webhooks",
   "settings.manage": "Manage site settings",
+  "court.review": "Review court appeals",
+  "court.manage": "Manage court records",
 };
 
 // Scopes grouped into collapsible sections for the permission matrix UI.
@@ -41,6 +45,10 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
   {
     label: "Community",
     scopes: ["rosters.manage", "users.manage"],
+  },
+  {
+    label: "Court",
+    scopes: ["court.review", "court.manage"],
   },
   {
     label: "System",

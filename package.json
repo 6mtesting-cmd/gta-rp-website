@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed-court": "node scripts/seed-court-records.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.8",

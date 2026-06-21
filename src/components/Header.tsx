@@ -34,6 +34,14 @@ export function Header() {
           >
             Apply
           </Link>
+          {process.env.NODE_ENV === "development" ? (
+            <Link
+              href="/court/records"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
+            >
+              Records
+            </Link>
+          ) : null}
           <a
             href={siteConfig.discordInvite}
             target="_blank"
