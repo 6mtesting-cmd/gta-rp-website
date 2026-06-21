@@ -2,6 +2,11 @@ import Image from "next/image";
 
 import type { RosterMemberCard } from "@/lib/roster-types";
 import { StatusBadge } from "@/components/roster/StatusBadge";
+import {
+  avatarInitialFromName,
+  RedactedName,
+} from "@/components/profile/RedactedName";
+import { isRedactedDisplayName } from "@/lib/classified-display";
 
 type RosterMemberRowProps = {
   member: RosterMemberCard;
@@ -29,8 +34,10 @@ export function RosterMemberRow({
   isPolice = false,
   showRank = true,
 }: RosterMemberRowProps) {
-  const hasRoleGradient = Boolean(member.roleColor);
+  const hasRoleGradient = Boolean(member.roleColor) && !member.isClassified;
   const name = member.name || "Unknown member";
+  const redacted = member.isClassified || isRedactedDisplayName(name);
+  const avatarInitial = avatarInitialFromName(name);
 
   return (
     <article
@@ -60,23 +67,25 @@ export function RosterMemberRow({
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-lg font-bold text-white"
           aria-hidden
         >
-          {name.slice(0, 1).toUpperCase()}
+          {avatarInitial}
         </span>
       )}
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3
+          <RedactedName
+            name={name}
             className={`truncate font-semibold ${
               hasRoleGradient
                 ? "role-name-shimmer bg-clip-text text-transparent"
-                : "text-white"
+                : redacted
+                  ? ""
+                  : "text-white"
             }`}
-            style={hasRoleGradient ? roleNameStyle(member.roleColor) : undefined}
-            suppressHydrationWarning
-          >
-            {name}
-          </h3>
+            style={
+              hasRoleGradient ? roleNameStyle(member.roleColor) : undefined
+            }
+          />
           <StatusBadge status={member.status} />
         </div>
 
@@ -93,7 +102,12 @@ export function RosterMemberRow({
             </span>
           ) : null}
           {isPolice && member.badgeNumber ? (
-            <span className="text-zinc-500">Badge #{member.badgeNumber}</span>
+            <span className="text-zinc-500">
+              Badge #{member.badgeNumber}
+            </span>
+          ) : null}
+          {redacted ? (
+            <span className="text-zinc-600">Compartment: [ CLASSIFIED ]</span>
           ) : null}
         </div>
 

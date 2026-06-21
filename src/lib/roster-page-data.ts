@@ -5,6 +5,7 @@ import {
 } from "./roster-auth";
 import { maybeSyncAutoRoster } from "./roster-sync";
 import { getRosterRankOrder } from "./roster-rank-groups";
+import { enrichRosterMembers } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
 import {
   listRosters,
@@ -70,7 +71,12 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     });
   }
 
-  return { roster, members, rankOrder, permissions };
+  return {
+    roster,
+    members: enrichRosterMembers(members, directory),
+    rankOrder,
+    permissions,
+  };
 }
 
 export async function listEditableRosterSummaries(): Promise<RosterSummary[]> {

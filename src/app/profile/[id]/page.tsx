@@ -21,10 +21,10 @@ export async function generateMetadata({
     return { title: `Profile | ${siteConfig.name}` };
   }
   return {
-    title: `${data.profile.name} | ${siteConfig.name}`,
+    title: `${data.profile.displayName} | ${siteConfig.name}`,
     description:
       data.profile.bio?.slice(0, 160) ??
-      `View ${data.profile.name}'s profile on ${siteConfig.name}.`,
+      `View ${data.profile.displayName}'s profile on ${siteConfig.name}.`,
   };
 }
 

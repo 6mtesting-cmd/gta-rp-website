@@ -4,6 +4,8 @@ import {
   enrichMembersWithRoleColors,
   fetchStaffRoleColorMap,
 } from "@/lib/discord-role-colors";
+import { enrichMembersWithClassifiedStatus } from "@/lib/classified-members";
+import { getGuildDirectory } from "@/lib/guild-directory";
 import { maybeSyncMembersFromDiscord } from "@/lib/members-sync";
 import { listMembers, searchMembers } from "@/lib/staff-users";
 
@@ -14,12 +16,16 @@ export async function GET(request: Request) {
   try {
     await maybeSyncMembersFromDiscord();
 
-    const [members, roleColorMap] = await Promise.all([
+    const [members, roleColorMap, guildDirectory] = await Promise.all([
       q ? searchMembers(q) : listMembers(),
       fetchStaffRoleColorMap(),
+      getGuildDirectory(),
     ]);
     return NextResponse.json({
-      members: enrichMembersWithRoleColors(members, roleColorMap),
+      members: enrichMembersWithClassifiedStatus(
+        enrichMembersWithRoleColors(members, roleColorMap),
+        guildDirectory,
+      ),
     });
   } catch (error) {
     console.error("Failed to search members:", error);

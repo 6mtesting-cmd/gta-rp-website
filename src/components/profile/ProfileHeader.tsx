@@ -4,6 +4,7 @@ import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
 import { ProfileClassifiedCard } from "@/components/profile/ProfileClassifiedCard";
+import { RedactedName } from "@/components/profile/RedactedName";
 import {
   ProfileRankPills,
   profileRankRingColor,
@@ -36,17 +37,18 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       <ProfileBanner banner={profile.bannerStyle} />
 
       <div className="px-5 pb-6 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div className="-mt-14 sm:-mt-16">
             <ProfileAvatar
               src={profile.effectiveAvatar}
-              alt={profile.name}
+              alt={profile.displayName}
               ringColor={ringColor}
               isOnline={profile.online.isOnline}
             />
           </div>
 
-          <div className="ml-auto flex flex-col items-end gap-3 pt-4">
+          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
+            {profile.isClassified ? <ProfileClassifiedCard compact /> : null}
             {viewer.isSelf ? (
               <EditProfileButton profile={profile} />
             ) : viewer.isAuthenticated ? (
@@ -58,18 +60,20 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             ) : (
               <a
                 href={`/api/auth/discord?returnTo=/profile/${profile.discordId}`}
-                className="inline-flex items-center rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4752C4]"
+                className="inline-flex shrink-0 items-center rounded-xl bg-[#5865F2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4752C4]"
               >
                 Sign in to follow
               </a>
             )}
-            {profile.isClassified ? <ProfileClassifiedCard /> : null}
           </div>
         </div>
 
         <div className="mt-4">
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            {profile.name}
+          <h1 className="text-2xl font-bold tracking-tight">
+            <RedactedName
+              name={profile.displayName}
+              className="text-2xl font-bold tracking-tight text-white"
+            />
           </h1>
 
           <div className="mt-2">

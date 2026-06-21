@@ -5,6 +5,8 @@ import {
   enrichMembersWithRoleColors,
   fetchStaffRoleColorMap,
 } from "@/lib/discord-role-colors";
+import { enrichMembersWithClassifiedStatus } from "@/lib/classified-members";
+import { getGuildDirectory } from "@/lib/guild-directory";
 import { maybeSyncMembersFromDiscord } from "@/lib/members-sync";
 import { listMembers } from "@/lib/staff-users";
 
@@ -13,11 +15,15 @@ export const dynamic = "force-dynamic";
 export default async function MembersPage() {
   await maybeSyncMembersFromDiscord();
 
-  const [members, roleColorMap] = await Promise.all([
+  const [members, roleColorMap, guildDirectory] = await Promise.all([
     listMembers(),
     fetchStaffRoleColorMap(),
+    getGuildDirectory(),
   ]);
-  const initialMembers = enrichMembersWithRoleColors(members, roleColorMap);
+  const initialMembers = enrichMembersWithClassifiedStatus(
+    enrichMembersWithRoleColors(members, roleColorMap),
+    guildDirectory,
+  );
 
   return (
     <PageContainer>

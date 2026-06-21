@@ -13,6 +13,7 @@ import {
 } from "@/lib/roster-types";
 import { groupRosterMembersByRank } from "@/lib/roster-rank-groups";
 import { AddMemberForm } from "@/components/roster/AddMemberForm";
+import { RedactedName } from "@/components/profile/RedactedName";
 import { RosterMemberRow } from "@/components/roster/RosterMemberRow";
 
 type RosterViewProps = {
@@ -277,14 +278,21 @@ function EditableMemberRow({
   }
 
   const idBase = `member-${member.id}`;
+  const displayName = member.name || "Unknown member";
+  const redacted = Boolean(member.isClassified);
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold text-white" suppressHydrationWarning>
-          {member.name || "Unknown member"}
+        <h3 className="font-semibold">
+          <RedactedName
+            name={displayName}
+            className="font-semibold text-white"
+          />
         </h3>
-        <span className="text-xs text-zinc-600">ID: {member.discordId}</span>
+        <span className="text-xs text-zinc-600">
+          {redacted ? "Compartment: [ CLASSIFIED ]" : `ID: ${member.discordId}`}
+        </span>
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

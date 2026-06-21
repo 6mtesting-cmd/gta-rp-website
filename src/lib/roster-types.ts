@@ -42,6 +42,7 @@ export type RosterMemberCard = {
   notes: string | null; // only populated for staff viewers
   hidden: boolean;
   sortOrder: number;
+  isClassified?: boolean;
 };
 
 export type RosterViewerPermissions = {

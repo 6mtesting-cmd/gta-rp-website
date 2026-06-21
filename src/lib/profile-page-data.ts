@@ -24,6 +24,12 @@ import {
 } from "./discord-oauth";
 import { roleColorHex } from "./discord-roster";
 import { computeBadges, resolveDiscordJoinDate } from "./badges";
+import { resolveDisplayName } from "./classified-display";
+import {
+  enrichProfileUserCards,
+  isClassifiedInDirectory,
+} from "./classified-members";
+import { getGuildDirectory } from "./guild-directory";
 import {
   resolveProfileDojRank,
   resolveProfileElectedOfficial,
@@ -162,6 +168,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     followers,
     following,
     manualAccolades,
+    guildDirectory,
   ] = await Promise.all([
     loadDiscordLive(discordId),
     listApplicationsByUserId(target.id),
@@ -171,6 +178,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     listFollowers(target.id),
     listFollowing(target.id),
     listProfileAccolades(target.id),
+    getGuildDirectory(),
   ]);
 
   const badgeRole =
@@ -219,7 +227,9 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     });
   }
 
-  const isClassified = badges.some((badge) => badge.kind === "classified");
+  const isClassified =
+    badges.some((badge) => badge.kind === "classified") ||
+    isClassifiedInDirectory(discordId, guildDirectory);
 
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);
@@ -273,17 +283,25 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const grantorIsWebmaster = Boolean(canManageAccolades && viewer?.isWebmaster);
 
   const name = discordLive?.nickname ?? target.name;
+  const displayName = resolveDisplayName(
+    name,
+    isClassified,
+    discordId,
+    viewer?.discordId ?? null,
+    { revealToSelf: true },
+  );
 
   const permittedApplications: ProfileApplicationSummary[] | null =
     canViewApplications ? applications : null;
 
-  const followersList: ProfileUserCard[] = followers;
-  const followingList: ProfileUserCard[] = following;
+  const followersList = enrichProfileUserCards(followers, guildDirectory);
+  const followingList = enrichProfileUserCards(following, guildDirectory);
 
   return {
     profile: {
       discordId: target.discordId,
       name,
+      displayName,
       image: target.image,
       customImage: target.customImage,
       effectiveAvatar,

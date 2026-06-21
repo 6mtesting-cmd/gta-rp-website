@@ -5,8 +5,13 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { roleColorNameStyle } from "@/lib/discord-role-colors";
+import { isRedactedDisplayName } from "@/lib/classified-display";
 import type { MemberListItem } from "@/lib/staff-users";
 import { isOnline } from "@/lib/online";
+import {
+  avatarInitialFromName,
+  RedactedName,
+} from "@/components/profile/RedactedName";
 
 type MemberCardProps = {
   member: MemberListItem;
@@ -33,7 +38,9 @@ function formatJoinDate(iso: string | null): string | null {
 export function MemberCard({ member }: MemberCardProps) {
   const online = isOnline(member.lastActive);
   const joined = formatJoinDate(member.serverJoinDate);
-  const hasRoleColor = Boolean(member.roleColor);
+  const hasRoleColor = Boolean(member.roleColor) && !member.isClassified;
+  const redacted = member.isClassified || isRedactedDisplayName(member.name);
+  const avatarInitial = avatarInitialFromName(member.name);
 
   return (
     <Link
@@ -71,7 +78,7 @@ export function MemberCard({ member }: MemberCardProps) {
             className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold text-zinc-300"
             aria-hidden
           >
-            {member.name.slice(0, 1).toUpperCase()}
+            {avatarInitial}
           </span>
         )}
         {online ? (
@@ -84,19 +91,23 @@ export function MemberCard({ member }: MemberCardProps) {
       </span>
 
       <div className="min-w-0">
-        <p
+        <RedactedName
+          name={member.name}
           className={`truncate text-sm font-medium ${
             hasRoleColor
               ? "role-name-shimmer bg-clip-text text-transparent"
-              : "text-white"
+              : redacted
+                ? ""
+                : "text-white"
           }`}
-          style={roleColorNameStyle(member.roleColor)}
-          suppressHydrationWarning
-        >
-          {member.name}
-        </p>
+          style={hasRoleColor ? roleColorNameStyle(member.roleColor) : undefined}
+        />
         <p className="truncate text-xs text-zinc-500">
-          {joined ? `Member since ${joined}` : `@${member.discordId}`}
+          {redacted
+            ? "Compartment: [ CLASSIFIED ]"
+            : joined
+              ? `Member since ${joined}`
+              : `@${member.discordId}`}
         </p>
       </div>
     </Link>

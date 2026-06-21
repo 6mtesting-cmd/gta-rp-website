@@ -4,6 +4,9 @@ import {
   authorizeRosterMemberAction,
   parseRosterId,
 } from "@/lib/roster-api-auth";
+import { isClassifiedInDirectory } from "@/lib/classified-members";
+import { resolveDisplayName } from "@/lib/classified-display";
+import { getGuildDirectory } from "@/lib/guild-directory";
 import {
   resolveRosterMemberRank,
   resolveRosterMemberSnapshot,
@@ -41,11 +44,19 @@ export async function GET(request: Request, context: RouteContext) {
 
   const snapshot = await resolveRosterMemberSnapshot(discordId);
   const rank = await resolveRosterMemberRank(auth.roster.slug, snapshot);
+  const directory = await getGuildDirectory();
+  const isClassified = isClassifiedInDirectory(discordId, directory);
 
   return NextResponse.json({
     discordId,
-    displayName: snapshot.displayName,
+    displayName: resolveDisplayName(
+      snapshot.displayName,
+      isClassified,
+      discordId,
+      null,
+    ),
     image: snapshot.image,
     rank,
+    isClassified,
   });
 }

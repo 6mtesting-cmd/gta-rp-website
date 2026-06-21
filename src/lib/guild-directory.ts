@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 
 import { avatarUrl, roleColorHex } from "./discord-roster";
+import { hasClassifiedDiscordRole } from "./manual-accolades";
 
 const DISCORD_API = "https://discord.com/api/v10";
 
@@ -8,6 +9,7 @@ export type GuildDirectoryEntry = {
   name: string;
   image: string | null;
   roleColor: string | null;
+  isClassified: boolean;
 };
 
 type DiscordRole = {
@@ -111,6 +113,7 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
           name,
           image: avatarUrl(member.user),
           roleColor: topRole ? roleColorHex(topRole.color) : null,
+          isClassified: hasClassifiedDiscordRole(member.roles),
         },
       ]);
     }
@@ -124,7 +127,7 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
 
 const getCachedGuildDirectoryTuples = unstable_cache(
   fetchGuildDirectoryTuples,
-  ["guild-directory-v1"],
+  ["guild-directory-v2"],
   { revalidate: 120 },
 );
 

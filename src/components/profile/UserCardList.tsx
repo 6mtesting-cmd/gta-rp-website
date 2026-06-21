@@ -2,6 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { ProfileUserCard } from "@/lib/profile-types";
+import {
+  avatarInitialFromName,
+  RedactedName,
+} from "@/components/profile/RedactedName";
 
 type UserCardListProps = {
   users: ProfileUserCard[];
@@ -23,7 +27,11 @@ export function UserCardList({ users, emptyLabel }: UserCardListProps) {
 
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
-      {users.map((user) => (
+      {users.map((user) => {
+        const redacted = Boolean(user.isClassified);
+        const avatarInitial = avatarInitialFromName(user.name);
+
+        return (
         <li key={user.discordId}>
           <Link
             href={`/profile/${user.discordId}`}
@@ -51,18 +59,26 @@ export function UserCardList({ users, emptyLabel }: UserCardListProps) {
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold text-zinc-300"
                 aria-hidden
               >
-                {user.name.slice(0, 1).toUpperCase()}
+                {avatarInitial}
               </span>
             )}
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-white">
-                {user.name}
+              <RedactedName
+                name={user.name}
+                className={`truncate text-sm font-medium ${
+                  redacted ? "" : "text-white"
+                }`}
+              />
+              <p className="truncate text-xs text-zinc-500">
+                {redacted
+                  ? "Compartment: [ CLASSIFIED ]"
+                  : `@${user.discordId}`}
               </p>
-              <p className="truncate text-xs text-zinc-500">@{user.discordId}</p>
             </div>
           </Link>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

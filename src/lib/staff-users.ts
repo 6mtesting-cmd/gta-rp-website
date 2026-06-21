@@ -296,6 +296,7 @@ export type MemberListItem = {
   roleColor: string | null;
   lastActive: string | null;
   serverJoinDate: string | null;
+  isClassified?: boolean;
 };
 
 type MemberListRow = Pick<

@@ -2,13 +2,41 @@ import { cn } from "@/lib/cn";
 
 type ProfileClassifiedCardProps = {
   className?: string;
+  compact?: boolean;
 };
 
-export function ProfileClassifiedCard({ className }: ProfileClassifiedCardProps) {
+export function ProfileClassifiedCard({
+  className,
+  compact = false,
+}: ProfileClassifiedCardProps) {
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "inline-flex shrink-0 items-center gap-2 rounded-lg border border-zinc-700/50 bg-gradient-to-r from-black/90 to-zinc-900/90 px-2 py-1",
+          className,
+        )}
+        title="Designation: [REDACTED] · Compartment: [ CLASSIFIED ]"
+      >
+        <span
+          aria-hidden
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-zinc-700 bg-black font-mono text-[8px] font-bold text-zinc-600"
+        >
+          ██
+        </span>
+        <span className="inline-block h-1.5 w-4 rounded-sm bg-black" aria-hidden />
+        <span className="whitespace-nowrap font-mono text-[9px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
+          Redacted
+        </span>
+        <span className="inline-block h-1.5 w-4 rounded-sm bg-black" aria-hidden />
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
-        "flex w-full min-w-[11rem] max-w-[13rem] items-center gap-3 rounded-xl border border-zinc-700/50 bg-gradient-to-r from-black/80 to-zinc-900/80 px-3 py-2.5 sm:w-[13rem]",
+        "flex items-center gap-3 rounded-xl border border-zinc-700/50 bg-gradient-to-r from-black/80 to-zinc-900/80 px-3 py-2.5",
         className,
       )}
     >

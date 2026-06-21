@@ -29,6 +29,7 @@ export type ProfileUserCard = {
   discordId: string;
   name: string; // server nickname
   image: string | null;
+  isClassified?: boolean;
 };
 
 export type OnlineStatus = {
@@ -71,6 +72,7 @@ export type ProfileViewer = {
 export type ProfileData = {
   discordId: string;
   name: string; // displayName, mirrors Discord nickname (locked)
+  displayName: string; // redacted for classified viewers when applicable
   image: string | null; // Discord avatar, site-wide
   customImage: string | null; // optional sub-site override
   effectiveAvatar: string; // resolved avatar to show on the profile (never empty)
