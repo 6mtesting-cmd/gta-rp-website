@@ -121,6 +121,11 @@ export function mapDiscordRoleToAppRole(
 // Alias kept for existing callers.
 export const deriveRoleFromIds = mapDiscordRoleToAppRole;
 
+// Discord role IDs for anyone who should appear in the members directory.
+export function getCommunityDiscordRoleIds(): string[] {
+  return Object.values(getDiscordRoles());
+}
+
 // Tailwind pill classes per role, used for role group headers / badges. Literal
 // class strings so the Tailwind JIT includes them.
 export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {

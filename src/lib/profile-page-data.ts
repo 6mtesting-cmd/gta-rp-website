@@ -25,6 +25,8 @@ import {
 import { roleColorHex } from "./discord-roster";
 import { computeBadges, resolveDiscordJoinDate } from "./badges";
 import {
+  resolveProfileDojRank,
+  resolveProfileElectedOfficial,
   resolveProfileLeoRank,
   resolveProfileStaffRank,
   storedStaffRank,
@@ -104,6 +106,8 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
     const top = highestMatchingRole(member, roles);
     const staffRank = resolveProfileStaffRank(member.roles, roles, null);
     const leoRank = resolveProfileLeoRank(member.roles, roles);
+    const dojRank = resolveProfileDojRank(member.roles, roles);
+    const electedOfficial = resolveProfileElectedOfficial(member.roles, roles);
 
     return {
       nickname: member.nick,
@@ -113,6 +117,8 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
       roleIds: member.roles,
       staffRank,
       leoRank,
+      dojRank,
+      electedOfficial,
     };
   } catch {
     return null;
@@ -169,6 +175,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const staffRank =
     discordLive?.staffRank ?? storedStaffRank(badgeRole);
   const leoRank = discordLive?.leoRank ?? null;
+  const dojRank = discordLive?.dojRank ?? null;
+  const electedOfficial = discordLive?.electedOfficial ?? null;
 
   let discordJoinedAt = resolveDiscordJoinDate(
     discordLive?.joinedAt,
@@ -263,6 +271,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       discord: discordLive,
       staffRank,
       leoRank,
+      dojRank,
+      electedOfficial,
       badges,
       online,
       stats: { followers: followersCount, following: followingCount },

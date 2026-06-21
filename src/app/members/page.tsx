@@ -5,11 +5,14 @@ import {
   enrichMembersWithRoleColors,
   fetchStaffRoleColorMap,
 } from "@/lib/discord-role-colors";
+import { maybeSyncMembersFromDiscord } from "@/lib/members-sync";
 import { listMembers } from "@/lib/staff-users";
 
 export const dynamic = "force-dynamic";
 
 export default async function MembersPage() {
+  await maybeSyncMembersFromDiscord();
+
   const [members, roleColorMap] = await Promise.all([
     listMembers(),
     fetchStaffRoleColorMap(),
@@ -21,7 +24,7 @@ export default async function MembersPage() {
       <PageHeader
         eyebrow="Community"
         title="Members"
-        description="Browse the community. Search by name or Discord handle, and see who's online."
+        description="Browse the community. Members sync from Discord automatically."
       />
       <MembersDirectory
         initialMembers={initialMembers}

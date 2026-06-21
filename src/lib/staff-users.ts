@@ -120,6 +120,35 @@ export async function upsertStaffUserFromDiscord(discord: {
   return rowToUser(data as StaffUserRow);
 }
 
+// Upserts a Discord guild member into the directory without touching
+// last_active (so bulk sync does not mark everyone as online).
+export async function upsertDirectoryMemberFromDiscord(discord: {
+  id: string;
+  name: string;
+  role: StaffRole | null;
+  image: string | null;
+  serverJoinDate: string | null;
+}) {
+  const { data, error } = await getSupabase()
+    .from("users")
+    .upsert(
+      {
+        discord_id: discord.id,
+        name: discord.name,
+        role: discord.role,
+        image: discord.image,
+        server_join_date: discord.serverJoinDate,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "discord_id" },
+    )
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return rowToUser(data as StaffUserRow);
+}
+
 // Keeps stored role + Discord join date aligned when a profile is viewed with
 // live guild data. Does not touch name, avatar, or other user-edited fields.
 export async function patchUserDiscordSync(
@@ -289,13 +318,16 @@ function rowToMember(row: MemberListRow): MemberListItem {
   };
 }
 
-export async function listMembers(limit = 60): Promise<MemberListItem[]> {
+const MEMBER_LIST_LIMIT = 2000;
+
+export async function listMembers(
+  limit = MEMBER_LIST_LIMIT,
+): Promise<MemberListItem[]> {
   const { data, error } = await getSupabase()
     .from("users")
     .select(MEMBER_LIST_COLUMNS)
     .eq("is_banned", false)
-    .order("last_active", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false })
+    .order("name", { ascending: true })
     .limit(limit);
 
   if (error) throw error;
@@ -304,7 +336,7 @@ export async function listMembers(limit = 60): Promise<MemberListItem[]> {
 
 export async function searchMembers(
   query: string,
-  limit = 60,
+  limit = MEMBER_LIST_LIMIT,
 ): Promise<MemberListItem[]> {
   const trimmed = query.trim();
   if (!trimmed) return listMembers(limit);
@@ -319,8 +351,7 @@ export async function searchMembers(
     .select(MEMBER_LIST_COLUMNS)
     .eq("is_banned", false)
     .or(`name.ilike.${pattern},discord_id.ilike.${pattern}`)
-    .order("last_active", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false })
+    .order("name", { ascending: true })
     .limit(limit);
 
   if (error) throw error;

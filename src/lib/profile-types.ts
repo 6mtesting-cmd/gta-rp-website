@@ -46,6 +46,8 @@ export type ProfileDiscordLive = {
   roleIds: string[];
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
+  dojRank: ProfileRank | null;
+  electedOfficial: ProfileRank | null;
 } | null;
 
 // Banner render priority: custom image → custom color → role-color fallback.
@@ -78,6 +80,8 @@ export type ProfileData = {
   discord: ProfileDiscordLive;
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
+  dojRank: ProfileRank | null;
+  electedOfficial: ProfileRank | null;
   badges: ProfileBadge[];
   online: OnlineStatus;
   stats: { followers: number; following: number };

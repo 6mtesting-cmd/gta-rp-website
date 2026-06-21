@@ -1,3 +1,4 @@
+import { getDojRoleIds, getElectedOfficialRoleIds } from "./discord-doj";
 import { getPoliceRoleIds } from "./discord-police";
 import { roleColorHex } from "./discord-roster";
 import { getStaffRoleIds } from "./discord-staff";
@@ -62,6 +63,28 @@ export function resolveProfileLeoRank(
   return resolveTopRankInRoleSet(
     memberRoleIds,
     getPoliceRoleIds(),
+    guildRoles,
+  );
+}
+
+export function resolveProfileDojRank(
+  memberRoleIds: string[],
+  guildRoles: GuildRoleLike[],
+): ProfileRank | null {
+  return resolveTopRankInRoleSet(
+    memberRoleIds,
+    getDojRoleIds(),
+    guildRoles,
+  );
+}
+
+export function resolveProfileElectedOfficial(
+  memberRoleIds: string[],
+  guildRoles: GuildRoleLike[],
+): ProfileRank | null {
+  return resolveTopRankInRoleSet(
+    memberRoleIds,
+    getElectedOfficialRoleIds(),
     guildRoles,
   );
 }

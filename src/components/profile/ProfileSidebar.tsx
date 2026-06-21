@@ -44,7 +44,8 @@ export function ProfileSidebar({
   canManageAccolades,
   grantorDiscordId,
 }: ProfileSidebarProps) {
-  const { badges, discordId, staffRank, leoRank } = profile;
+  const { badges, discordId, staffRank, leoRank, dojRank, electedOfficial } =
+    profile;
 
   return (
     <div className="space-y-6">
@@ -67,7 +68,21 @@ export function ProfileSidebar({
               valueStyle={rankTextStyle(leoRank.color)}
             />
           ) : null}
-          {!staffRank && !leoRank ? (
+          {dojRank ? (
+            <InfoRow
+              label="DOJ rank"
+              value={dojRank.name}
+              valueStyle={rankTextStyle(dojRank.color)}
+            />
+          ) : null}
+          {electedOfficial ? (
+            <InfoRow
+              label="Elected Official"
+              value={electedOfficial.name}
+              valueStyle={rankTextStyle(electedOfficial.color)}
+            />
+          ) : null}
+          {!staffRank && !leoRank && !dojRank ? (
             <InfoRow label="Role" value="Member" />
           ) : null}
           <InfoRow label="Member since" value={formatDate(profile.memberSince)} />

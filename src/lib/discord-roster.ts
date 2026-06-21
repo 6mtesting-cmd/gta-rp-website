@@ -18,6 +18,8 @@ type DiscordUser = {
 type DiscordMember = {
   nick: string | null;
   roles: string[];
+  avatar: string | null;
+  joined_at: string | null;
   user: DiscordUser;
 };
 
@@ -73,7 +75,7 @@ async function discordFetch(
   });
 }
 
-async function fetchAllGuildMembers(
+export async function fetchAllGuildMembers(
   botToken: string,
   guildId: string,
   live = false,

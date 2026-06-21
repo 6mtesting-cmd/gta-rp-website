@@ -25,6 +25,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
   const ringColor = profileRankRingColor(
     profile.staffRank,
     profile.leoRank,
+    profile.dojRank,
     profile.discord?.roleColor ?? null,
   );
   const bio = previewBio(profile.bio);
@@ -73,6 +74,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             <ProfileRankPills
               staffRank={profile.staffRank}
               leoRank={profile.leoRank}
+              dojRank={profile.dojRank}
             />
           </div>
 

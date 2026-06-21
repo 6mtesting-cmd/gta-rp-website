@@ -14,11 +14,11 @@ export type GroupedStaffMembers = Record<StaffCategory, DiscordStaffMember[]>;
 const DEFAULT_STAFF_ROLE_IDS = [
   "1399255537044029470", // Founder
   "1468060196394762453", // Co-Founder
+  "1399256231453130824", // Lead Developer
   "1510239155270062101", // Community Director
   "1399255611182551221", // Management
   "1399255940326363146", // Admin
   "1399492046091452487", // Mod
-  "1399256231453130824", // Lead Developer
   "1436450316081168474", // Oversight
 ];
 
