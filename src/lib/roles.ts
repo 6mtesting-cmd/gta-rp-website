@@ -11,6 +11,7 @@
 export const ROLE_HIERARCHY = [
   "FOUNDER",
   "CO_FOUNDER",
+  "LEAD_DEVELOPER",
   "COMMUNITY_DIRECTOR",
   "MANAGEMENT",
   "ADMIN",
@@ -24,6 +25,7 @@ export type StaffRole = (typeof ROLE_HIERARCHY)[number];
 export const ADMIN_ROLES: StaffRole[] = [
   "FOUNDER",
   "CO_FOUNDER",
+  "LEAD_DEVELOPER",
   "COMMUNITY_DIRECTOR",
   "MANAGEMENT",
   "ADMIN",
@@ -86,6 +88,7 @@ export function hasRoleAtLeast(
 const DEFAULT_ROLE_IDS: Record<StaffRole, string> = {
   FOUNDER: "1399255537044029470",
   CO_FOUNDER: "1468060196394762453",
+  LEAD_DEVELOPER: "1399256231453130824",
   COMMUNITY_DIRECTOR: "1510239155270062101",
   MANAGEMENT: "1399255611182551221",
   ADMIN: "1399255940326363146",
@@ -131,6 +134,7 @@ export function getCommunityDiscordRoleIds(): string[] {
 export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {
   FOUNDER: "border-amber-500/40 bg-amber-500/10 text-amber-300",
   CO_FOUNDER: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+  LEAD_DEVELOPER: "border-sky-500/40 bg-sky-500/10 text-sky-300",
   COMMUNITY_DIRECTOR: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
   MANAGEMENT: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
   ADMIN: "border-rose-500/40 bg-rose-500/10 text-rose-300",
