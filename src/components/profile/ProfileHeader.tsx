@@ -3,6 +3,7 @@ import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
+import { ProfileClassifiedCard } from "@/components/profile/ProfileClassifiedCard";
 import {
   ProfileRankPills,
   profileRankRingColor,
@@ -45,7 +46,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             />
           </div>
 
-          <div className="ml-auto pt-4">
+          <div className="ml-auto flex flex-col items-end gap-3 pt-4">
             {viewer.isSelf ? (
               <EditProfileButton profile={profile} />
             ) : viewer.isAuthenticated ? (
@@ -62,6 +63,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
                 Sign in to follow
               </a>
             )}
+            {profile.isClassified ? <ProfileClassifiedCard /> : null}
           </div>
         </div>
 
@@ -75,7 +77,6 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               staffRank={profile.staffRank}
               leoRank={profile.leoRank}
               dojRank={profile.dojRank}
-              isClassified={profile.isClassified}
             />
           </div>
 

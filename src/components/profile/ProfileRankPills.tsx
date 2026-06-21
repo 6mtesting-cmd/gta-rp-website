@@ -6,7 +6,6 @@ type ProfileRankPillsProps = {
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
-  isClassified?: boolean;
   className?: string;
 };
 
@@ -38,34 +37,13 @@ function RankPill({ team, rank }: RankPillProps) {
   );
 }
 
-export function ClassifiedPill({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-zinc-700/60 bg-black/90 px-2.5 py-0.5",
-        className,
-      )}
-      title="Compartment: [ CLASSIFIED ]"
-    >
-      <span className="inline-block h-1.5 w-5 rounded-sm bg-black" aria-hidden />
-      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
-        Redacted
-      </span>
-      <span className="inline-block h-1.5 w-5 rounded-sm bg-black" aria-hidden />
-    </span>
-  );
-}
-
 export function ProfileRankPills({
   staffRank,
   leoRank,
   dojRank,
-  isClassified = false,
   className,
 }: ProfileRankPillsProps) {
-  const hasRank = Boolean(staffRank || leoRank || dojRank);
-
-  if (!hasRank && !isClassified) {
+  if (!staffRank && !leoRank && !dojRank) {
     return (
       <span
         className={cn(
@@ -80,15 +58,9 @@ export function ProfileRankPills({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      {!hasRank ? (
-        <span className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-zinc-400">
-          Member
-        </span>
-      ) : null}
       {staffRank ? <RankPill team="Staff" rank={staffRank} /> : null}
       {leoRank ? <RankPill team="LEO" rank={leoRank} /> : null}
       {dojRank ? <RankPill team="DOJ" rank={dojRank} /> : null}
-      {isClassified ? <ClassifiedPill /> : null}
     </div>
   );
 }
