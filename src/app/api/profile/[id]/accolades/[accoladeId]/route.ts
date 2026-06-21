@@ -6,7 +6,7 @@ import { getViewerContextFromRequest } from "@/lib/permissions";
 import { getStaffUserByDiscordId } from "@/lib/staff-users";
 
 type RouteContext = {
-  params: Promise<{ discordId: string; accoladeId: string }>;
+  params: Promise<{ id: string; accoladeId: string }>;
 };
 
 const DISCORD_ID = /^\d{17,20}$/;
@@ -26,7 +26,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
-  const { discordId, accoladeId: rawAccoladeId } = await context.params;
+  const { id: discordId, accoladeId: rawAccoladeId } = await context.params;
   if (!DISCORD_ID.test(discordId)) {
     return NextResponse.json({ error: "Invalid profile id." }, { status: 400 });
   }

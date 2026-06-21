@@ -32,14 +32,20 @@ function rowToAccolade(row: ProfileAccoladeRow): ProfileAccolade {
 export async function listProfileAccolades(
   userId: number,
 ): Promise<ProfileAccolade[]> {
-  const { data, error } = await getSupabase()
-    .from("profile_accolades")
-    .select("id, user_id, label, granted_by, created_at")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true });
+  try {
+    const { data, error } = await getSupabase()
+      .from("profile_accolades")
+      .select("id, user_id, label, granted_by, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: true });
 
-  if (error) throw error;
-  return ((data ?? []) as ProfileAccoladeRow[]).map(rowToAccolade);
+    if (error) throw error;
+    return ((data ?? []) as ProfileAccoladeRow[]).map(rowToAccolade);
+  } catch (error) {
+    // Table may not exist yet if migration 013 hasn't been applied.
+    console.error("Failed to load profile accolades:", error);
+    return [];
+  }
 }
 
 export async function addProfileAccolade(

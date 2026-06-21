@@ -8,7 +8,7 @@ import {
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import { getStaffUserByDiscordId } from "@/lib/staff-users";
 
-type RouteContext = { params: Promise<{ discordId: string }> };
+type RouteContext = { params: Promise<{ id: string }> };
 
 const DISCORD_ID = /^\d{17,20}$/;
 
@@ -31,7 +31,7 @@ export async function POST(request: Request, context: RouteContext) {
   const auth = await authorizeAccoladeManager(request);
   if ("error" in auth) return auth.error;
 
-  const { discordId } = await context.params;
+  const { id: discordId } = await context.params;
   if (!DISCORD_ID.test(discordId)) {
     return NextResponse.json({ error: "Invalid profile id." }, { status: 400 });
   }
