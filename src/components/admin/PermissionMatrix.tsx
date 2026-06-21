@@ -7,11 +7,31 @@ import {
   PERMISSION_CATEGORIES,
   PERMISSION_SCOPE_LABELS,
 } from "@/lib/permission-scopes";
+import {
+  COURT_PERMISSION_ROLES,
+  COURT_PERMISSION_ROLE_KEYS,
+  formatCourtPermissionRoleDisplay,
+  isCourtPermissionRoleKey,
+} from "@/lib/court-permission-roles";
 import { ROLE_HIERARCHY, formatRoleDisplay } from "@/lib/roles";
 
 type Grant = { role: string; permission: string; granted: boolean };
 type Defaults = Record<string, Record<string, boolean>>;
 type CellSource = "saved" | "default" | "off";
+
+function formatMatrixRole(role: string): string {
+  if (isCourtPermissionRoleKey(role)) {
+    return formatCourtPermissionRoleDisplay(role);
+  }
+  return formatRoleDisplay(role);
+}
+
+function rolesForCategory(categoryLabel: string): string[] {
+  if (categoryLabel === "Court") {
+    return [...ROLE_HIERARCHY, ...COURT_PERMISSION_ROLE_KEYS];
+  }
+  return [...ROLE_HIERARCHY];
+}
 
 function keyOf(role: string, permission: string): string {
   return `${role}:${permission}`;
@@ -368,7 +388,7 @@ export function PermissionMatrix() {
                         </tr>
                       </thead>
                       <tbody>
-                        {ROLE_HIERARCHY.map((role) => (
+                        {rolesForCategory(category.label).map((role) => (
                           <tr
                             key={role}
                             className="border-b border-border last:border-b-0"
@@ -377,7 +397,12 @@ export function PermissionMatrix() {
                               scope="row"
                               className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-medium text-white"
                             >
-                              {formatRoleDisplay(role)}
+                              <span>{formatMatrixRole(role)}</span>
+                              {isCourtPermissionRoleKey(role) ? (
+                                <span className="mt-0.5 block text-[11px] font-normal text-zinc-500">
+                                  Discord court role
+                                </span>
+                              ) : null}
                             </th>
                             {category.scopes.map((scope) => {
                               const key = keyOf(role, scope);
@@ -389,15 +414,30 @@ export function PermissionMatrix() {
                                   ? "saved"
                                   : "default"
                                 : "off";
+                              const courtRole = isCourtPermissionRoleKey(role)
+                                ? COURT_PERMISSION_ROLES.find(
+                                    (entry) => entry.key === role,
+                                  )
+                                : null;
+                              const disabled = Boolean(
+                                courtRole && !courtRole.scopes.includes(scope),
+                              );
                               return (
                                 <td key={scope} className="px-4 py-3 text-center">
-                                  <PermCheckbox
-                                    checked={effective}
-                                    source={source}
-                                    saving={savingKey === key}
-                                    onToggle={() => toggle(role, scope)}
-                                    label={`${PERMISSION_SCOPE_LABELS[scope]} for ${formatRoleDisplay(role)}`}
-                                  />
+                                  {disabled ? (
+                                    <span
+                                      className="inline-block h-5 w-5 rounded-md border border-border/40 bg-white/[0.01]"
+                                      aria-hidden
+                                    />
+                                  ) : (
+                                    <PermCheckbox
+                                      checked={effective}
+                                      source={source}
+                                      saving={savingKey === key}
+                                      onToggle={() => toggle(role, scope)}
+                                      label={`${PERMISSION_SCOPE_LABELS[scope]} for ${formatMatrixRole(role)}`}
+                                    />
+                                  )}
                                 </td>
                               );
                             })}
@@ -414,10 +454,11 @@ export function PermissionMatrix() {
       )}
 
       <p className="text-xs text-zinc-600">
-        Grants are cumulative — a more senior role inherits every permission held
-        by the roles below it. Webmaster always has full access. Toggling a cell
-        saves immediately; cells you haven&apos;t changed use the built-in
-        default.
+        Staff grants are cumulative — a more senior role inherits every
+        permission held by the roles below it. Discord court roles (such as
+        Federal Judge) apply only to members holding the matching Discord role.
+        Webmaster always has full access. Toggling a cell saves immediately;
+        cells you haven&apos;t changed use the built-in default.
       </p>
     </div>
   );

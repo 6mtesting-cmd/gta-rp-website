@@ -2,12 +2,20 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { getStaffSession } from "./admin-auth";
+import {
+  COURT_PERMISSION_ROLES,
+  isCourtPermissionRoleKey,
+  resolveCourtPermissionRoles,
+  type CourtPermissionRoleKey,
+} from "./court-permission-roles";
+import { fetchGuildMember } from "./discord-oauth";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
 import { getStaffUserById } from "./staff-users";
 import {
   ADMIN_ROLES,
   STAFF_ROLES,
   ROLE_HIERARCHY,
+  isStaffRole,
   roleRank,
   type StaffRole,
 } from "./roles";
@@ -72,17 +80,44 @@ export function invalidatePermissionCache(): void {
   permissionCache = null;
 }
 
+export async function fetchDiscordRoleIdsForUser(
+  discordId: string,
+): Promise<string[]> {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  if (!botToken || !guildId) return [];
+
+  try {
+    const member = await fetchGuildMember(botToken, guildId, discordId);
+    return member?.roles ?? [];
+  } catch {
+    return [];
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Core checks
 // ---------------------------------------------------------------------------
 
+export type PermissionMatrixRole = StaffRole | CourtPermissionRoleKey;
+
 // Hardcoded defaults (safety net), by role rank — used when the DB has no row.
 // Founder defaults to everything (but is overridable in the matrix).
 export function getHardcodedDefault(
-  role: StaffRole | null,
+  role: PermissionMatrixRole | null,
   permission: string,
 ): boolean {
   if (!role) return false;
+
+  if (isCourtPermissionRoleKey(role)) {
+    const courtRole = COURT_PERMISSION_ROLES.find((entry) => entry.key === role);
+    if (!courtRole?.scopes.includes(permission as PermissionScope)) {
+      return false;
+    }
+    return true;
+  }
+
+  if (!isStaffRole(role)) return false;
   // Founder is owner-equivalent: everything by default (still toggleable).
   if (role === "FOUNDER") return true;
 
@@ -131,6 +166,41 @@ function ownGrant(
   return getHardcodedDefault(role, permission);
 }
 
+function courtRoleOwnGrant(
+  map: Map<string, boolean>,
+  role: CourtPermissionRoleKey,
+  permission: string,
+): boolean {
+  const key = grantKey(role, permission);
+  if (map.has(key)) return map.get(key)!;
+  return getHardcodedDefault(role, permission);
+}
+
+async function getCourtPermissionScopes(
+  discordRoleIds: string[],
+): Promise<string[]> {
+  const activeRoles = resolveCourtPermissionRoles(discordRoleIds);
+  if (activeRoles.length === 0) return [];
+
+  const map = await loadGrants();
+  const scopes = new Set<string>();
+
+  for (const courtRoleKey of activeRoles) {
+    const courtRole = COURT_PERMISSION_ROLES.find(
+      (entry) => entry.key === courtRoleKey,
+    );
+    if (!courtRole) continue;
+
+    for (const scope of courtRole.scopes) {
+      if (courtRoleOwnGrant(map, courtRoleKey, scope)) {
+        scopes.add(scope);
+      }
+    }
+  }
+
+  return [...scopes];
+}
+
 // Resolution order: webmaster bypass -> inherited grant (this role OR any
 // junior role, via DB grant or hardcoded default).
 export async function hasPermission(
@@ -169,11 +239,17 @@ export async function getPermissionsForRole(
 export async function getGrantedScopeList(
   role: StaffRole | null,
   isWebmaster: boolean,
+  discordRoleIds: string[] = [],
 ): Promise<string[]> {
-  const resolved = await getPermissionsForRole(role, isWebmaster);
-  return Object.entries(resolved)
+  if (isWebmaster) return [...PERMISSION_SCOPES];
+
+  const resolved = await getPermissionsForRole(role, false);
+  const staffScopes = Object.entries(resolved)
     .filter(([, granted]) => granted)
     .map(([scope]) => scope);
+
+  const courtScopes = await getCourtPermissionScopes(discordRoleIds);
+  return [...new Set([...staffScopes, ...courtScopes])];
 }
 
 // Coarse boolean flags derived from the resolved scope set.
@@ -202,7 +278,14 @@ async function buildContext(user: {
   role: StaffRole | null;
   isWebmaster: boolean;
 }): Promise<ViewerContext> {
-  const scopes = await getGrantedScopeList(user.role, user.isWebmaster);
+  const discordRoleIds = user.isWebmaster
+    ? []
+    : await fetchDiscordRoleIdsForUser(user.discordId);
+  const scopes = await getGrantedScopeList(
+    user.role,
+    user.isWebmaster,
+    discordRoleIds,
+  );
   return {
     userId: user.id,
     discordId: user.discordId,

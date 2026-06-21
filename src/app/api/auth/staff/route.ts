@@ -12,7 +12,11 @@ import {
   syncUserRolesFromDiscord,
   touchLastActive,
 } from "@/lib/staff-users";
-import { getGrantedScopeList, deriveFlags } from "@/lib/permissions";
+import {
+  fetchDiscordRoleIdsForUser,
+  getGrantedScopeList,
+  deriveFlags,
+} from "@/lib/permissions";
 
 export async function GET(request: Request) {
   try {
@@ -51,7 +55,14 @@ export async function GET(request: Request) {
       console.error("Failed to sync Discord roles:", error);
     }
 
-    const scopes = await getGrantedScopeList(user.role, user.isWebmaster);
+    const discordRoleIds = user.isWebmaster
+      ? []
+      : await fetchDiscordRoleIdsForUser(user.discordId);
+    const scopes = await getGrantedScopeList(
+      user.role,
+      user.isWebmaster,
+      discordRoleIds,
+    );
     const permissions = deriveFlags(scopes, user.isWebmaster);
 
     const headers: HeadersInit = {};

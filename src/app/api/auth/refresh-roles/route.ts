@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getStaffSession } from "@/lib/admin-auth";
 import { buildSessionCookie, createSessionToken } from "@/lib/staff-auth";
 import { syncUserRolesFromDiscord } from "@/lib/staff-users";
-import { deriveFlags, getGrantedScopeList } from "@/lib/permissions";
+import { deriveFlags, fetchDiscordRoleIdsForUser, getGrantedScopeList } from "@/lib/permissions";
 
 // Re-syncs the signed-in user's Discord roles/avatar/name on demand and
 // re-issues their session cookie so the new name is reflected without a
@@ -17,7 +17,14 @@ export async function POST(request: Request) {
   try {
     const { user, inServer } = await syncUserRolesFromDiscord(session.discordId);
     const token = await createSessionToken(user);
-    const scopes = await getGrantedScopeList(user.role, user.isWebmaster);
+    const discordRoleIds = user.isWebmaster
+      ? []
+      : await fetchDiscordRoleIdsForUser(user.discordId);
+    const scopes = await getGrantedScopeList(
+      user.role,
+      user.isWebmaster,
+      discordRoleIds,
+    );
     const permissions = deriveFlags(scopes, user.isWebmaster);
 
     return NextResponse.json(

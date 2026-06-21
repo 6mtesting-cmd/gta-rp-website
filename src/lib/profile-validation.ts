@@ -1,4 +1,5 @@
 import type { EditableProfile } from "./profile-types";
+import { isProfileAvatarStorageUrl } from "./profile-media-upload";
 import { containsProfanity } from "./profanity";
 
 // Trusted hosts allowed for the user-supplied custom avatar (customImage).
@@ -27,6 +28,11 @@ export function isValidHttpsUrl(v: string): boolean {
   }
 }
 
+export function isAllowedCoverImageUrl(v: string): boolean {
+  if (!isValidHttpsUrl(v)) return false;
+  return true;
+}
+
 export function isWhitelistedImageUrl(v: string): boolean {
   try {
     const url = new URL(v);
@@ -35,6 +41,10 @@ export function isWhitelistedImageUrl(v: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function isAllowedCustomImageUrl(v: string): boolean {
+  return isWhitelistedImageUrl(v) || isProfileAvatarStorageUrl(v);
 }
 
 type ValidationResult =
@@ -93,7 +103,7 @@ export function validateEditableProfile(input: unknown): ValidationResult {
       if (raw.length > MAX_COVER_IMAGE_LENGTH) {
         return { ok: false, error: "Cover image URL is too long." };
       }
-      if (!isValidHttpsUrl(raw)) {
+      if (!isAllowedCoverImageUrl(raw)) {
         return { ok: false, error: "Cover image must be an https URL." };
       }
       value.coverImage = raw;
@@ -106,12 +116,12 @@ export function validateEditableProfile(input: unknown): ValidationResult {
     const raw = body.customImage;
     if (raw === null) {
       value.customImage = null;
-    } else if (typeof raw === "string" && isWhitelistedImageUrl(raw)) {
+    } else if (typeof raw === "string" && isAllowedCustomImageUrl(raw)) {
       value.customImage = raw;
     } else {
       return {
         ok: false,
-        error: "Custom image must be hosted on an approved image host.",
+        error: "Custom image must be uploaded or hosted on an approved image host.",
       };
     }
   }

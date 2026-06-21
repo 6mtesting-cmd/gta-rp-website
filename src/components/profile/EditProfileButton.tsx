@@ -10,6 +10,18 @@ type EditProfileButtonProps = {
 };
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const DEFAULT_BANNER_COLOR = "#7c3aed";
+const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif";
+
+function normalizeHex(value: string): string | null {
+  const trimmed = value.trim();
+  if (!HEX_RE.test(trimmed)) return null;
+  return trimmed.toLowerCase();
+}
+
+function hexForColorInput(value: string): string {
+  return normalizeHex(value) ?? DEFAULT_BANNER_COLOR;
+}
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -46,15 +58,24 @@ type EditProfileDialogProps = {
 function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [bio, setBio] = useState(profile.bio ?? "");
   const [coverColor, setCoverColor] = useState(profile.coverColor ?? "");
   const [coverImage, setCoverImage] = useState(profile.coverImage ?? "");
   const [customImage, setCustomImage] = useState(profile.customImage ?? "");
   const [saving, setSaving] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(
+    profile.coverImage ?? null,
+  );
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    profile.customImage ?? profile.image ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
 
-  // Close on Escape and lock background scroll while open.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -68,6 +89,17 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
     };
   }, [onClose]);
 
+  useEffect(() => {
+    return () => {
+      if (bannerPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(bannerPreview);
+      }
+      if (avatarPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(avatarPreview);
+      }
+    };
+  }, [bannerPreview, avatarPreview]);
+
   function buildChangedFields(): EditableProfile | { error: string } {
     const next: EditableProfile = {};
 
@@ -78,16 +110,16 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
 
     const trimmedColor = coverColor.trim();
     if ((profile.coverColor ?? "") !== trimmedColor) {
-      if (trimmedColor !== "" && !HEX_RE.test(trimmedColor)) {
+      if (trimmedColor !== "" && !normalizeHex(trimmedColor)) {
         return { error: "Banner color must be a hex value like #7c3aed." };
       }
-      next.coverColor = trimmedColor === "" ? null : trimmedColor;
+      next.coverColor = trimmedColor === "" ? null : normalizeHex(trimmedColor);
     }
 
     const trimmedCover = coverImage.trim();
     if ((profile.coverImage ?? "") !== trimmedCover) {
       if (trimmedCover !== "" && !isHttpsUrl(trimmedCover)) {
-        return { error: "Banner image URL must start with https://." };
+        return { error: "Banner image must be uploaded from your device." };
       }
       next.coverImage = trimmedCover === "" ? null : trimmedCover;
     }
@@ -95,12 +127,148 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
     const trimmedAvatar = customImage.trim();
     if ((profile.customImage ?? "") !== trimmedAvatar) {
       if (trimmedAvatar !== "" && !isHttpsUrl(trimmedAvatar)) {
-        return { error: "Avatar URL must start with https://." };
+        return { error: "Avatar must be uploaded from your device." };
       }
       next.customImage = trimmedAvatar === "" ? null : trimmedAvatar;
     }
 
     return next;
+  }
+
+  async function handleBannerUpload(file: File) {
+    setError(null);
+
+    if (bannerPreview?.startsWith("blob:")) {
+      URL.revokeObjectURL(bannerPreview);
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setBannerPreview(localPreview);
+    setUploadingBanner(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("banner", file);
+
+      const response = await fetch("/api/profile/me/banner", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.url) {
+        throw new Error(data.error ?? "Could not upload banner image.");
+      }
+
+      URL.revokeObjectURL(localPreview);
+      setCoverImage(data.url);
+      setBannerPreview(data.url);
+      router.refresh();
+    } catch (uploadError) {
+      URL.revokeObjectURL(localPreview);
+      setBannerPreview(profile.coverImage ?? null);
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Could not upload banner image.",
+      );
+    } finally {
+      setUploadingBanner(false);
+      if (bannerInputRef.current) {
+        bannerInputRef.current.value = "";
+      }
+    }
+  }
+
+  function handleBannerFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    void handleBannerUpload(file);
+  }
+
+  function handleRemoveBanner() {
+    setCoverImage("");
+    if (bannerPreview?.startsWith("blob:")) {
+      URL.revokeObjectURL(bannerPreview);
+    }
+    setBannerPreview(null);
+    if (bannerInputRef.current) {
+      bannerInputRef.current.value = "";
+    }
+  }
+
+  async function handleAvatarUpload(file: File) {
+    setError(null);
+
+    if (avatarPreview?.startsWith("blob:")) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setAvatarPreview(localPreview);
+    setUploadingAvatar(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("avatar", file);
+
+      const response = await fetch("/api/profile/me/avatar", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.url) {
+        throw new Error(data.error ?? "Could not upload avatar.");
+      }
+
+      URL.revokeObjectURL(localPreview);
+      setCustomImage(data.url);
+      setAvatarPreview(data.url);
+      router.refresh();
+    } catch (uploadError) {
+      URL.revokeObjectURL(localPreview);
+      setAvatarPreview(profile.customImage ?? profile.image ?? null);
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Could not upload avatar.",
+      );
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) {
+        avatarInputRef.current.value = "";
+      }
+    }
+  }
+
+  function handleAvatarFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    void handleAvatarUpload(file);
+  }
+
+  function handleRemoveAvatar() {
+    setCustomImage("");
+    if (avatarPreview?.startsWith("blob:")) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+    setAvatarPreview(profile.image ?? null);
+    if (avatarInputRef.current) {
+      avatarInputRef.current.value = "";
+    }
+  }
+
+  function handleColorPickerChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setCoverColor(event.target.value.toLowerCase());
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -145,9 +313,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
     }
   }
 
-  const previewColor = HEX_RE.test(coverColor.trim())
-    ? coverColor.trim()
-    : null;
+  const previewColor = normalizeHex(coverColor);
 
   return (
     <div
@@ -204,55 +370,147 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             </span>
           </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-zinc-300">
-              Banner color
-            </span>
-            <div className="mt-1 flex items-center gap-3">
+          <div className="block">
+            <span className="text-sm font-medium text-zinc-300">Banner color</span>
+            <p className="mt-1 text-xs text-zinc-500">
+              Used when you don&apos;t have a banner image uploaded.
+            </p>
+            <div className="mt-2 flex items-center gap-3">
               <input
                 type="text"
                 value={coverColor}
                 onChange={(event) => setCoverColor(event.target.value)}
-                placeholder="#7c3aed"
+                placeholder={DEFAULT_BANNER_COLOR}
                 className="w-full rounded-lg border border-border bg-white/[0.03] px-3 py-2 text-sm text-white outline-none transition focus:border-violet-500/50"
               />
+              <label
+                className="relative shrink-0"
+                title="Pick banner color"
+              >
+                <span className="sr-only">Pick banner color</span>
+                <input
+                  type="color"
+                  value={hexForColorInput(coverColor)}
+                  onChange={handleColorPickerChange}
+                  className="h-10 w-10 cursor-pointer rounded-lg border border-border bg-transparent p-1"
+                />
+              </label>
               <span
                 aria-hidden
-                className="h-9 w-9 shrink-0 rounded-lg border border-border"
-                style={previewColor ? { backgroundColor: previewColor } : undefined}
+                className="h-10 w-10 shrink-0 rounded-lg border border-border"
+                style={{
+                  backgroundColor: previewColor ?? DEFAULT_BANNER_COLOR,
+                }}
                 suppressHydrationWarning
               />
             </div>
-          </label>
+          </div>
 
-          <label className="block">
-            <span className="text-sm font-medium text-zinc-300">
-              Banner image URL
-            </span>
-            <input
-              type="url"
-              value={coverImage}
-              onChange={(event) => setCoverImage(event.target.value)}
-              placeholder="https://..."
-              className="mt-1 w-full rounded-lg border border-border bg-white/[0.03] px-3 py-2 text-sm text-white outline-none transition focus:border-violet-500/50"
-            />
-          </label>
+          <div className="block">
+            <span className="text-sm font-medium text-zinc-300">Banner image</span>
+            <p className="mt-1 text-xs text-zinc-500">
+              Upload a JPG, PNG, WebP, or GIF up to 5 MB.
+            </p>
 
-          <label className="block">
-            <span className="text-sm font-medium text-zinc-300">
-              Custom avatar URL
-            </span>
-            <input
-              type="url"
-              value={customImage}
-              onChange={(event) => setCustomImage(event.target.value)}
-              placeholder="https://..."
-              className="mt-1 w-full rounded-lg border border-border bg-white/[0.03] px-3 py-2 text-sm text-white outline-none transition focus:border-violet-500/50"
-            />
-            <span className="mt-1 block text-xs text-zinc-500">
-              Whitelisted hosts only (e.g. Discord, Imgur).
-            </span>
-          </label>
+            {bannerPreview ? (
+              <div className="mt-3 overflow-hidden rounded-xl border border-border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={bannerPreview}
+                  alt="Banner preview"
+                  className="h-28 w-full object-cover"
+                />
+              </div>
+            ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                ref={bannerInputRef}
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES}
+                onChange={handleBannerFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingBanner}
+                onClick={() => bannerInputRef.current?.click()}
+                className="rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm font-medium text-white transition hover:bg-white/[0.08] disabled:opacity-60"
+              >
+                {uploadingBanner
+                  ? "Uploading..."
+                  : bannerPreview
+                    ? "Replace banner"
+                    : "Upload banner"}
+              </button>
+              {bannerPreview ? (
+                <button
+                  type="button"
+                  disabled={uploadingBanner}
+                  onClick={handleRemoveBanner}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:text-red-300 disabled:opacity-60"
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="block">
+            <span className="text-sm font-medium text-zinc-300">Profile photo</span>
+            <p className="mt-1 text-xs text-zinc-500">
+              Upload a JPG, PNG, WebP, or GIF up to 2 MB. Removing resets to
+              your Discord avatar.
+            </p>
+
+            {avatarPreview ? (
+              <div className="mt-3 flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={avatarPreview}
+                  alt="Avatar preview"
+                  className="h-20 w-20 rounded-full border border-border object-cover"
+                />
+                {customImage ? (
+                  <span className="text-xs text-zinc-500">Custom photo active</span>
+                ) : (
+                  <span className="text-xs text-zinc-500">Discord photo</span>
+                )}
+              </div>
+            ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES}
+                onChange={handleAvatarFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingAvatar}
+                onClick={() => avatarInputRef.current?.click()}
+                className="rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm font-medium text-white transition hover:bg-white/[0.08] disabled:opacity-60"
+              >
+                {uploadingAvatar
+                  ? "Uploading..."
+                  : customImage
+                    ? "Replace photo"
+                    : "Upload photo"}
+              </button>
+              {profile.customImage || customImage ? (
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={handleRemoveAvatar}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:text-red-300 disabled:opacity-60"
+                >
+                  Use Discord photo
+                </button>
+              ) : null}
+            </div>
+          </div>
 
           {error ? (
             <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -270,7 +528,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingBanner || uploadingAvatar}
               className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2 text-sm font-semibold text-white transition hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-60"
             >
               {saving ? "Saving..." : "Save changes"}

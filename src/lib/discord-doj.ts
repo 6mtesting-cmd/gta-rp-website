@@ -8,6 +8,13 @@ function envRoleId(key: string, fallback: string): string {
   return process.env[key]?.trim() || fallback;
 }
 
+export function getFederalJudgeRoleId(): string {
+  return envRoleId(
+    "DISCORD_DOJ_FEDERAL_JUDGE_ROLE_ID",
+    DEFAULT_FEDERAL_JUDGE_ROLE_ID,
+  );
+}
+
 /** DOJ roles in seniority order (highest first). Excludes elected officials. */
 export function getDojRoleIds(): string[] {
   const configured = process.env.DISCORD_DOJ_ROLE_IDS?.trim();
@@ -15,12 +22,7 @@ export function getDojRoleIds(): string[] {
     return parseRoleIds(configured, configured);
   }
 
-  return [
-    envRoleId(
-      "DISCORD_DOJ_FEDERAL_JUDGE_ROLE_ID",
-      DEFAULT_FEDERAL_JUDGE_ROLE_ID,
-    ),
-  ];
+  return [getFederalJudgeRoleId()];
 }
 
 /** Mayor and Governor — elected officials, not DOJ. Details only on profiles. */
