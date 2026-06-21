@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 type AddMemberFormProps = {
   rosterId: number;
+  isPolice: boolean;
 };
 
 type MemberPreview = {
@@ -20,7 +21,7 @@ type PendingMember = MemberPreview & {
   notes: string;
 };
 
-export function AddMemberForm({ rosterId }: AddMemberFormProps) {
+export function AddMemberForm({ rosterId, isPolice }: AddMemberFormProps) {
   const router = useRouter();
   const [discordId, setDiscordId] = useState("");
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -100,8 +101,12 @@ export function AddMemberForm({ rosterId }: AddMemberFormProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           discordId: pending.discordId,
-          callsign: pending.callsign,
-          badgeNumber: pending.badgeNumber,
+          ...(isPolice
+            ? {
+                callsign: pending.callsign,
+                badgeNumber: pending.badgeNumber,
+              }
+            : {}),
           notes: pending.notes,
         }),
       });
@@ -189,6 +194,7 @@ export function AddMemberForm({ rosterId }: AddMemberFormProps) {
       {pending ? (
         <AddMemberDialog
           member={pending}
+          isPolice={isPolice}
           submitting={submitting}
           onChange={setPending}
           onClose={closeDialog}
@@ -201,6 +207,7 @@ export function AddMemberForm({ rosterId }: AddMemberFormProps) {
 
 type AddMemberDialogProps = {
   member: PendingMember;
+  isPolice: boolean;
   submitting: boolean;
   onChange: (member: PendingMember) => void;
   onClose: () => void;
@@ -209,6 +216,7 @@ type AddMemberDialogProps = {
 
 function AddMemberDialog({
   member,
+  isPolice,
   submitting,
   onChange,
   onClose,
@@ -286,35 +294,43 @@ function AddMemberDialog({
             </p>
           </div>
 
-          <label className="block">
-            <span className="text-xs font-medium text-zinc-400">Callsign</span>
-            <input
-              type="text"
-              value={member.callsign}
-              maxLength={60}
-              onChange={(event) => updateField("callsign", event.target.value)}
-              disabled={submitting}
-              placeholder="Optional"
-              className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-            />
-          </label>
+          {isPolice ? (
+            <>
+              <label className="block">
+                <span className="text-xs font-medium text-zinc-400">
+                  Callsign
+                </span>
+                <input
+                  type="text"
+                  value={member.callsign}
+                  maxLength={60}
+                  onChange={(event) =>
+                    updateField("callsign", event.target.value)
+                  }
+                  disabled={submitting}
+                  placeholder="Optional"
+                  className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+                />
+              </label>
 
-          <label className="block">
-            <span className="text-xs font-medium text-zinc-400">
-              Badge number
-            </span>
-            <input
-              type="text"
-              value={member.badgeNumber}
-              maxLength={60}
-              onChange={(event) =>
-                updateField("badgeNumber", event.target.value)
-              }
-              disabled={submitting}
-              placeholder="Optional"
-              className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-            />
-          </label>
+              <label className="block">
+                <span className="text-xs font-medium text-zinc-400">
+                  Badge number
+                </span>
+                <input
+                  type="text"
+                  value={member.badgeNumber}
+                  maxLength={60}
+                  onChange={(event) =>
+                    updateField("badgeNumber", event.target.value)
+                  }
+                  disabled={submitting}
+                  placeholder="Optional"
+                  className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+                />
+              </label>
+            </>
+          ) : null}
 
           <label className="block">
             <span className="text-xs font-medium text-zinc-400">

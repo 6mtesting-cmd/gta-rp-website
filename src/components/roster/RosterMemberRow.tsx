@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/roster/StatusBadge";
 
 type RosterMemberRowProps = {
   member: RosterMemberCard;
+  isPolice?: boolean;
 };
 
 function isDiscordCdn(url: string | null): url is string {
@@ -22,7 +23,10 @@ function roleNameStyle(color: string | null): React.CSSProperties | undefined {
   };
 }
 
-export function RosterMemberRow({ member }: RosterMemberRowProps) {
+export function RosterMemberRow({
+  member,
+  isPolice = false,
+}: RosterMemberRowProps) {
   const hasRoleGradient = Boolean(member.roleColor);
   const name = member.name || "Unknown member";
 
@@ -78,7 +82,7 @@ export function RosterMemberRow({ member }: RosterMemberRowProps) {
           {member.rank ? (
             <span className="text-zinc-300">{member.rank}</span>
           ) : null}
-          {member.callsign ? (
+          {isPolice && member.callsign ? (
             <span
               className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-semibold tracking-wide text-zinc-200"
               suppressHydrationWarning
@@ -86,7 +90,7 @@ export function RosterMemberRow({ member }: RosterMemberRowProps) {
               {member.callsign}
             </span>
           ) : null}
-          {member.badgeNumber ? (
+          {isPolice && member.badgeNumber ? (
             <span className="text-zinc-500">Badge #{member.badgeNumber}</span>
           ) : null}
         </div>

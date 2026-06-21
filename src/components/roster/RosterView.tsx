@@ -49,6 +49,7 @@ function nullable(value: string): string | null {
 export function RosterView({ data, editing }: RosterViewProps) {
   const router = useRouter();
   const { roster } = data;
+  const isPolice = roster.slug === "police";
 
   const [members, setMembers] = useState<RosterMemberCard[]>(data.members);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -61,8 +62,10 @@ export function RosterView({ data, editing }: RosterViewProps) {
           ? {
               ...member,
               rank: nullable(fields.rank),
-              callsign: nullable(fields.callsign),
-              badgeNumber: nullable(fields.badgeNumber),
+              callsign: isPolice ? nullable(fields.callsign) : member.callsign,
+              badgeNumber: isPolice
+                ? nullable(fields.badgeNumber)
+                : member.badgeNumber,
               status: fields.status,
               notes: nullable(fields.notes),
               hidden: fields.hidden,
@@ -79,13 +82,15 @@ export function RosterView({ data, editing }: RosterViewProps) {
     try {
       const payload: RosterMemberEdit = {
         rank: nullable(fields.rank),
-        callsign: nullable(fields.callsign),
-        badgeNumber: nullable(fields.badgeNumber),
         status: fields.status,
         notes: nullable(fields.notes),
         hidden: fields.hidden,
         sortOrder: Number.isFinite(fields.sortOrder) ? fields.sortOrder : 0,
       };
+      if (isPolice) {
+        payload.callsign = nullable(fields.callsign);
+        payload.badgeNumber = nullable(fields.badgeNumber);
+      }
       const response = await fetch(
         `/api/rosters/${roster.id}/members/${memberId}`,
         {
@@ -166,7 +171,9 @@ export function RosterView({ data, editing }: RosterViewProps) {
         </div>
       ) : null}
 
-      {editing ? <AddMemberForm rosterId={roster.id} /> : null}
+      {editing ? (
+        <AddMemberForm rosterId={roster.id} isPolice={isPolice} />
+      ) : null}
 
       {visibleMembers.length === 0 ? (
         <p className="rounded-2xl border border-border bg-surface px-4 py-8 text-center text-sm text-zinc-500">
@@ -179,12 +186,13 @@ export function RosterView({ data, editing }: RosterViewProps) {
               {editing ? (
                 <EditableMemberRow
                   member={member}
+                  isPolice={isPolice}
                   busy={busyId === member.id}
                   onSave={handleSave}
                   onRemove={handleRemove}
                 />
               ) : (
-                <RosterMemberRow member={member} />
+                <RosterMemberRow member={member} isPolice={isPolice} />
               )}
             </li>
           ))}
@@ -196,6 +204,7 @@ export function RosterView({ data, editing }: RosterViewProps) {
 
 type EditableMemberRowProps = {
   member: RosterMemberCard;
+  isPolice: boolean;
   busy: boolean;
   onSave: (memberId: number, fields: EditableFields) => void;
   onRemove: (memberId: number, name: string) => void;
@@ -203,6 +212,7 @@ type EditableMemberRowProps = {
 
 function EditableMemberRow({
   member,
+  isPolice,
   busy,
   onSave,
   onRemove,
@@ -244,38 +254,42 @@ function EditableMemberRow({
             className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
           />
         </div>
-        <div>
-          <label
-            htmlFor={`${idBase}-callsign`}
-            className="block text-xs font-medium text-zinc-400"
-          >
-            Callsign
-          </label>
-          <input
-            id={`${idBase}-callsign`}
-            type="text"
-            value={fields.callsign}
-            onChange={(event) => update("callsign", event.target.value)}
-            disabled={busy}
-            className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor={`${idBase}-badge`}
-            className="block text-xs font-medium text-zinc-400"
-          >
-            Badge number
-          </label>
-          <input
-            id={`${idBase}-badge`}
-            type="text"
-            value={fields.badgeNumber}
-            onChange={(event) => update("badgeNumber", event.target.value)}
-            disabled={busy}
-            className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-          />
-        </div>
+        {isPolice ? (
+          <>
+            <div>
+              <label
+                htmlFor={`${idBase}-callsign`}
+                className="block text-xs font-medium text-zinc-400"
+              >
+                Callsign
+              </label>
+              <input
+                id={`${idBase}-callsign`}
+                type="text"
+                value={fields.callsign}
+                onChange={(event) => update("callsign", event.target.value)}
+                disabled={busy}
+                className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={`${idBase}-badge`}
+                className="block text-xs font-medium text-zinc-400"
+              >
+                Badge number
+              </label>
+              <input
+                id={`${idBase}-badge`}
+                type="text"
+                value={fields.badgeNumber}
+                onChange={(event) => update("badgeNumber", event.target.value)}
+                disabled={busy}
+                className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+              />
+            </div>
+          </>
+        ) : null}
         <div>
           <label
             htmlFor={`${idBase}-status`}
