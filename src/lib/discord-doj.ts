@@ -1,11 +1,14 @@
 import { parseRoleIds } from "@/lib/discord-roster";
 
-function envRoleId(key: string): string | null {
-  const value = process.env[key]?.trim();
-  return value || null;
+const DEFAULT_FEDERAL_JUDGE_ROLE_ID = "1399241054129229914";
+const DEFAULT_GOVERNOR_ROLE_ID = "1518054335244664907";
+const DEFAULT_MAYOR_ROLE_ID = "1510409929112944842";
+
+function envRoleId(key: string, fallback: string): string {
+  return process.env[key]?.trim() || fallback;
 }
 
-/** DOJ roles in seniority order (highest first). Configure via env. */
+/** DOJ roles in seniority order (highest first). Excludes elected officials. */
 export function getDojRoleIds(): string[] {
   const configured = process.env.DISCORD_DOJ_ROLE_IDS?.trim();
   if (configured) {
@@ -13,13 +16,14 @@ export function getDojRoleIds(): string[] {
   }
 
   return [
-    envRoleId("DISCORD_DOJ_GOVERNOR_ROLE_ID"),
-    envRoleId("DISCORD_DOJ_MAYOR_ROLE_ID"),
-    envRoleId("DISCORD_DOJ_FEDERAL_JUDGE_ROLE_ID"),
-  ].filter((id): id is string => Boolean(id));
+    envRoleId(
+      "DISCORD_DOJ_FEDERAL_JUDGE_ROLE_ID",
+      DEFAULT_FEDERAL_JUDGE_ROLE_ID,
+    ),
+  ];
 }
 
-/** Mayor and Governor — shown as "Elected Official" in profile details. */
+/** Mayor and Governor — elected officials, not DOJ. Details only on profiles. */
 export function getElectedOfficialRoleIds(): string[] {
   const configured = process.env.DISCORD_ELECTED_OFFICIAL_ROLE_IDS?.trim();
   if (configured) {
@@ -27,7 +31,7 @@ export function getElectedOfficialRoleIds(): string[] {
   }
 
   return [
-    envRoleId("DISCORD_DOJ_GOVERNOR_ROLE_ID"),
-    envRoleId("DISCORD_DOJ_MAYOR_ROLE_ID"),
-  ].filter((id): id is string => Boolean(id));
+    envRoleId("DISCORD_DOJ_GOVERNOR_ROLE_ID", DEFAULT_GOVERNOR_ROLE_ID),
+    envRoleId("DISCORD_DOJ_MAYOR_ROLE_ID", DEFAULT_MAYOR_ROLE_ID),
+  ];
 }

@@ -82,7 +82,7 @@ export function ProfileSidebar({
               valueStyle={rankTextStyle(electedOfficial.color)}
             />
           ) : null}
-          {!staffRank && !leoRank && !dojRank ? (
+          {!staffRank && !leoRank && !dojRank && !electedOfficial ? (
             <InfoRow label="Role" value="Member" />
           ) : null}
           <InfoRow label="Member since" value={formatDate(profile.memberSince)} />
