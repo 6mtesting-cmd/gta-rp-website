@@ -264,6 +264,7 @@ export type MemberListItem = {
   name: string;
   image: string | null;
   role: string | null;
+  roleColor: string | null;
   lastActive: string | null;
   serverJoinDate: string | null;
 };
@@ -282,6 +283,7 @@ function rowToMember(row: MemberListRow): MemberListItem {
     name: row.name,
     image: row.image,
     role: row.role,
+    roleColor: null,
     lastActive: row.last_active,
     serverJoinDate: row.server_join_date,
   };

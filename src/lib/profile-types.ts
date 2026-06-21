@@ -2,7 +2,10 @@
 // shapes; the page and components consume them. Keep this the single source of
 // truth so server and client stay in sync.
 
+import type { ProfileRank } from "./profile-ranks";
 import type { StaffRole } from "./roles";
+
+export type { ProfileRank } from "./profile-ranks";
 
 export type ProfileBadgeKind = "role" | "computed" | "manual";
 
@@ -41,6 +44,8 @@ export type ProfileDiscordLive = {
   roleColor: string | null; // hex
   joinedAt: string | null; // guild join date (ISO)
   roleIds: string[];
+  staffRank: ProfileRank | null;
+  leoRank: ProfileRank | null;
 } | null;
 
 // Banner render priority: custom image → custom color → role-color fallback.
@@ -71,6 +76,8 @@ export type ProfileData = {
   memberSince: string | null; // community join date (ISO)
   lastActive: string | null;
   discord: ProfileDiscordLive;
+  staffRank: ProfileRank | null;
+  leoRank: ProfileRank | null;
   badges: ProfileBadge[];
   online: OnlineStatus;
   stats: { followers: number; following: number };

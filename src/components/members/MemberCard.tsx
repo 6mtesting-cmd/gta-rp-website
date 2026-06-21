@@ -1,6 +1,10 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
+import { roleColorNameStyle } from "@/lib/discord-role-colors";
 import type { MemberListItem } from "@/lib/staff-users";
 import { isOnline } from "@/lib/online";
 
@@ -29,11 +33,20 @@ function formatJoinDate(iso: string | null): string | null {
 export function MemberCard({ member }: MemberCardProps) {
   const online = isOnline(member.lastActive);
   const joined = formatJoinDate(member.serverJoinDate);
+  const hasRoleColor = Boolean(member.roleColor);
 
   return (
     <Link
       href={`/profile/${member.discordId}`}
       className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3 transition hover:border-white/20 hover:bg-white/[0.05]"
+      style={
+        member.roleColor
+          ? ({
+              borderColor: `color-mix(in srgb, ${member.roleColor} 22%, transparent)`,
+            } as CSSProperties)
+          : undefined
+      }
+      suppressHydrationWarning
     >
       <span className="relative shrink-0">
         {isDiscordCdn(member.image) ? (
@@ -71,7 +84,17 @@ export function MemberCard({ member }: MemberCardProps) {
       </span>
 
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-white">{member.name}</p>
+        <p
+          className={`truncate text-sm font-medium ${
+            hasRoleColor
+              ? "role-name-shimmer bg-clip-text text-transparent"
+              : "text-white"
+          }`}
+          style={roleColorNameStyle(member.roleColor)}
+          suppressHydrationWarning
+        >
+          {member.name}
+        </p>
         <p className="truncate text-xs text-zinc-500">
           {joined ? `Member since ${joined}` : `@${member.discordId}`}
         </p>

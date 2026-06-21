@@ -24,6 +24,11 @@ import {
 } from "./discord-oauth";
 import { roleColorHex } from "./discord-roster";
 import { computeBadges, resolveDiscordJoinDate } from "./badges";
+import {
+  resolveProfileLeoRank,
+  resolveProfileStaffRank,
+  storedStaffRank,
+} from "./profile-ranks";
 import { deriveRoleFromIds } from "./roles";
 import { canManageProfileAccolades } from "./accolades-auth";
 import { listProfileAccolades } from "./accolades-store";
@@ -97,6 +102,8 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
     }
 
     const top = highestMatchingRole(member, roles);
+    const staffRank = resolveProfileStaffRank(member.roles, roles, null);
+    const leoRank = resolveProfileLeoRank(member.roles, roles);
 
     return {
       nickname: member.nick,
@@ -104,6 +111,8 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
       roleColor: top ? roleColorHex(top.color) : null,
       joinedAt: member.joined_at,
       roleIds: member.roles,
+      staffRank,
+      leoRank,
     };
   } catch {
     return null;
@@ -157,6 +166,10 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     discordLive !== null
       ? deriveRoleFromIds(discordLive.roleIds)
       : target.role;
+  const staffRank =
+    discordLive?.staffRank ?? storedStaffRank(badgeRole);
+  const leoRank = discordLive?.leoRank ?? null;
+
   let discordJoinedAt = resolveDiscordJoinDate(
     discordLive?.joinedAt,
     target.serverJoinDate,
@@ -248,6 +261,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       memberSince: target.memberSince,
       lastActive: target.lastActive,
       discord: discordLive,
+      staffRank,
+      leoRank,
       badges,
       online,
       stats: { followers: followersCount, following: followingCount },

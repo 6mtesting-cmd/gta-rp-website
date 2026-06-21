@@ -4,17 +4,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MemberCard } from "@/components/members/MemberCard";
 import { cn } from "@/lib/cn";
+import {
+  roleColorPillStyle,
+  type StaffRoleColorMap,
+} from "@/lib/discord-role-colors";
 import { onlineStatus } from "@/lib/online";
 import {
   ROLE_HIERARCHY,
   formatRoleDisplay,
   isStaffRole,
   rolePillClasses,
+  type StaffRole,
 } from "@/lib/roles";
 import type { MemberListItem } from "@/lib/staff-users";
 
 type MembersDirectoryProps = {
   initialMembers: MemberListItem[];
+  roleColorMap: StaffRoleColorMap;
 };
 
 const DEBOUNCE_MS = 300;
@@ -25,7 +31,10 @@ type RoleGroup = {
   members: MemberListItem[];
 };
 
-export function MembersDirectory({ initialMembers }: MembersDirectoryProps) {
+export function MembersDirectory({
+  initialMembers,
+  roleColorMap,
+}: MembersDirectoryProps) {
   const [members, setMembers] = useState<MemberListItem[]>(initialMembers);
   const [query, setQuery] = useState("");
   const [onlineOnly, setOnlineOnly] = useState(false);
@@ -115,14 +124,21 @@ export function MembersDirectory({ initialMembers }: MembersDirectoryProps) {
           </p>
         ) : (
           <div className="space-y-8">
-            {groups.map((group) => (
+            {groups.map((group) => {
+              const groupColor =
+                roleColorMap[group.key as StaffRole] ?? null;
+              const pillStyle = roleColorPillStyle(groupColor);
+
+              return (
               <section key={group.key}>
                 <div className="mb-3 flex items-center gap-3">
                   <span
                     className={cn(
                       "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-                      rolePillClasses(group.key),
+                      pillStyle ? null : rolePillClasses(group.key),
                     )}
+                    style={pillStyle}
+                    suppressHydrationWarning
                   >
                     {group.label}
                   </span>
@@ -140,7 +156,8 @@ export function MembersDirectory({ initialMembers }: MembersDirectoryProps) {
                   ))}
                 </ul>
               </section>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

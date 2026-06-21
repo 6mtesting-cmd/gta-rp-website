@@ -3,6 +3,10 @@ import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
+import {
+  ProfileRankPills,
+  profileRankRingColor,
+} from "@/components/profile/ProfileRankPills";
 import { formatDate } from "@/components/profile/format-date";
 
 type ProfileHeaderProps = {
@@ -18,8 +22,11 @@ function previewBio(bio: string | null): string | null {
 
 export function ProfileHeader({ data }: ProfileHeaderProps) {
   const { profile, viewer } = data;
-  const roleColor = profile.discord?.roleColor ?? null;
-  const roleName = profile.discord?.roleName ?? null;
+  const ringColor = profileRankRingColor(
+    profile.staffRank,
+    profile.leoRank,
+    profile.discord?.roleColor ?? null,
+  );
   const bio = previewBio(profile.bio);
 
   return (
@@ -32,7 +39,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             <ProfileAvatar
               src={profile.effectiveAvatar}
               alt={profile.name}
-              ringColor={roleColor}
+              ringColor={ringColor}
               isOnline={profile.online.isOnline}
             />
           </div>
@@ -62,31 +69,11 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             {profile.name}
           </h1>
 
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {roleName ? (
-              <span
-                className="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                style={
-                  roleColor
-                    ? ({
-                        "--role-color": roleColor,
-                        color: "var(--role-color)",
-                        borderColor:
-                          "color-mix(in srgb, var(--role-color) 33%, transparent)",
-                        backgroundColor:
-                          "color-mix(in srgb, var(--role-color) 8%, transparent)",
-                      } as React.CSSProperties)
-                    : undefined
-                }
-                suppressHydrationWarning
-              >
-                {roleName}
-              </span>
-            ) : (
-              <span className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-zinc-400">
-                Member
-              </span>
-            )}
+          <div className="mt-2">
+            <ProfileRankPills
+              staffRank={profile.staffRank}
+              leoRank={profile.leoRank}
+            />
           </div>
 
           {bio ? (

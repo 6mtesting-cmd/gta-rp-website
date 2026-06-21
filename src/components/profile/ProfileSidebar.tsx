@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { ContentCard } from "@/components/layout/ContentCard";
 import { ProfileAccoladesSection } from "@/components/profile/ProfileAccoladesSection";
 import { formatDate } from "@/components/profile/format-date";
@@ -9,11 +11,30 @@ type ProfileSidebarProps = {
   grantorDiscordId: string | null;
 };
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function rankTextStyle(color: string | null): CSSProperties | undefined {
+  if (!color) return undefined;
+  return { color };
+}
+
+function InfoRow({
+  label,
+  value,
+  valueStyle,
+}: {
+  label: string;
+  value: string;
+  valueStyle?: CSSProperties;
+}) {
   return (
     <div className="flex items-center justify-between gap-4 py-2">
       <dt className="text-sm text-zinc-500">{label}</dt>
-      <dd className="text-right text-sm font-medium text-zinc-200">{value}</dd>
+      <dd
+        className="text-right text-sm font-medium text-zinc-200"
+        style={valueStyle}
+        suppressHydrationWarning
+      >
+        {value}
+      </dd>
     </div>
   );
 }
@@ -23,7 +44,7 @@ export function ProfileSidebar({
   canManageAccolades,
   grantorDiscordId,
 }: ProfileSidebarProps) {
-  const { discord, badges, discordId } = profile;
+  const { badges, discordId, staffRank, leoRank } = profile;
 
   return (
     <div className="space-y-6">
@@ -32,10 +53,29 @@ export function ProfileSidebar({
           Details
         </h2>
         <dl className="mt-3 divide-y divide-white/[0.06]">
-          <InfoRow label="Role" value={discord?.roleName ?? "Member"} />
+          {staffRank ? (
+            <InfoRow
+              label="Staff rank"
+              value={staffRank.name}
+              valueStyle={rankTextStyle(staffRank.color)}
+            />
+          ) : null}
+          {leoRank ? (
+            <InfoRow
+              label="LEO rank"
+              value={leoRank.name}
+              valueStyle={rankTextStyle(leoRank.color)}
+            />
+          ) : null}
+          {!staffRank && !leoRank ? (
+            <InfoRow label="Role" value="Member" />
+          ) : null}
           <InfoRow label="Member since" value={formatDate(profile.memberSince)} />
-          {discord?.joinedAt ? (
-            <InfoRow label="Discord join" value={formatDate(discord.joinedAt)} />
+          {profile.discord?.joinedAt ? (
+            <InfoRow
+              label="Discord join"
+              value={formatDate(profile.discord.joinedAt)}
+            />
           ) : null}
           <InfoRow label="Last active" value={profile.online.label} />
         </dl>
