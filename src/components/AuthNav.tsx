@@ -2,10 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { cn } from "@/lib/cn";
+
+const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
 type AuthUser = {
   userId: number;
@@ -24,6 +27,7 @@ type StaffWhoamiResponse = {
   user: AuthUser | null;
   isReviewer?: boolean;
   permissions?: AuthPermissions;
+  synced?: boolean;
 };
 
 function isDiscordCdn(url: string | null): url is string {
@@ -36,6 +40,7 @@ function returnToPath(): string {
 }
 
 export function AuthNav() {
+  const router = useRouter();
   const [loaded, setLoaded] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [permissions, setPermissions] = useState<AuthPermissions | null>(null);
@@ -44,30 +49,65 @@ export function AuthNav() {
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
+  const loadSession = useCallback(
+    async (options?: { refreshPage?: boolean; force?: boolean }) => {
       try {
-        const response = await fetch("/api/auth/staff", {
+        const url = options?.force
+          ? "/api/auth/staff?force=1"
+          : "/api/auth/staff";
+        const response = await fetch(url, {
           credentials: "include",
         });
-        if (!active) return;
         if (response.ok) {
           const data = (await response.json()) as StaffWhoamiResponse;
           setUser(data.user);
           setPermissions(data.permissions ?? null);
+          if (data.synced && options?.refreshPage !== false) {
+            router.refresh();
+          }
+          return data;
         }
+
+        setUser(null);
+        setPermissions(null);
       } catch {
-        // Treat any failure as signed-out.
-      } finally {
-        if (active) setLoaded(true);
+        setUser(null);
+        setPermissions(null);
+      }
+
+      return null;
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    async function bootstrap() {
+      await loadSession();
+      if (active) setLoaded(true);
+    }
+
+    void bootstrap();
+
+    const interval = window.setInterval(() => {
+      void loadSession();
+    }, AUTO_SYNC_INTERVAL_MS);
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void loadSession({ force: true });
       }
     }
-    void load();
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, []);
+  }, [loadSession]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -114,6 +154,7 @@ export function AuthNav() {
       if (!response.ok) throw new Error(data.error ?? "Failed to refresh roles.");
       if (data.user) setUser(data.user);
       if (data.permissions) setPermissions(data.permissions);
+      router.refresh();
       setRefreshMsg(
         data.inServer === false
           ? "You're not in the Discord server — staff role cleared."

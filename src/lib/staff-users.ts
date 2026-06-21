@@ -120,6 +120,24 @@ export async function upsertStaffUserFromDiscord(discord: {
   return rowToUser(data as StaffUserRow);
 }
 
+// Keeps stored role + Discord join date aligned when a profile is viewed with
+// live guild data. Does not touch name, avatar, or other user-edited fields.
+export async function patchUserDiscordSync(
+  discordId: string,
+  patch: { role: StaffRole | null; serverJoinDate: string | null },
+): Promise<void> {
+  const { error } = await getSupabase()
+    .from("users")
+    .update({
+      role: patch.role,
+      server_join_date: patch.serverJoinDate,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("discord_id", discordId);
+
+  if (error) throw error;
+}
+
 // Re-syncs a signed-in user's identity from Discord on demand (the "Refresh
 // Roles" action) without requiring a re-login. Mirrors the login callback:
 // pulls the guild member via the bot, re-derives the highest staff role, and
@@ -170,6 +188,30 @@ export async function syncUserRolesFromDiscord(
     }),
   });
   return { user, inServer: true };
+}
+
+const DISCORD_SYNC_STALE_MS = 5 * 60 * 1000;
+
+// Background Discord sync for signed-in users. Throttled so AuthNav can call
+// this on every page load without hammering the Discord API.
+export async function maybeSyncUserRolesFromDiscord(
+  user: StaffUser,
+): Promise<{ user: StaffUser; synced: boolean; inServer: boolean | null }> {
+  const lastUpdate = user.updatedAt ? Date.parse(user.updatedAt) : 0;
+  const isStale =
+    !lastUpdate || Date.now() - lastUpdate >= DISCORD_SYNC_STALE_MS;
+
+  if (!isStale) {
+    return { user, synced: false, inServer: null };
+  }
+
+  try {
+    const result = await syncUserRolesFromDiscord(user.discordId);
+    return { user: result.user, synced: true, inServer: result.inServer };
+  } catch (error) {
+    console.error("Background Discord sync failed:", error);
+    return { user, synced: false, inServer: null };
+  }
 }
 
 // Passive activity update used to drive the online indicator. Throttled to at

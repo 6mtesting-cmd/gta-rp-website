@@ -2,12 +2,15 @@
 // shapes; the page and components consume them. Keep this the single source of
 // truth so server and client stay in sync.
 
+import type { StaffRole } from "./roles";
+
 export type ProfileBadgeKind = "role" | "computed";
 
 export type ProfileBadge = {
   label: string;
   kind: ProfileBadgeKind;
   color: string | null; // hex (#rrggbb) or null for a neutral badge
+  role?: StaffRole; // highest synced staff role, when kind === "role"
 };
 
 export type ProfileApplicationSummary = {

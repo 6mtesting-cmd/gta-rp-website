@@ -13,6 +13,7 @@ import { hasPermission } from "./permissions";
 import {
   getStaffUserById,
   getStaffUserByDiscordId,
+  patchUserDiscordSync,
   type StaffUser,
 } from "./staff-users";
 import {
@@ -22,6 +23,7 @@ import {
 } from "./discord-oauth";
 import { roleColorHex } from "./discord-roster";
 import { computeBadges } from "./badges";
+import { deriveRoleFromIds } from "./roles";
 import { onlineStatus } from "./online";
 import { listApplicationsByUserId } from "./profile-store";
 import {
@@ -142,10 +144,30 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     listFollowing(target.id),
   ]);
 
+  const badgeRole =
+    discordLive !== null
+      ? deriveRoleFromIds(discordLive.roleIds)
+      : target.role;
+  const discordJoinedAt =
+    discordLive?.joinedAt ?? target.serverJoinDate;
+
   const badges = computeBadges({
-    role: target.role,
-    discordJoinedAt: discordLive?.joinedAt ?? target.serverJoinDate,
+    role: badgeRole,
+    discordJoinedAt,
   });
+
+  if (discordLive) {
+    const liveRole = deriveRoleFromIds(discordLive.roleIds);
+    if (
+      liveRole !== target.role ||
+      discordLive.joinedAt !== target.serverJoinDate
+    ) {
+      void patchUserDiscordSync(target.discordId, {
+        role: liveRole,
+        serverJoinDate: discordLive.joinedAt,
+      }).catch(() => {});
+    }
+  }
 
   const online = onlineStatus(target.lastActive);
 
