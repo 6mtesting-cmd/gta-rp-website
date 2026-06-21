@@ -7,7 +7,7 @@ import type { StaffRole } from "./roles";
 
 export type { ProfileRank } from "./profile-ranks";
 
-export type ProfileBadgeKind = "role" | "computed" | "manual";
+export type ProfileBadgeKind = "role" | "computed" | "manual" | "classified";
 
 export type ProfileBadge = {
   label: string;
@@ -64,6 +64,8 @@ export type ProfileViewer = {
   canViewNotifications: boolean; // owner only
   canManageAccolades: boolean; // Community Director+ (or webmaster)
   grantorDiscordId: string | null; // set when viewer can manage accolades
+  grantorRole: StaffRole | null;
+  grantorIsWebmaster: boolean;
 };
 
 export type ProfileData = {

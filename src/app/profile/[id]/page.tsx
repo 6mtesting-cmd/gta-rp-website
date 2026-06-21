@@ -42,6 +42,8 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           profile={data.profile}
           canManageAccolades={data.viewer.canManageAccolades}
           grantorDiscordId={data.viewer.grantorDiscordId}
+          grantorRole={data.viewer.grantorRole}
+          grantorIsWebmaster={data.viewer.grantorIsWebmaster}
         />
         <ProfileTabs data={data} />
       </div>

@@ -15,12 +15,15 @@ import {
   type ManualAccoladeOption,
 } from "@/lib/manual-accolades";
 import type { ProfileBadge } from "@/lib/profile-types";
+import type { StaffRole } from "@/lib/roles";
 
 type ProfileAccoladesSectionProps = {
   discordId: string;
   badges: ProfileBadge[];
   canManage: boolean;
   grantorDiscordId: string | null;
+  grantorRole: StaffRole | null;
+  grantorIsWebmaster: boolean;
 };
 
 export function ProfileAccoladesSection({
@@ -28,6 +31,8 @@ export function ProfileAccoladesSection({
   badges: initialBadges,
   canManage,
   grantorDiscordId,
+  grantorRole,
+  grantorIsWebmaster,
 }: ProfileAccoladesSectionProps) {
   const router = useRouter();
   const [badges, setBadges] = useState(initialBadges);
@@ -36,7 +41,11 @@ export function ProfileAccoladesSection({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const manualBadges = badges.filter((badge) => badge.kind === "manual");
+  const manualBadges = badges.filter(
+    (badge) =>
+      badge.id != null &&
+      (badge.kind === "manual" || badge.kind === "classified"),
+  );
   const displayBadges = filterAccoladeBadges(badges);
   const existingManualLabels = new Set(
     manualBadges.map((badge) => badge.label.toLowerCase()),
@@ -44,13 +53,22 @@ export function ProfileAccoladesSection({
 
   const grantableOptions = useMemo(() => {
     if (!grantorDiscordId) return [];
-    return listGrantableManualAccolades(grantorDiscordId);
-  }, [grantorDiscordId]);
+    return listGrantableManualAccolades(
+      grantorDiscordId,
+      grantorRole,
+      grantorIsWebmaster,
+    );
+  }, [grantorDiscordId, grantorRole, grantorIsWebmaster]);
 
   const removableManualBadges = manualBadges.filter(
     (badge) =>
       grantorDiscordId &&
-      canRemoveManualAccoladeLabel(badge.label, grantorDiscordId),
+      canRemoveManualAccoladeLabel(
+        badge.label,
+        grantorDiscordId,
+        grantorRole,
+        grantorIsWebmaster,
+      ),
   );
 
   if (displayBadges.length === 0 && !canManage) {
@@ -236,6 +254,7 @@ function AccoladePickerButton({
   onSelect: (label: string) => void;
 }) {
   const isFounderTier = option.tier === "founder";
+  const isClassifiedTier = option.tier === "classified";
 
   return (
     <button
@@ -247,12 +266,16 @@ function AccoladePickerButton({
         alreadyAdded
           ? "cursor-not-allowed border-white/10 bg-white/[0.02] opacity-50"
           : isAdding
-            ? isFounderTier
-              ? "border-amber-500/50 bg-amber-500/10"
-              : "border-cyan-500/50 bg-cyan-500/10"
-            : isFounderTier
-              ? "border-amber-500/30 bg-amber-500/[0.08] hover:border-amber-400/50 hover:bg-amber-500/[0.12]"
-              : "border-border bg-white/[0.03] hover:border-cyan-500/40 hover:bg-cyan-500/[0.07]",
+            ? isClassifiedTier
+              ? "border-zinc-600/50 bg-black/40"
+              : isFounderTier
+                ? "border-amber-500/50 bg-amber-500/10"
+                : "border-cyan-500/50 bg-cyan-500/10"
+            : isClassifiedTier
+              ? "border-zinc-700/50 bg-black/50 hover:border-zinc-500/50 hover:bg-black/70"
+              : isFounderTier
+                ? "border-amber-500/30 bg-amber-500/[0.08] hover:border-amber-400/50 hover:bg-amber-500/[0.12]"
+                : "border-border bg-white/[0.03] hover:border-cyan-500/40 hover:bg-cyan-500/[0.07]",
         disabled && !alreadyAdded && !isAdding
           ? "cursor-not-allowed opacity-60"
           : null,
@@ -265,10 +288,12 @@ function AccoladePickerButton({
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm",
             isFounderTier
               ? "border-amber-400/40 bg-amber-500/20 text-amber-200"
-              : "border-cyan-400/30 bg-cyan-500/15 text-cyan-200",
+              : isClassifiedTier
+                ? "border-zinc-700 bg-black font-mono text-[10px] text-zinc-500"
+                : "border-cyan-400/30 bg-cyan-500/15 text-cyan-200",
           )}
         >
-          {isFounderTier ? "♛" : "✦"}
+          {isFounderTier ? "♛" : isClassifiedTier ? "██" : "✦"}
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-white">{option.label}</p>
@@ -295,6 +320,9 @@ function AddAccoladeDialog({
   const [addingLabel, setAddingLabel] = useState<string | null>(null);
 
   const founderOptions = options.filter((option) => option.tier === "founder");
+  const classifiedOptions = options.filter(
+    (option) => option.tier === "classified",
+  );
   const staffOptions = options.filter((option) => option.tier === "staff");
 
   useEffect(() => {
@@ -384,6 +412,17 @@ function AddAccoladeDialog({
             </h3>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {founderOptions.map(renderOption)}
+            </div>
+          </div>
+        ) : null}
+
+        {classifiedOptions.length > 0 ? (
+          <div className="mt-6">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              Compartmented
+            </h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {classifiedOptions.map(renderOption)}
             </div>
           </div>
         ) : null}

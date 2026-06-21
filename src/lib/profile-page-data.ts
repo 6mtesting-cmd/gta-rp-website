@@ -34,6 +34,11 @@ import {
 import { deriveRoleFromIds } from "./roles";
 import { canManageProfileAccolades } from "./accolades-auth";
 import { listProfileAccolades } from "./accolades-store";
+import {
+  CLASSIFIED_ACCOLADE_LABEL,
+  hasClassifiedDiscordRole,
+  isRedactedAccolade,
+} from "./manual-accolades";
 import { onlineStatus } from "./online";
 import { listApplicationsByUserId } from "./profile-store";
 import {
@@ -194,10 +199,25 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     ...manualAccolades.map((accolade) => ({
       id: accolade.id,
       label: accolade.label,
-      kind: "manual" as const,
+      kind: isRedactedAccolade(accolade.label)
+        ? ("classified" as const)
+        : ("manual" as const),
       color: null,
     })),
   ];
+
+  const hasClassifiedBadge = badges.some(
+    (badge) =>
+      badge.kind === "classified" ||
+      badge.label === CLASSIFIED_ACCOLADE_LABEL,
+  );
+  if (hasClassifiedDiscordRole(discordLive?.roleIds) && !hasClassifiedBadge) {
+    badges.push({
+      label: CLASSIFIED_ACCOLADE_LABEL,
+      kind: "classified",
+      color: null,
+    });
+  }
 
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);
@@ -247,6 +267,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     : false;
   const grantorDiscordId =
     canManageAccolades && viewer ? viewer.discordId : null;
+  const grantorRole = canManageAccolades && viewer ? viewer.role : null;
+  const grantorIsWebmaster = Boolean(canManageAccolades && viewer?.isWebmaster);
 
   const name = discordLive?.nickname ?? target.name;
 
@@ -286,6 +308,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       canViewNotifications,
       canManageAccolades,
       grantorDiscordId,
+      grantorRole,
+      grantorIsWebmaster,
     },
     applications: permittedApplications,
     followers: followersList,

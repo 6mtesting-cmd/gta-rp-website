@@ -5,6 +5,7 @@ import {
   addProfileAccolade,
   normalizeAccoladeLabel,
 } from "@/lib/accolades-store";
+import { isRedactedAccolade } from "@/lib/manual-accolades";
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import { getStaffUserByDiscordId } from "@/lib/staff-users";
 
@@ -88,7 +89,9 @@ export async function POST(request: Request, context: RouteContext) {
       accolade: {
         id: result.accolade.id,
         label: result.accolade.label,
-        kind: "manual",
+        kind: isRedactedAccolade(result.accolade.label)
+          ? "classified"
+          : "manual",
         color: null,
       },
     });

@@ -1,4 +1,6 @@
-export type ManualAccoladeTier = "founder" | "staff";
+import { hasRoleAtLeast, type StaffRole } from "./roles";
+
+export type ManualAccoladeTier = "founder" | "staff" | "classified";
 
 export type ManualAccoladeOption = {
   id: string;
@@ -7,10 +9,30 @@ export type ManualAccoladeOption = {
   tier: ManualAccoladeTier;
   /** Only this Discord user may grant or remove the accolade. */
   restrictedToDiscordId?: string;
+  /** Minimum staff tier required to grant or remove (e.g. Co-Founder+). */
+  restrictedToMinRole?: StaffRole;
+  /** Shown redacted on public profiles (CIA-style). */
+  redacted?: boolean;
 };
 
 /** Only this account may grant Founder / Co-Founder accolades. */
 export const FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID = "285936007654932481";
+
+export const CLASSIFIED_ACCOLADE_LABEL = "Classified";
+
+const DEFAULT_CLASSIFIED_DISCORD_ROLE_ID = "1431185953934016582";
+
+export function getClassifiedDiscordRoleId(): string {
+  return (
+    process.env.DISCORD_CLASSIFIED_ROLE_ID?.trim() ||
+    DEFAULT_CLASSIFIED_DISCORD_ROLE_ID
+  );
+}
+
+export function hasClassifiedDiscordRole(roleIds: string[] | undefined): boolean {
+  if (!roleIds?.length) return false;
+  return roleIds.includes(getClassifiedDiscordRoleId());
+}
 
 export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
   {
@@ -26,6 +48,14 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     description: "Helped establish and lead the server",
     tier: "founder",
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
+  },
+  {
+    id: "classified",
+    label: CLASSIFIED_ACCOLADE_LABEL,
+    description: "Compartmented designation — redacted on profile",
+    tier: "classified",
+    restrictedToMinRole: "CO_FOUNDER",
+    redacted: true,
   },
   {
     id: "outstanding-roleplay",
@@ -93,9 +123,24 @@ export function isFounderExclusiveAccolade(label: string): boolean {
   return Boolean(getManualAccoladeOption(label)?.restrictedToDiscordId);
 }
 
+export function isRedactedAccolade(label: string): boolean {
+  return Boolean(getManualAccoladeOption(label)?.redacted);
+}
+
+function canGrantByRoleRestriction(
+  option: ManualAccoladeOption,
+  grantorRole: StaffRole | null,
+  isWebmaster: boolean,
+): boolean {
+  if (!option.restrictedToMinRole) return true;
+  if (isWebmaster) return true;
+  return hasRoleAtLeast(grantorRole, option.restrictedToMinRole);
+}
+
 const FOUNDER_ACCOLADE_DISPLAY_ORDER: Record<string, number> = {
   Founder: 0,
   "Co-Founder": 1,
+  [CLASSIFIED_ACCOLADE_LABEL]: 2,
 };
 
 /** Founder team first, then tenure badges, then the rest in original order. */
@@ -124,10 +169,15 @@ export function sortAccoladesForDisplay<T extends { label: string }>(
 
 export function listGrantableManualAccolades(
   grantorDiscordId: string,
+  grantorRole: StaffRole | null,
+  isWebmaster: boolean,
 ): ManualAccoladeOption[] {
   return MANUAL_ACCOLADE_OPTIONS.filter((option) => {
     if (option.restrictedToDiscordId) {
       return grantorDiscordId === option.restrictedToDiscordId;
+    }
+    if (option.restrictedToMinRole) {
+      return canGrantByRoleRestriction(option, grantorRole, isWebmaster);
     }
     return true;
   });
@@ -136,11 +186,16 @@ export function listGrantableManualAccolades(
 export function canGrantManualAccoladeLabel(
   label: string,
   grantorDiscordId: string,
+  grantorRole: StaffRole | null,
+  isWebmaster: boolean,
 ): boolean {
   const option = getManualAccoladeOption(label);
   if (!option) return false;
   if (option.restrictedToDiscordId) {
     return grantorDiscordId === option.restrictedToDiscordId;
+  }
+  if (option.restrictedToMinRole) {
+    return canGrantByRoleRestriction(option, grantorRole, isWebmaster);
   }
   return true;
 }
@@ -148,6 +203,13 @@ export function canGrantManualAccoladeLabel(
 export function canRemoveManualAccoladeLabel(
   label: string,
   removerDiscordId: string,
+  removerRole: StaffRole | null,
+  isWebmaster: boolean,
 ): boolean {
-  return canGrantManualAccoladeLabel(label, removerDiscordId);
+  return canGrantManualAccoladeLabel(
+    label,
+    removerDiscordId,
+    removerRole,
+    isWebmaster,
+  );
 }

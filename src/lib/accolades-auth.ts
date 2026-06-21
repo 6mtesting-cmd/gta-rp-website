@@ -1,6 +1,7 @@
 import {
   canGrantManualAccoladeLabel,
   canRemoveManualAccoladeLabel,
+  getManualAccoladeOption,
 } from "./manual-accolades";
 import { hasRoleAtLeast, type StaffRole } from "./roles";
 
@@ -18,8 +19,23 @@ export function canGrantProfileAccolade(
   role: StaffRole | null,
   isWebmaster: boolean,
 ): boolean {
+  const option = getManualAccoladeOption(label);
+  if (option?.restrictedToMinRole) {
+    return canGrantManualAccoladeLabel(
+      label,
+      grantorDiscordId,
+      role,
+      isWebmaster,
+    );
+  }
+
   if (!canManageProfileAccolades(role, isWebmaster)) return false;
-  return canGrantManualAccoladeLabel(label, grantorDiscordId);
+  return canGrantManualAccoladeLabel(
+    label,
+    grantorDiscordId,
+    role,
+    isWebmaster,
+  );
 }
 
 export function canRemoveProfileAccolade(
@@ -28,6 +44,21 @@ export function canRemoveProfileAccolade(
   role: StaffRole | null,
   isWebmaster: boolean,
 ): boolean {
+  const option = getManualAccoladeOption(label);
+  if (option?.restrictedToMinRole) {
+    return canRemoveManualAccoladeLabel(
+      label,
+      removerDiscordId,
+      role,
+      isWebmaster,
+    );
+  }
+
   if (!canManageProfileAccolades(role, isWebmaster)) return false;
-  return canRemoveManualAccoladeLabel(label, removerDiscordId);
+  return canRemoveManualAccoladeLabel(
+    label,
+    removerDiscordId,
+    role,
+    isWebmaster,
+  );
 }

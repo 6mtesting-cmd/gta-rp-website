@@ -3,12 +3,15 @@ import type { CSSProperties } from "react";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { ProfileAccoladesSection } from "@/components/profile/ProfileAccoladesSection";
 import { formatDate } from "@/components/profile/format-date";
+import type { StaffRole } from "@/lib/roles";
 import type { ProfileData } from "@/lib/profile-types";
 
 type ProfileSidebarProps = {
   profile: ProfileData;
   canManageAccolades: boolean;
   grantorDiscordId: string | null;
+  grantorRole: StaffRole | null;
+  grantorIsWebmaster: boolean;
 };
 
 function rankTextStyle(color: string | null): CSSProperties | undefined {
@@ -43,6 +46,8 @@ export function ProfileSidebar({
   profile,
   canManageAccolades,
   grantorDiscordId,
+  grantorRole,
+  grantorIsWebmaster,
 }: ProfileSidebarProps) {
   const { badges, discordId, staffRank, leoRank, dojRank, electedOfficial } =
     profile;
@@ -101,6 +106,8 @@ export function ProfileSidebar({
         badges={badges}
         canManage={canManageAccolades}
         grantorDiscordId={grantorDiscordId}
+        grantorRole={grantorRole}
+        grantorIsWebmaster={grantorIsWebmaster}
       />
     </div>
   );
