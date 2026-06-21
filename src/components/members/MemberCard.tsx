@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 
+import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { roleColorNameStyle } from "@/lib/discord-role-colors";
 import { isRedactedDisplayName } from "@/lib/classified-display";
 import type { MemberListItem } from "@/lib/staff-users";
@@ -43,18 +43,16 @@ export function MemberCard({ member }: MemberCardProps) {
   const avatarInitial = avatarInitialFromName(member.name);
 
   return (
-    <Link
-      href={`/profile/${member.discordId}`}
-      className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3 transition hover:border-white/20 hover:bg-white/[0.05]"
-      style={
-        member.roleColor
-          ? ({
-              borderColor: `color-mix(in srgb, ${member.roleColor} 22%, transparent)`,
-            } as CSSProperties)
-          : undefined
-      }
-      suppressHydrationWarning
+    <RoleColorCardBorder
+      color={member.roleColor}
+      enabled={hasRoleColor}
+      radiusClass="rounded-xl"
+      className="transition hover:bg-white/[0.05]"
     >
+      <Link
+        href={`/profile/${member.discordId}`}
+        className="flex items-center gap-3 p-3"
+      >
       <span className="relative shrink-0">
         {isDiscordCdn(member.image) ? (
           <Image
@@ -110,6 +108,7 @@ export function MemberCard({ member }: MemberCardProps) {
               : `@${member.discordId}`}
         </p>
       </div>
-    </Link>
+      </Link>
+    </RoleColorCardBorder>
   );
 }

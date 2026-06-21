@@ -1,4 +1,5 @@
 import type { ProfilePageData } from "@/lib/profile-types";
+import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { FollowButton } from "@/components/profile/FollowButton";
@@ -33,7 +34,12 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
   const bio = previewBio(profile.bio);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <RoleColorCardBorder
+      color={ringColor}
+      radiusClass="rounded-2xl"
+      className="overflow-hidden"
+      innerClassName="overflow-hidden"
+    >
       <ProfileBanner banner={profile.bannerStyle} />
 
       <div className="px-5 pb-6 sm:px-8">
@@ -109,6 +115,6 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
           </div>
         </div>
       </div>
-    </div>
+    </RoleColorCardBorder>
   );
 }

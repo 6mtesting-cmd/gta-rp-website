@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import type { RosterMemberCard } from "@/lib/roster-types";
+import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { StatusBadge } from "@/components/roster/StatusBadge";
 import {
   avatarInitialFromName,
@@ -40,10 +41,12 @@ export function RosterMemberRow({
   const avatarInitial = avatarInitialFromName(name);
 
   return (
-    <article
-      className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4"
-      suppressHydrationWarning
+    <RoleColorCardBorder
+      color={member.roleColor}
+      enabled={hasRoleGradient}
+      radiusClass="rounded-2xl"
     >
+      <article className="flex items-center gap-4 p-4" suppressHydrationWarning>
       {isDiscordCdn(member.image) ? (
         <Image
           src={member.image}
@@ -118,6 +121,7 @@ export function RosterMemberRow({
           </p>
         ) : null}
       </div>
-    </article>
+      </article>
+    </RoleColorCardBorder>
   );
 }

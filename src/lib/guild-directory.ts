@@ -1,7 +1,9 @@
 import { unstable_cache } from "next/cache";
 
+import { getPoliceRoleIds } from "./discord-police";
 import { avatarUrl, roleColorHex } from "./discord-roster";
 import { hasClassifiedDiscordRole } from "./manual-accolades";
+import { resolveTopRankInRoleSet } from "./profile-ranks";
 
 const DISCORD_API = "https://discord.com/api/v10";
 
@@ -9,11 +11,13 @@ export type GuildDirectoryEntry = {
   name: string;
   image: string | null;
   roleColor: string | null;
+  leoRoleColor: string | null;
   isClassified: boolean;
 };
 
 type DiscordRole = {
   id: string;
+  name: string;
   color: number;
   position: number;
 };
@@ -107,12 +111,19 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
         .filter((role): role is DiscordRole => Boolean(role))
         .sort((a, b) => b.position - a.position)[0];
 
+      const leoRank = resolveTopRankInRoleSet(
+        member.roles,
+        getPoliceRoleIds(),
+        roles,
+      );
+
       tuples.push([
         member.user.id,
         {
           name,
           image: avatarUrl(member.user),
           roleColor: topRole ? roleColorHex(topRole.color) : null,
+          leoRoleColor: leoRank?.color ?? null,
           isClassified: hasClassifiedDiscordRole(member.roles),
         },
       ]);
@@ -127,7 +138,7 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
 
 const getCachedGuildDirectoryTuples = unstable_cache(
   fetchGuildDirectoryTuples,
-  ["guild-directory-v2"],
+  ["guild-directory-v3"],
   { revalidate: 120 },
 );
 

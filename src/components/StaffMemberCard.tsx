@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 
+import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { parseCallsign } from "@/lib/parse-callsign";
 import type { RosterMember } from "@/lib/discord-roster";
 
@@ -25,10 +26,12 @@ export function StaffMemberCard({ member }: StaffMemberCardProps) {
   const { callsign, displayName } = parseCallsign(member.name);
 
   return (
-    <article
-      className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4"
-      suppressHydrationWarning
+    <RoleColorCardBorder
+      color={member.roleColor}
+      enabled={hasRoleGradient}
+      radiusClass="rounded-2xl"
     >
+      <article className="flex items-center gap-4 p-4" suppressHydrationWarning>
       <Image
         src={member.avatarUrl}
         alt={displayName}
@@ -79,6 +82,7 @@ export function StaffMemberCard({ member }: StaffMemberCardProps) {
           ) : null}
         </div>
       </div>
-    </article>
+      </article>
+    </RoleColorCardBorder>
   );
 }

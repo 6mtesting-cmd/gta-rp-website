@@ -5,6 +5,10 @@ import {
 } from "./roster-auth";
 import { maybeSyncAutoRoster } from "./roster-sync";
 import { getRosterRankOrder } from "./roster-rank-groups";
+import {
+  fetchRosterRankColorMap,
+  rosterMemberAccentColor,
+} from "./roster-role-colors";
 import { enrichRosterMembers } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
 import {
@@ -43,10 +47,11 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     canViewHidden: access.canViewHidden,
   };
 
-  const [rows, directory, rankOrder] = await Promise.all([
+  const [rows, directory, rankOrder, rankColorMap] = await Promise.all([
     getRosterMembers(roster.id),
     getGuildDirectory(),
     getRosterRankOrder(slug),
+    fetchRosterRankColorMap(slug),
   ]);
 
   const members: RosterMemberCard[] = [];
@@ -60,7 +65,7 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
       discordId: row.discordId,
       name: dir?.name ?? row.displayName,
       image: dir?.image ?? row.image,
-      roleColor: dir?.roleColor ?? null,
+      roleColor: rosterMemberAccentColor(slug, dir),
       rank: row.rank,
       callsign: row.callsign,
       badgeNumber: row.badgeNumber,
@@ -75,6 +80,7 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     roster,
     members: enrichRosterMembers(members, directory),
     rankOrder,
+    rankColorMap,
     permissions,
   };
 }

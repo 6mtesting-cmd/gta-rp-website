@@ -71,6 +71,18 @@ export function roleColorPillStyle(
   } as CSSProperties;
 }
 
+/** @deprecated Use RoleColorCardBorder for gradient borders. */
+export function roleColorCardBorderStyle(
+  color: string | null,
+): CSSProperties | undefined {
+  if (!color) return undefined;
+
+  return {
+    "--staff-role-color": color,
+    borderColor: "color-mix(in srgb, var(--staff-role-color) 42%, transparent)",
+  } as CSSProperties;
+}
+
 export function roleColorNameStyle(
   color: string | null,
 ): CSSProperties | undefined {

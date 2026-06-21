@@ -1,6 +1,8 @@
 // Shared contract for the roster feature. Data layer/API produce these shapes;
 // pages and components consume them. Single source of truth.
 
+import type { RosterRankColorMap } from "./roster-role-colors";
+
 export type RosterMemberStatus = "active" | "loa" | "inactive" | "suspended";
 
 export const ROSTER_STATUSES: RosterMemberStatus[] = [
@@ -34,7 +36,7 @@ export type RosterMemberCard = {
   discordId: string;
   name: string; // live Discord nickname if in guild, else stored snapshot
   image: string | null; // live avatar if in guild, else stored snapshot
-  roleColor: string | null; // top Discord role color (accent), if resolvable
+  roleColor: string | null; // roster-relevant Discord role color, if resolvable
   rank: string | null;
   callsign: string | null;
   badgeNumber: string | null;
@@ -59,6 +61,7 @@ export type RosterPageData = {
   roster: Roster;
   members: RosterMemberCard[];
   rankOrder: string[];
+  rankColorMap: RosterRankColorMap;
   permissions: RosterViewerPermissions;
 };
 

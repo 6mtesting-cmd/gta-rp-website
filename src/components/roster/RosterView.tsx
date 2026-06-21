@@ -11,6 +11,9 @@ import {
   type RosterMemberStatus,
   type RosterPageData,
 } from "@/lib/roster-types";
+import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
+import { cn } from "@/lib/cn";
+import { roleColorNameStyle, roleColorPillStyle } from "@/lib/discord-role-colors";
 import { groupRosterMembersByRank } from "@/lib/roster-rank-groups";
 import { AddMemberForm } from "@/components/roster/AddMemberForm";
 import { RedactedName } from "@/components/profile/RedactedName";
@@ -206,12 +209,23 @@ export function RosterView({ data, editing }: RosterViewProps) {
         </p>
       ) : (
         <div className="space-y-8">
-          {rankGroups.map((group) => (
+          {rankGroups.map((group) => {
+            const groupColor = data.rankColorMap[group.rank] ?? null;
+            const pillStyle = roleColorPillStyle(groupColor);
+
+            return (
             <section key={group.rank}>
               <div className="mb-3 flex items-center gap-3">
-                <h2 className="shrink-0 text-sm font-semibold text-white">
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                    pillStyle ? null : "text-white",
+                  )}
+                  style={pillStyle}
+                  suppressHydrationWarning
+                >
                   {group.rank}
-                </h2>
+                </span>
                 <span className="shrink-0 text-xs text-zinc-500">
                   {group.members.length}{" "}
                   {group.members.length === 1 ? "member" : "members"}
@@ -242,7 +256,8 @@ export function RosterView({ data, editing }: RosterViewProps) {
                 ))}
               </ul>
             </section>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -280,14 +295,25 @@ function EditableMemberRow({
   const idBase = `member-${member.id}`;
   const displayName = member.name || "Unknown member";
   const redacted = Boolean(member.isClassified);
+  const hasRoleColor = Boolean(member.roleColor) && !redacted;
 
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <RoleColorCardBorder
+      color={member.roleColor}
+      enabled={hasRoleColor}
+      radiusClass="rounded-2xl"
+    >
+      <div className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">
           <RedactedName
             name={displayName}
-            className="font-semibold text-white"
+            className={`font-semibold ${
+              hasRoleColor
+                ? "role-name-shimmer bg-clip-text text-transparent"
+                : "text-white"
+            }`}
+            style={hasRoleColor ? roleColorNameStyle(member.roleColor) : undefined}
           />
         </h3>
         <span className="text-xs text-zinc-600">
@@ -459,6 +485,7 @@ function EditableMemberRow({
           </button>
         ) : null}
       </div>
-    </div>
+      </div>
+    </RoleColorCardBorder>
   );
 }
