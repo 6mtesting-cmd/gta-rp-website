@@ -14,8 +14,7 @@ function secretOk(provided: string | null): boolean {
   return timingSafeEqual(a, b);
 }
 
-// Future CAD/MDT hook. In development accepts bot-authenticated arrests;
-// in production returns 501 until CAD integration is enabled.
+// CAD/MDT hook — Sentinel CAD posts arrests here after booking in CAD.MDT.
 export async function POST(request: Request) {
   const guard = courtDevApiGuard();
   if (guard) return guard;

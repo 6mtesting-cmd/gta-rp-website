@@ -43,6 +43,16 @@ export function Header() {
               Records
             </Link>
           ) : null}
+          {siteConfig.cadUrl ? (
+            <a
+              href={siteConfig.cadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
+            >
+              CAD
+            </a>
+          ) : null}
           <a
             href={siteConfig.discordInvite}
             target="_blank"
