@@ -56,7 +56,13 @@ export function RoleColorCardBorder({
       style={roleColorGradientBorderStyle(color)}
       suppressHydrationWarning
     >
-      <div className={cn(innerRadius, "h-full bg-surface", innerClassName)}>
+      <div
+        className={cn(
+          innerRadius,
+          "h-full bg-background",
+          innerClassName,
+        )}
+      >
         {children}
       </div>
     </div>

@@ -47,11 +47,10 @@ export function MemberCard({ member }: MemberCardProps) {
       color={member.roleColor}
       enabled={hasRoleColor}
       radiusClass="rounded-xl"
-      className="transition hover:bg-white/[0.05]"
     >
       <Link
         href={`/profile/${member.discordId}`}
-        className="flex items-center gap-3 p-3"
+        className="flex items-center gap-3 p-3 transition hover:bg-white/[0.05]"
       >
       <span className="relative shrink-0">
         {isDiscordCdn(member.image) ? (
