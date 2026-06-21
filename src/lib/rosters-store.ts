@@ -243,7 +243,12 @@ export async function getRosterMemberById(
 
 export async function addRosterMember(
   rosterId: number,
-  member: { discordId: string; displayName: string; image: string | null },
+  member: {
+    discordId: string;
+    displayName: string;
+    image: string | null;
+    rank?: string | null;
+  },
   addedBy: number,
 ): Promise<{ ok: true } | { ok: false; reason: "duplicate" }> {
   const { error } = await getSupabase()
@@ -253,6 +258,7 @@ export async function addRosterMember(
       discord_id: member.discordId,
       display_name: member.displayName,
       image: member.image,
+      rank: member.rank ?? null,
       added_by: addedBy,
     });
 

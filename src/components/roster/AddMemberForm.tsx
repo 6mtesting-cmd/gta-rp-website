@@ -40,12 +40,17 @@ export function AddMemberForm({ rosterId }: AddMemberFormProps) {
 
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
+        rank?: string | null;
       };
       if (!response.ok) {
         throw new Error(data.error ?? "Failed to add member.");
       }
 
-      setSuccess("Member added.");
+      setSuccess(
+        data.rank
+          ? `Member added with rank ${data.rank}.`
+          : "Member added.",
+      );
       setDiscordId("");
       router.refresh();
     } catch (submitError) {

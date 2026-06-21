@@ -174,6 +174,37 @@ export async function fetchRosterMembers({
   });
 }
 
+// Highest-position Discord role name from `allowedRoleIds` that the member holds.
+export async function resolveTopRoleNameForMember(
+  memberRoleIds: string[],
+  allowedRoleIds: string[],
+  live = true,
+): Promise<string | null> {
+  const botToken = process.env.DISCORD_BOT_TOKEN;
+  const guildId = process.env.DISCORD_GUILD_ID;
+
+  if (!botToken || !guildId || allowedRoleIds.length === 0) {
+    return null;
+  }
+
+  const allowed = new Set(allowedRoleIds);
+
+  try {
+    const roles = await fetchGuildRoles(botToken, guildId, live);
+    const roleMap = new Map(roles.map((role) => [role.id, role]));
+
+    const matched = memberRoleIds
+      .filter((roleId) => allowed.has(roleId))
+      .map((roleId) => roleMap.get(roleId))
+      .filter((role): role is DiscordRole => Boolean(role))
+      .sort((a, b) => b.position - a.position);
+
+    return matched[0]?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function groupRosterMembers<TCategory extends string>(
   members: RosterMember[],
   categories: readonly TCategory[],

@@ -9,6 +9,7 @@ import {
   discordAvatarUrl,
   type DiscordOAuthUser,
 } from "@/lib/discord-oauth";
+import { resolveRosterRankFromDiscordRoles } from "@/lib/roster-discord-rank";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -21,7 +22,11 @@ function parseId(raw: string): number | null {
   return id;
 }
 
-type Snapshot = { displayName: string; image: string | null };
+type Snapshot = {
+  displayName: string;
+  image: string | null;
+  memberRoleIds: string[] | null;
+};
 
 // Resolves a name/avatar snapshot for a Discord ID: prefer the guild member
 // (server nick + per-guild avatar), fall back to the global user, then to the
@@ -31,7 +36,7 @@ async function resolveSnapshot(discordId: string): Promise<Snapshot> {
   const guildId = process.env.DISCORD_GUILD_ID;
 
   if (!botToken || !guildId) {
-    return { displayName: discordId, image: null };
+    return { displayName: discordId, image: null, memberRoleIds: null };
   }
 
   try {
@@ -46,6 +51,7 @@ async function resolveSnapshot(discordId: string): Promise<Snapshot> {
           guildId,
           memberAvatar: member.avatar,
         }),
+        memberRoleIds: member.roles,
       };
     }
   } catch {
@@ -61,13 +67,14 @@ async function resolveSnapshot(discordId: string): Promise<Snapshot> {
       return {
         displayName: user.global_name ?? user.username,
         image: discordAvatarUrl(discordId, user.avatar),
+        memberRoleIds: null,
       };
     }
   } catch {
     // Fall through to the raw-ID snapshot.
   }
 
-  return { displayName: discordId, image: null };
+  return { displayName: discordId, image: null, memberRoleIds: null };
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -109,6 +116,13 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const snapshot = await resolveSnapshot(discordId);
+  const rank =
+    snapshot.memberRoleIds === null
+      ? null
+      : await resolveRosterRankFromDiscordRoles(
+          roster.slug,
+          snapshot.memberRoleIds,
+        );
 
   try {
     const result = await addRosterMember(
@@ -117,6 +131,7 @@ export async function POST(request: Request, context: RouteContext) {
         discordId,
         displayName: snapshot.displayName,
         image: snapshot.image,
+        rank,
       },
       ctx.userId,
     );
@@ -134,6 +149,7 @@ export async function POST(request: Request, context: RouteContext) {
       fields: [
         { name: "Roster", value: roster.name, inline: true },
         { name: "Member", value: snapshot.displayName, inline: true },
+        ...(rank ? [{ name: "Rank", value: rank, inline: true }] : []),
       ],
       footer: "Roster updated",
     });
@@ -145,5 +161,5 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, rank });
 }

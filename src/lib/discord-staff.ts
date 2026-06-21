@@ -65,7 +65,7 @@ function getStaffCategory(roleId: string): StaffCategory | null {
   return null;
 }
 
-function getStaffRoleIds() {
+export function getStaffRoleIds() {
   const configured = process.env.DISCORD_STAFF_ROLE_IDS?.trim();
   if (configured) {
     return parseRoleIds(configured, configured);
