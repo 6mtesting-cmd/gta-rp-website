@@ -1,4 +1,8 @@
 import { cn } from "@/lib/cn";
+import {
+  isFounderExclusiveAccolade,
+  manualAccoladeDescription,
+} from "@/lib/manual-accolades";
 import type { ProfileBadge } from "@/lib/profile-types";
 
 type ProfileAccoladeCardsProps = {
@@ -7,17 +11,32 @@ type ProfileAccoladeCardsProps = {
 };
 
 function accoladeMeta(badge: ProfileBadge): { subtitle: string; accent: string } {
+  if (badge.kind === "manual" && isFounderExclusiveAccolade(badge.label)) {
+    return {
+      subtitle: manualAccoladeDescription(badge.label) ?? "Leadership",
+      accent:
+        "border-amber-400/35 bg-gradient-to-r from-amber-500/[0.14] to-yellow-500/[0.08] text-amber-100",
+    };
+  }
+
   if (badge.kind === "manual") {
     return {
-      subtitle: "Staff recognition",
+      subtitle: manualAccoladeDescription(badge.label) ?? "Staff recognition",
       accent: "border-cyan-500/25 bg-cyan-500/[0.07] text-cyan-100",
     };
   }
 
-  if (badge.label === "Early Adopter") {
+  if (badge.label === "Early Supporter") {
     return {
-      subtitle: "Joined during launch",
+      subtitle: "Joined during the launch window",
       accent: "border-violet-500/25 bg-violet-500/[0.07] text-violet-100",
+    };
+  }
+
+  if (badge.label === "Veteran") {
+    return {
+      subtitle: "In the Discord for 6+ months",
+      accent: "border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-100",
     };
   }
 
@@ -28,6 +47,17 @@ function accoladeMeta(badge: ProfileBadge): { subtitle: string; accent: string }
 }
 
 function AccoladeIcon({ badge }: { badge: ProfileBadge }) {
+  if (badge.kind === "manual" && isFounderExclusiveAccolade(badge.label)) {
+    return (
+      <span
+        aria-hidden
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/20 text-sm text-amber-200"
+      >
+        ♛
+      </span>
+    );
+  }
+
   if (badge.kind === "manual") {
     return (
       <span
@@ -35,6 +65,17 @@ function AccoladeIcon({ badge }: { badge: ProfileBadge }) {
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-400/30 bg-cyan-500/15 text-sm text-cyan-200"
       >
         ✦
+      </span>
+    );
+  }
+
+  if (badge.label === "Veteran") {
+    return (
+      <span
+        aria-hidden
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-500/15 text-sm text-emerald-200"
+      >
+        ◆
       </span>
     );
   }

@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { isAllowedManualAccoladeLabel } from "./manual-accolades";
 
 const UNIQUE_VIOLATION = "23505";
 export const ACCOLADE_LABEL_MAX = 40;
@@ -89,6 +90,22 @@ export async function removeProfileAccolade(
   return Boolean(data);
 }
 
+export async function getProfileAccolade(
+  accoladeId: number,
+  userId: number,
+): Promise<ProfileAccolade | null> {
+  const { data, error } = await getSupabase()
+    .from("profile_accolades")
+    .select("id, user_id, label, granted_by, created_at")
+    .eq("id", accoladeId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return null;
+  return rowToAccolade(data as ProfileAccoladeRow);
+}
+
 export function normalizeAccoladeLabel(value: unknown):
   | { ok: true; label: string }
   | { ok: false; error: string } {
@@ -105,6 +122,10 @@ export function normalizeAccoladeLabel(value: unknown):
       ok: false,
       error: `Accolade label must be ${ACCOLADE_LABEL_MAX} characters or fewer.`,
     };
+  }
+
+  if (!isAllowedManualAccoladeLabel(label)) {
+    return { ok: false, error: "That accolade is not available." };
   }
 
   return { ok: true, label };

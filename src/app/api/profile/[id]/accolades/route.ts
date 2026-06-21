@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { canManageProfileAccolades } from "@/lib/accolades-auth";
+import { canGrantProfileAccolade, canManageProfileAccolades } from "@/lib/accolades-auth";
 import {
   addProfileAccolade,
   normalizeAccoladeLabel,
@@ -51,6 +51,17 @@ export async function POST(request: Request, context: RouteContext) {
   );
   if (!labelResult.ok) {
     return NextResponse.json({ error: labelResult.error }, { status: 400 });
+  }
+
+  if (
+    !canGrantProfileAccolade(
+      labelResult.label,
+      auth.ctx.discordId,
+      auth.ctx.role,
+      auth.ctx.isWebmaster,
+    )
+  ) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
   const target = await getStaffUserByDiscordId(discordId);

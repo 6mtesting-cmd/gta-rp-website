@@ -56,6 +56,7 @@ export type ProfileViewer = {
   canViewApplications: boolean; // owner, or senior staff (reviewer) viewing someone
   canViewNotifications: boolean; // owner only
   canManageAccolades: boolean; // Community Director+ (or webmaster)
+  grantorDiscordId: string | null; // set when viewer can manage accolades
 };
 
 export type ProfileData = {

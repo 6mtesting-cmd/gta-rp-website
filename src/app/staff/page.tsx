@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { isCourtDevEnabled } from "@/lib/court-dev-guard";
 import { getViewerContextFromCookies } from "@/lib/permissions";
 
 export default async function StaffPortalPage() {
@@ -71,7 +72,7 @@ export default async function StaffPortalPage() {
       title: "Rosters",
       description: "View and edit community rosters.",
     },
-    ...(process.env.NODE_ENV === "development" &&
+    ...(isCourtDevEnabled() &&
     (ctx.scopes.includes("court.review") || ctx.scopes.includes("court.manage"))
       ? [
           {

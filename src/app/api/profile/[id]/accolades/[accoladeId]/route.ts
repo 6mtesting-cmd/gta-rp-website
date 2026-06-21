@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { canManageProfileAccolades } from "@/lib/accolades-auth";
-import { removeProfileAccolade } from "@/lib/accolades-store";
+import {
+  canManageProfileAccolades,
+  canRemoveProfileAccolade,
+} from "@/lib/accolades-auth";
+import {
+  getProfileAccolade,
+  removeProfileAccolade,
+} from "@/lib/accolades-store";
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import { getStaffUserByDiscordId } from "@/lib/staff-users";
 
@@ -39,6 +45,22 @@ export async function DELETE(request: Request, context: RouteContext) {
   const target = await getStaffUserByDiscordId(discordId);
   if (!target) {
     return NextResponse.json({ error: "Profile not found." }, { status: 404 });
+  }
+
+  const accolade = await getProfileAccolade(accoladeId, target.id);
+  if (!accolade) {
+    return NextResponse.json({ error: "Accolade not found." }, { status: 404 });
+  }
+
+  if (
+    !canRemoveProfileAccolade(
+      accolade.label,
+      ctx.discordId,
+      ctx.role,
+      ctx.isWebmaster,
+    )
+  ) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
   try {

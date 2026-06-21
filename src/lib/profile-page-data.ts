@@ -205,6 +205,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const canManageAccolades = viewer
     ? canManageProfileAccolades(viewer.role, viewer.isWebmaster)
     : false;
+  const grantorDiscordId =
+    canManageAccolades && viewer ? viewer.discordId : null;
 
   const name = discordLive?.nickname ?? target.name;
 
@@ -239,6 +241,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       canViewApplications,
       canViewNotifications,
       canManageAccolades,
+      grantorDiscordId,
     },
     applications: permittedApplications,
     followers: followersList,

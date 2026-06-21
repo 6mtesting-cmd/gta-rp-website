@@ -6,6 +6,7 @@ import type { ProfileData } from "@/lib/profile-types";
 type ProfileSidebarProps = {
   profile: ProfileData;
   canManageAccolades: boolean;
+  grantorDiscordId: string | null;
 };
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -20,6 +21,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 export function ProfileSidebar({
   profile,
   canManageAccolades,
+  grantorDiscordId,
 }: ProfileSidebarProps) {
   const { discord, badges, discordId } = profile;
 
@@ -43,6 +45,7 @@ export function ProfileSidebar({
         discordId={discordId}
         badges={badges}
         canManage={canManageAccolades}
+        grantorDiscordId={grantorDiscordId}
       />
     </div>
   );

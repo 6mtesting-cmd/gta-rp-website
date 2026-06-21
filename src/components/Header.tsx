@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuthNav } from "@/components/AuthNav";
+import { isCourtDevEnabled } from "@/lib/court-dev-guard";
 import { siteConfig } from "@/lib/site-config";
 
 export function Header() {
@@ -34,7 +35,7 @@ export function Header() {
           >
             Apply
           </Link>
-          {process.env.NODE_ENV === "development" ? (
+          {isCourtDevEnabled() ? (
             <Link
               href="/court/records"
               className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
