@@ -219,6 +219,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     });
   }
 
+  const isClassified = badges.some((badge) => badge.kind === "classified");
+
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);
     const syncedJoinDate = resolveDiscordJoinDate(
@@ -295,6 +297,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       leoRank,
       dojRank,
       electedOfficial,
+      isClassified,
       badges,
       online,
       stats: { followers: followersCount, following: followingCount },

@@ -75,6 +75,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               staffRank={profile.staffRank}
               leoRank={profile.leoRank}
               dojRank={profile.dojRank}
+              isClassified={profile.isClassified}
             />
           </div>
 

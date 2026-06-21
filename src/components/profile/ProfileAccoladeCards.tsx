@@ -1,7 +1,6 @@
 import { cn } from "@/lib/cn";
 import {
   isFounderExclusiveAccolade,
-  isRedactedAccolade,
   manualAccoladeDescription,
   sortAccoladesForDisplay,
 } from "@/lib/manual-accolades";
@@ -12,32 +11,7 @@ type ProfileAccoladeCardsProps = {
   className?: string;
 };
 
-function RedactedAccoladeTitle() {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-block h-2.5 w-14 rounded-sm bg-black" aria-hidden />
-        <span className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
-          Redacted
-        </span>
-        <span className="inline-block h-2.5 w-14 rounded-sm bg-black" aria-hidden />
-      </div>
-      <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-600">
-        Designation: ████████████
-      </p>
-    </div>
-  );
-}
-
 function accoladeMeta(badge: ProfileBadge): { subtitle: string; accent: string } {
-  if (badge.kind === "classified" || isRedactedAccolade(badge.label)) {
-    return {
-      subtitle: "Compartment: [ CLASSIFIED ]",
-      accent:
-        "border-zinc-700/50 bg-gradient-to-r from-black/80 to-zinc-900/80 text-zinc-400",
-    };
-  }
-
   if (badge.kind === "manual" && isFounderExclusiveAccolade(badge.label)) {
     return {
       subtitle: manualAccoladeDescription(badge.label) ?? "Leadership",
@@ -74,17 +48,6 @@ function accoladeMeta(badge: ProfileBadge): { subtitle: string; accent: string }
 }
 
 function AccoladeIcon({ badge }: { badge: ProfileBadge }) {
-  if (badge.kind === "classified" || isRedactedAccolade(badge.label)) {
-    return (
-      <span
-        aria-hidden
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700 bg-black font-mono text-[10px] font-bold tracking-tighter text-zinc-600"
-      >
-        ██
-      </span>
-    );
-  }
-
   if (badge.kind === "manual" && isFounderExclusiveAccolade(badge.label)) {
     return (
       <span
@@ -129,8 +92,10 @@ function AccoladeIcon({ badge }: { badge: ProfileBadge }) {
 }
 
 export function filterAccoladeBadges(badges: ProfileBadge[]): ProfileBadge[] {
-  // Staff tier is shown as the live Discord role under the profile name.
-  return badges.filter((badge) => badge.kind !== "role");
+  // Staff tier and classified status are shown under the profile name.
+  return badges.filter(
+    (badge) => badge.kind !== "role" && badge.kind !== "classified",
+  );
 }
 
 export function ProfileAccoladeCards({
@@ -144,8 +109,6 @@ export function ProfileAccoladeCards({
     <ul className={cn("mt-3 space-y-2", className)}>
       {accolades.map((badge, index) => {
         const meta = accoladeMeta(badge);
-        const isRedacted =
-          badge.kind === "classified" || isRedactedAccolade(badge.label);
 
         return (
           <li
@@ -157,19 +120,10 @@ export function ProfileAccoladeCards({
           >
             <AccoladeIcon badge={badge} />
             <div className="min-w-0 flex-1">
-              {isRedacted ? (
-                <RedactedAccoladeTitle />
-              ) : (
-                <>
-                  <p className="truncate text-sm font-semibold text-white">
-                    {badge.label}
-                  </p>
-                  <p className="text-xs text-zinc-500">{meta.subtitle}</p>
-                </>
-              )}
-              {isRedacted ? (
-                <p className="mt-1 text-xs text-zinc-600">{meta.subtitle}</p>
-              ) : null}
+              <p className="truncate text-sm font-semibold text-white">
+                {badge.label}
+              </p>
+              <p className="text-xs text-zinc-500">{meta.subtitle}</p>
             </div>
           </li>
         );
