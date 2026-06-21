@@ -48,8 +48,10 @@ function nullable(value: string): string | null {
 
 export function RosterView({ data, editing }: RosterViewProps) {
   const router = useRouter();
-  const { roster } = data;
+  const { roster, permissions } = data;
   const isPolice = roster.slug === "police";
+  const canEditStaffFields = permissions.canEditStaffFields;
+  const canAddRemove = permissions.canAddRemove;
 
   const [members, setMembers] = useState<RosterMemberCard[]>(data.members);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -80,16 +82,23 @@ export function RosterView({ data, editing }: RosterViewProps) {
     setBusyId(memberId);
     setError(null);
     try {
-      const payload: RosterMemberEdit = {
-        rank: nullable(fields.rank),
-        status: fields.status,
-        notes: nullable(fields.notes),
-        hidden: fields.hidden,
-        sortOrder: Number.isFinite(fields.sortOrder) ? fields.sortOrder : 0,
-      };
+      const payload: RosterMemberEdit = {};
       if (isPolice) {
         payload.callsign = nullable(fields.callsign);
         payload.badgeNumber = nullable(fields.badgeNumber);
+      } else {
+        payload.rank = nullable(fields.rank);
+      }
+      if (canEditStaffFields) {
+        if (isPolice) {
+          payload.rank = nullable(fields.rank);
+        }
+        payload.status = fields.status;
+        payload.notes = nullable(fields.notes);
+        payload.hidden = fields.hidden;
+        payload.sortOrder = Number.isFinite(fields.sortOrder)
+          ? fields.sortOrder
+          : 0;
       }
       const response = await fetch(
         `/api/rosters/${roster.id}/members/${memberId}`,
@@ -171,8 +180,15 @@ export function RosterView({ data, editing }: RosterViewProps) {
         </div>
       ) : null}
 
-      {editing ? (
+      {editing && canAddRemove ? (
         <AddMemberForm rosterId={roster.id} isPolice={isPolice} />
+      ) : null}
+
+      {editing && !canAddRemove ? (
+        <p className="rounded-lg border border-border bg-white/[0.03] px-4 py-3 text-sm text-zinc-400">
+          Members are added automatically from Discord. You can update callsigns
+          and badge numbers below.
+        </p>
       ) : null}
 
       {visibleMembers.length === 0 ? (
@@ -187,6 +203,8 @@ export function RosterView({ data, editing }: RosterViewProps) {
                 <EditableMemberRow
                   member={member}
                   isPolice={isPolice}
+                  canEditStaffFields={canEditStaffFields}
+                  canAddRemove={canAddRemove}
                   busy={busyId === member.id}
                   onSave={handleSave}
                   onRemove={handleRemove}
@@ -205,6 +223,8 @@ export function RosterView({ data, editing }: RosterViewProps) {
 type EditableMemberRowProps = {
   member: RosterMemberCard;
   isPolice: boolean;
+  canEditStaffFields: boolean;
+  canAddRemove: boolean;
   busy: boolean;
   onSave: (memberId: number, fields: EditableFields) => void;
   onRemove: (memberId: number, name: string) => void;
@@ -213,6 +233,8 @@ type EditableMemberRowProps = {
 function EditableMemberRow({
   member,
   isPolice,
+  canEditStaffFields,
+  canAddRemove,
   busy,
   onSave,
   onRemove,
@@ -238,22 +260,31 @@ function EditableMemberRow({
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div>
-          <label
-            htmlFor={`${idBase}-rank`}
-            className="block text-xs font-medium text-zinc-400"
-          >
-            Rank
-          </label>
-          <input
-            id={`${idBase}-rank`}
-            type="text"
-            value={fields.rank}
-            onChange={(event) => update("rank", event.target.value)}
-            disabled={busy}
-            className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-          />
-        </div>
+        {canEditStaffFields ? (
+          <div>
+            <label
+              htmlFor={`${idBase}-rank`}
+              className="block text-xs font-medium text-zinc-400"
+            >
+              Rank
+            </label>
+            <input
+              id={`${idBase}-rank`}
+              type="text"
+              value={fields.rank}
+              onChange={(event) => update("rank", event.target.value)}
+              disabled={busy}
+              className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+            />
+          </div>
+        ) : member.rank ? (
+          <div>
+            <span className="block text-xs font-medium text-zinc-400">
+              Rank
+            </span>
+            <p className="mt-1 text-sm text-zinc-200">{member.rank}</p>
+          </div>
+        ) : null}
         {isPolice ? (
           <>
             <div>
@@ -290,81 +321,87 @@ function EditableMemberRow({
             </div>
           </>
         ) : null}
-        <div>
+        {canEditStaffFields ? (
+          <>
+            <div>
+              <label
+                htmlFor={`${idBase}-status`}
+                className="block text-xs font-medium text-zinc-400"
+              >
+                Status
+              </label>
+              <select
+                id={`${idBase}-status`}
+                value={fields.status}
+                onChange={(event) =>
+                  update("status", event.target.value as RosterMemberStatus)
+                }
+                disabled={busy}
+                className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+              >
+                {ROSTER_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {ROSTER_STATUS_LABELS[status]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor={`${idBase}-sort`}
+                className="block text-xs font-medium text-zinc-400"
+              >
+                Sort order
+              </label>
+              <input
+                id={`${idBase}-sort`}
+                type="number"
+                value={fields.sortOrder}
+                onChange={(event) =>
+                  update("sortOrder", event.target.valueAsNumber || 0)
+                }
+                disabled={busy}
+                className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
+              />
+            </div>
+            <div className="flex items-end">
+              <label
+                htmlFor={`${idBase}-hidden`}
+                className="flex items-center gap-2 text-sm text-zinc-300"
+              >
+                <input
+                  id={`${idBase}-hidden`}
+                  type="checkbox"
+                  checked={fields.hidden}
+                  onChange={(event) => update("hidden", event.target.checked)}
+                  disabled={busy}
+                  className="h-4 w-4 rounded border-border bg-white/[0.04] accent-violet-500 disabled:opacity-50"
+                />
+                Hidden from public
+              </label>
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      {canEditStaffFields ? (
+        <div className="mt-4">
           <label
-            htmlFor={`${idBase}-status`}
+            htmlFor={`${idBase}-notes`}
             className="block text-xs font-medium text-zinc-400"
           >
-            Status
+            Notes (staff only)
           </label>
-          <select
-            id={`${idBase}-status`}
-            value={fields.status}
-            onChange={(event) =>
-              update("status", event.target.value as RosterMemberStatus)
-            }
-            disabled={busy}
-            className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-          >
-            {ROSTER_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {ROSTER_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor={`${idBase}-sort`}
-            className="block text-xs font-medium text-zinc-400"
-          >
-            Sort order
-          </label>
-          <input
-            id={`${idBase}-sort`}
-            type="number"
-            value={fields.sortOrder}
-            onChange={(event) =>
-              update("sortOrder", event.target.valueAsNumber || 0)
-            }
+          <textarea
+            id={`${idBase}-notes`}
+            rows={2}
+            value={fields.notes}
+            onChange={(event) => update("notes", event.target.value)}
             disabled={busy}
             className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
           />
         </div>
-        <div className="flex items-end">
-          <label
-            htmlFor={`${idBase}-hidden`}
-            className="flex items-center gap-2 text-sm text-zinc-300"
-          >
-            <input
-              id={`${idBase}-hidden`}
-              type="checkbox"
-              checked={fields.hidden}
-              onChange={(event) => update("hidden", event.target.checked)}
-              disabled={busy}
-              className="h-4 w-4 rounded border-border bg-white/[0.04] accent-violet-500 disabled:opacity-50"
-            />
-            Hidden from public
-          </label>
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <label
-          htmlFor={`${idBase}-notes`}
-          className="block text-xs font-medium text-zinc-400"
-        >
-          Notes (staff only)
-        </label>
-        <textarea
-          id={`${idBase}-notes`}
-          rows={2}
-          value={fields.notes}
-          onChange={(event) => update("notes", event.target.value)}
-          disabled={busy}
-          className="mt-1 w-full rounded-lg border border-border bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-violet-500/50 focus:outline-none disabled:opacity-50"
-        />
-      </div>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap gap-3">
         <button
@@ -375,14 +412,16 @@ function EditableMemberRow({
         >
           {busy ? "Saving..." : "Save"}
         </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onRemove(member.id, member.name)}
-          className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
-        >
-          Remove
-        </button>
+        {canAddRemove ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onRemove(member.id, member.name)}
+            className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+          >
+            Remove
+          </button>
+        ) : null}
       </div>
     </div>
   );

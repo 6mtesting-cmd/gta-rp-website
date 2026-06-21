@@ -46,9 +46,12 @@ export type RosterMemberCard = {
 
 export type RosterViewerPermissions = {
   isAuthenticated: boolean;
-  isAdmin: boolean; // create / edit rosters
-  isWebmaster: boolean; // delete rosters
-  isStaff: boolean; // add/edit/remove roster members
+  isAdmin: boolean;
+  isWebmaster: boolean;
+  canEdit: boolean;
+  canAddRemove: boolean;
+  canEditStaffFields: boolean;
+  canViewHidden: boolean;
 };
 
 export type RosterPageData = {

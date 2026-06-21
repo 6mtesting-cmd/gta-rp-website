@@ -267,7 +267,7 @@ export async function addRosterMember(
     badgeNumber?: string | null;
     notes?: string | null;
   },
-  addedBy: number,
+  addedBy: number | null,
 ): Promise<{ ok: true } | { ok: false; reason: "duplicate" }> {
   const { error } = await getSupabase()
     .from("roster_members")
@@ -314,6 +314,26 @@ export async function updateRosterMember(
   const { error } = await getSupabase()
     .from("roster_members")
     .update(update)
+    .eq("id", memberId);
+
+  if (error) throw error;
+}
+
+export async function syncRosterMemberFromDiscord(
+  memberId: number,
+  patch: {
+    displayName: string;
+    image: string | null;
+    rank: string | null;
+  },
+): Promise<void> {
+  const { error } = await getSupabase()
+    .from("roster_members")
+    .update({
+      display_name: patch.displayName,
+      image: patch.image,
+      rank: patch.rank,
+    })
     .eq("id", memberId);
 
   if (error) throw error;

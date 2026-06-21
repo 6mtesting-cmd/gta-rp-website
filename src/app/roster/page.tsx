@@ -46,7 +46,7 @@ export default async function RosterPage({ searchParams }: RosterPageProps) {
       : rosters[0].slug;
 
   const data = await loadRoster(activeSlug);
-  const canEdit = Boolean(data?.permissions.isStaff);
+  const canEdit = Boolean(data?.permissions.canEdit);
 
   return (
     <PageContainer>

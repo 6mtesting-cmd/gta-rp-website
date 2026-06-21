@@ -10,6 +10,9 @@ const DEFAULT_POLICE_ROLE_IDS = [
   "1399242348688441344",
 ];
 
+/** Chief + Assistant Chief — minimum tier to manage the police roster. */
+const DEFAULT_POLICE_COMMAND_ROLE_IDS = DEFAULT_POLICE_ROLE_IDS.slice(0, 2);
+
 export function getPoliceRoleIds() {
   const configured = process.env.DISCORD_POLICE_ROLE_IDS?.trim();
   if (configured) {
@@ -17,4 +20,23 @@ export function getPoliceRoleIds() {
   }
 
   return DEFAULT_POLICE_ROLE_IDS;
+}
+
+export function getPoliceCommandRoleIds() {
+  const configured = process.env.DISCORD_POLICE_COMMAND_ROLE_IDS?.trim();
+  if (configured) {
+    return parseRoleIds(configured, configured);
+  }
+
+  const roles = getPoliceRoleIds();
+  if (roles.length >= 2) {
+    return roles.slice(0, 2);
+  }
+
+  return DEFAULT_POLICE_COMMAND_ROLE_IDS;
+}
+
+export function memberHasPoliceCommand(memberRoleIds: string[]): boolean {
+  const command = new Set(getPoliceCommandRoleIds());
+  return memberRoleIds.some((roleId) => command.has(roleId));
 }

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
+import {
+  authorizeRosterMemberAction,
+  filterMemberEditForAccess,
+  parseRosterId,
+} from "@/lib/roster-api-auth";
 import {
   getRosterById,
   getRosterMemberById,
@@ -19,55 +23,16 @@ type RouteContext = { params: Promise<{ id: string; memberId: string }> };
 const SHORT_MAX = 60;
 const NOTES_MAX = 1000;
 
-function parseId(raw: string): number | null {
+function parseMemberId(raw: string): number | null {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) return null;
   return id;
-}
-
-// Shared auth + resolution for PATCH/DELETE. Returns either an error response
-// to short-circuit, or the validated ids.
-async function authorize(request: Request, context: RouteContext) {
-  const ctx = await getViewerContextFromRequest(request);
-  if (!ctx) {
-    return {
-      error: NextResponse.json({ error: "Unauthorized." }, { status: 401 }),
-    };
-  }
-  if (!ctx.isStaff) {
-    return {
-      error: NextResponse.json({ error: "Forbidden." }, { status: 403 }),
-    };
-  }
-
-  const { id: rawId, memberId: rawMemberId } = await context.params;
-  const rosterId = parseId(rawId);
-  const memberId = parseId(rawMemberId);
-  if (rosterId === null || memberId === null) {
-    return {
-      error: NextResponse.json(
-        { error: "Invalid identifier." },
-        { status: 400 },
-      ),
-    };
-  }
-
-  const member = await getRosterMemberById(memberId);
-  if (!member || member.rosterId !== rosterId) {
-    return {
-      error: NextResponse.json({ error: "Member not found." }, { status: 404 }),
-    };
-  }
-
-  return { memberId, member };
 }
 
 type ValidationResult =
   | { ok: true; edit: RosterMemberEdit }
   | { ok: false; error: string };
 
-// Coerces a trimmed string field (rank/callsign/badgeNumber): empty -> null,
-// over the cap -> error.
 function validateShort(
   value: unknown,
 ): { ok: true; value: string | null } | { ok: false } {
@@ -145,8 +110,23 @@ function validateEdit(body: unknown): ValidationResult {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const auth = await authorize(request, context);
+  const { id: rawId, memberId: rawMemberId } = await context.params;
+  const rosterId = parseRosterId(rawId);
+  const memberId = parseMemberId(rawMemberId);
+  if (rosterId === null || memberId === null) {
+    return NextResponse.json(
+      { error: "Invalid identifier." },
+      { status: 400 },
+    );
+  }
+
+  const auth = await authorizeRosterMemberAction(request, rosterId, "write");
   if ("error" in auth) return auth.error;
+
+  const member = await getRosterMemberById(memberId);
+  if (!member || member.rosterId !== rosterId) {
+    return NextResponse.json({ error: "Member not found." }, { status: 404 });
+  }
 
   let body: unknown;
   try {
@@ -163,8 +143,21 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
 
+  const edit = filterMemberEditForAccess(
+    result.edit,
+    auth.roster.slug,
+    auth.access,
+  );
+
+  if (Object.keys(edit).length === 0) {
+    return NextResponse.json(
+      { error: "No allowed fields to update." },
+      { status: 400 },
+    );
+  }
+
   try {
-    await updateRosterMember(auth.memberId, result.edit);
+    await updateRosterMember(memberId, edit);
   } catch (error) {
     console.error("Failed to update roster member:", error);
     return NextResponse.json(
@@ -177,11 +170,29 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
-  const auth = await authorize(request, context);
+  const { id: rawId, memberId: rawMemberId } = await context.params;
+  const rosterId = parseRosterId(rawId);
+  const memberId = parseMemberId(rawMemberId);
+  if (rosterId === null || memberId === null) {
+    return NextResponse.json(
+      { error: "Invalid identifier." },
+      { status: 400 },
+    );
+  }
+
+  const auth = await authorizeRosterMemberAction(request, rosterId, "write");
   if ("error" in auth) return auth.error;
+  if (!auth.access.canAddRemove) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
+
+  const member = await getRosterMemberById(memberId);
+  if (!member || member.rosterId !== rosterId) {
+    return NextResponse.json({ error: "Member not found." }, { status: 404 });
+  }
 
   try {
-    await removeRosterMember(auth.memberId);
+    await removeRosterMember(memberId);
   } catch (error) {
     console.error("Failed to remove roster member:", error);
     return NextResponse.json(
@@ -190,17 +201,16 @@ export async function DELETE(request: Request, context: RouteContext) {
     );
   }
 
-  // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
-  const roster = await getRosterById(auth.member.rosterId).catch(() => null);
+  const roster = await getRosterById(member.rosterId).catch(() => null);
   void fireWebhookEvent("roster.member_removed", {
     title: "Roster member removed",
     fields: [
       {
         name: "Roster",
-        value: roster?.name ?? `#${auth.member.rosterId}`,
+        value: roster?.name ?? `#${member.rosterId}`,
         inline: true,
       },
-      { name: "Member", value: `<@${auth.member.discordId}>`, inline: true },
+      { name: "Member", value: `<@${member.discordId}>`, inline: true },
     ],
     footer: "Roster updated",
   });

@@ -1,4 +1,9 @@
 import { getViewerContextFromCookies } from "./permissions";
+import {
+  getRosterEditAccess,
+  toRosterEditorContext,
+} from "./roster-auth";
+import { maybeSyncAutoRoster } from "./roster-sync";
 import { getGuildDirectory } from "./guild-directory";
 import {
   listRosters,
@@ -20,15 +25,20 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
   const roster = await getRosterBySlug(slug);
   if (!roster) return null;
 
+  await maybeSyncAutoRoster(roster);
+
   const viewer = await getViewerContextFromCookies();
-  // Roster editing (the Edit button, hidden members, notes) is gated on the
-  // rosters.manage scope, matching the member-edit API gate.
-  const canManage = !!viewer && viewer.scopes.includes("rosters.manage");
+  const editorCtx = viewer ? toRosterEditorContext(viewer) : null;
+  const access = await getRosterEditAccess(slug, editorCtx);
+
   const permissions: RosterViewerPermissions = {
     isAuthenticated: !!viewer,
     isAdmin: !!viewer?.isAdmin,
     isWebmaster: !!viewer?.isWebmaster,
-    isStaff: canManage,
+    canEdit: access.canEdit,
+    canAddRemove: access.canAddRemove,
+    canEditStaffFields: access.canEditStaffFields,
+    canViewHidden: access.canViewHidden,
   };
 
   const [rows, directory] = await Promise.all([
@@ -38,8 +48,7 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
 
   const members: RosterMemberCard[] = [];
   for (const row of rows) {
-    // Staff see hidden members; everyone else has them filtered out.
-    if (row.hidden && !permissions.isStaff) continue;
+    if (row.hidden && !permissions.canViewHidden) continue;
 
     const dir = directory.get(row.discordId);
 
@@ -53,11 +62,27 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
       callsign: row.callsign,
       badgeNumber: row.badgeNumber,
       status: row.status,
-      notes: permissions.isStaff ? row.notes : null,
+      notes: permissions.canViewHidden ? row.notes : null,
       hidden: row.hidden,
       sortOrder: row.sortOrder,
     });
   }
 
   return { roster, members, permissions };
+}
+
+export async function listEditableRosterSummaries(): Promise<RosterSummary[]> {
+  const rosters = await listRosters();
+  const viewer = await getViewerContextFromCookies();
+  if (!viewer) return [];
+
+  const editorCtx = toRosterEditorContext(viewer);
+  const editable: RosterSummary[] = [];
+
+  for (const roster of rosters) {
+    const access = await getRosterEditAccess(roster.slug, editorCtx);
+    if (access.canEdit) editable.push(roster);
+  }
+
+  return editable;
 }

@@ -1,37 +1,32 @@
 import { NextResponse } from "next/server";
 
-import { getViewerContextFromRequest } from "@/lib/permissions";
 import {
   resolveRosterMemberRank,
   resolveRosterMemberSnapshot,
 } from "@/lib/roster-member-resolve";
 import { validateRosterMemberAddFields } from "@/lib/roster-member-validation";
-import { addRosterMember, getRosterById } from "@/lib/rosters-store";
+import {
+  authorizeRosterMemberAction,
+  parseRosterId,
+} from "@/lib/roster-api-auth";
+import { addRosterMember } from "@/lib/rosters-store";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 const DISCORD_ID = /^\d{17,20}$/;
 
-function parseId(raw: string): number | null {
-  const id = Number(raw);
-  if (!Number.isInteger(id) || id <= 0) return null;
-  return id;
-}
-
 export async function POST(request: Request, context: RouteContext) {
-  const ctx = await getViewerContextFromRequest(request);
-  if (!ctx) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  if (!ctx.isStaff) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
-
   const { id: rawId } = await context.params;
-  const rosterId = parseId(rawId);
+  const rosterId = parseRosterId(rawId);
   if (rosterId === null) {
     return NextResponse.json({ error: "Invalid roster id." }, { status: 400 });
+  }
+
+  const auth = await authorizeRosterMemberAction(request, rosterId, "write");
+  if ("error" in auth) return auth.error;
+  if (!auth.access.canAddRemove) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
   let body: unknown;
@@ -57,17 +52,12 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: fieldResult.error }, { status: 400 });
   }
 
-  const roster = await getRosterById(rosterId);
-  if (!roster) {
-    return NextResponse.json({ error: "Roster not found." }, { status: 404 });
-  }
-
   const snapshot = await resolveRosterMemberSnapshot(discordId);
-  const rank = await resolveRosterMemberRank(roster.slug, snapshot);
+  const rank = await resolveRosterMemberRank(auth.roster.slug, snapshot);
 
   try {
     const result = await addRosterMember(
-      roster.id,
+      auth.roster.id,
       {
         discordId,
         displayName: snapshot.displayName,
@@ -75,9 +65,9 @@ export async function POST(request: Request, context: RouteContext) {
         rank,
         callsign: fieldResult.fields.callsign,
         badgeNumber: fieldResult.fields.badgeNumber,
-        notes: fieldResult.fields.notes,
+        notes: auth.access.canEditStaffFields ? fieldResult.fields.notes : null,
       },
-      ctx.userId,
+      auth.userId,
     );
 
     if (!result.ok) {
@@ -90,7 +80,7 @@ export async function POST(request: Request, context: RouteContext) {
     void fireWebhookEvent("roster.member_added", {
       title: "Roster member added",
       fields: [
-        { name: "Roster", value: roster.name, inline: true },
+        { name: "Roster", value: auth.roster.name, inline: true },
         { name: "Member", value: snapshot.displayName, inline: true },
         ...(rank ? [{ name: "Rank", value: rank, inline: true }] : []),
         ...(fieldResult.fields.callsign
