@@ -1,13 +1,15 @@
 import Image from "next/image";
+import Link from "next/link";
 
-import type { RosterMemberCard } from "@/lib/roster-types";
 import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
-import { StatusBadge } from "@/components/roster/StatusBadge";
+import { roleColorNameStyle } from "@/lib/discord-role-colors";
+import { isRedactedDisplayName } from "@/lib/classified-display";
 import {
   avatarInitialFromName,
   RedactedName,
 } from "@/components/profile/RedactedName";
-import { isRedactedDisplayName } from "@/lib/classified-display";
+import type { RosterMemberCard } from "@/lib/roster-types";
+import { ROSTER_STATUS_LABELS } from "@/lib/roster-types";
 
 type RosterMemberRowProps = {
   member: RosterMemberCard;
@@ -19,15 +21,29 @@ function isDiscordCdn(url: string | null): url is string {
   return Boolean(url && url.startsWith("https://cdn.discordapp.com"));
 }
 
-function roleNameStyle(color: string | null): React.CSSProperties | undefined {
-  if (!color) return undefined;
+function formatSubtitle(
+  member: RosterMemberCard,
+  isPolice: boolean,
+  showRank: boolean,
+  redacted: boolean,
+): string {
+  if (redacted) return "Compartment: [ CLASSIFIED ]";
 
-  return {
-    backgroundImage: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 45%, white), ${color})`,
-    WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    color: "transparent",
-  };
+  const parts: string[] = [];
+  if (member.status !== "active") {
+    parts.push(ROSTER_STATUS_LABELS[member.status]);
+  }
+  if (isPolice && member.callsign) {
+    parts.push(member.callsign);
+  }
+  if (isPolice && member.badgeNumber) {
+    parts.push(`Badge #${member.badgeNumber}`);
+  }
+  if (showRank && member.rank) {
+    parts.push(member.rank);
+  }
+
+  return parts.length > 0 ? parts.join(" · ") : `@${member.discordId}`;
 }
 
 export function RosterMemberRow({
@@ -35,93 +51,72 @@ export function RosterMemberRow({
   isPolice = false,
   showRank = true,
 }: RosterMemberRowProps) {
-  const hasRoleGradient = Boolean(member.roleColor) && !member.isClassified;
+  const hasRoleColor = Boolean(member.roleColor) && !member.isClassified;
   const name = member.name || "Unknown member";
   const redacted = member.isClassified || isRedactedDisplayName(name);
   const avatarInitial = avatarInitialFromName(name);
+  const subtitle = formatSubtitle(member, isPolice, showRank, redacted);
 
   return (
     <RoleColorCardBorder
       color={member.roleColor}
-      enabled={hasRoleGradient}
-      radiusClass="rounded-2xl"
+      enabled={hasRoleColor}
+      radiusClass="rounded-xl"
+      className="transition hover:bg-white/[0.05]"
     >
-      <article className="flex items-center gap-4 p-4" suppressHydrationWarning>
-      {isDiscordCdn(member.image) ? (
-        <Image
-          src={member.image}
-          alt={name}
-          width={56}
-          height={56}
-          className="h-14 w-14 shrink-0 rounded-full border border-white/10 object-cover"
-          suppressHydrationWarning
-        />
-      ) : member.image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- non-Discord host, plain img by design
-        <img
-          src={member.image}
-          alt={name}
-          width={56}
-          height={56}
-          className="h-14 w-14 shrink-0 rounded-full border border-white/10 object-cover"
-        />
-      ) : (
-        <span
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-lg font-bold text-white"
-          aria-hidden
-        >
-          {avatarInitial}
-        </span>
-      )}
+      <Link
+        href={`/profile/${member.discordId}`}
+        className="flex items-center gap-3 p-3"
+      >
+        {isDiscordCdn(member.image) ? (
+          <Image
+            src={member.image}
+            alt={name}
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-full border border-white/10 object-cover"
+            suppressHydrationWarning
+          />
+        ) : member.image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- non-Discord host, plain img by design
+          <img
+            src={member.image}
+            alt={name}
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-full border border-white/10 object-cover"
+          />
+        ) : (
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-sm font-semibold text-zinc-300"
+            aria-hidden
+          >
+            {avatarInitial}
+          </span>
+        )}
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0">
           <RedactedName
             name={name}
-            className={`truncate font-semibold ${
-              hasRoleGradient
+            className={`truncate text-sm font-medium ${
+              hasRoleColor
                 ? "role-name-shimmer bg-clip-text text-transparent"
                 : redacted
                   ? ""
                   : "text-white"
             }`}
-            style={
-              hasRoleGradient ? roleNameStyle(member.roleColor) : undefined
-            }
+            style={hasRoleColor ? roleColorNameStyle(member.roleColor) : undefined}
           />
-          <StatusBadge status={member.status} />
+          <p className="truncate text-xs text-zinc-500">{subtitle}</p>
         </div>
+      </Link>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400">
-          {showRank && member.rank ? (
-            <span className="text-zinc-300">{member.rank}</span>
-          ) : null}
-          {isPolice && member.callsign ? (
-            <span
-              className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-semibold tracking-wide text-zinc-200"
-              suppressHydrationWarning
-            >
-              {member.callsign}
-            </span>
-          ) : null}
-          {isPolice && member.badgeNumber ? (
-            <span className="text-zinc-500">
-              Badge #{member.badgeNumber}
-            </span>
-          ) : null}
-          {redacted ? (
-            <span className="text-zinc-600">Compartment: [ CLASSIFIED ]</span>
-          ) : null}
-        </div>
-
-        {member.notes ? (
-          <p className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-200/80">
-            <span className="font-medium text-amber-300/90">Staff note:</span>{" "}
-            {member.notes}
-          </p>
-        ) : null}
-      </div>
-      </article>
+      {member.notes ? (
+        <p className="mx-3 mb-3 mt-0 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-1.5 text-xs text-amber-200/80">
+          <span className="font-medium text-amber-300/90">Staff note:</span>{" "}
+          {member.notes}
+        </p>
+      ) : null}
     </RoleColorCardBorder>
   );
 }

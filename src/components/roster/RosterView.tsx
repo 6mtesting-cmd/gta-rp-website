@@ -232,7 +232,7 @@ export function RosterView({ data, editing }: RosterViewProps) {
                 </span>
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <ul className="space-y-3">
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {group.members.map((member) => (
                   <li key={member.id}>
                     {editing ? (
@@ -301,7 +301,7 @@ function EditableMemberRow({
     <RoleColorCardBorder
       color={member.roleColor}
       enabled={hasRoleColor}
-      radiusClass="rounded-2xl"
+      radiusClass="rounded-xl"
     >
       <div className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
