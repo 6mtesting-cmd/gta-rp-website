@@ -93,6 +93,35 @@ export function isFounderExclusiveAccolade(label: string): boolean {
   return Boolean(getManualAccoladeOption(label)?.restrictedToDiscordId);
 }
 
+const FOUNDER_ACCOLADE_DISPLAY_ORDER: Record<string, number> = {
+  Founder: 0,
+  "Co-Founder": 1,
+};
+
+/** Founder team first, then tenure badges, then the rest in original order. */
+export function sortAccoladesForDisplay<T extends { label: string }>(
+  accolades: T[],
+): T[] {
+  const rankFor = (label: string) => {
+    if (label in FOUNDER_ACCOLADE_DISPLAY_ORDER) {
+      return FOUNDER_ACCOLADE_DISPLAY_ORDER[label]!;
+    }
+    if (label === "Early Supporter") return 10;
+    if (label === "Veteran") return 11;
+    return Number.MAX_SAFE_INTEGER;
+  };
+
+  return accolades
+    .map((accolade, index) => ({ accolade, index }))
+    .sort((a, b) => {
+      const aRank = rankFor(a.accolade.label);
+      const bRank = rankFor(b.accolade.label);
+      if (aRank !== bRank) return aRank - bRank;
+      return a.index - b.index;
+    })
+    .map(({ accolade }) => accolade);
+}
+
 export function listGrantableManualAccolades(
   grantorDiscordId: string,
 ): ManualAccoladeOption[] {

@@ -13,6 +13,7 @@ import { hasPermission } from "./permissions";
 import {
   getStaffUserById,
   getStaffUserByDiscordId,
+  ensureUserDiscordJoinDate,
   patchUserDiscordSync,
   type StaffUser,
 } from "./staff-users";
@@ -84,12 +85,16 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
   if (!botToken || !guildId) return null;
 
   try {
-    const [member, roles] = await Promise.all([
-      fetchGuildMember(botToken, guildId, discordId),
-      fetchGuildRoles(botToken, guildId),
-    ]);
-
+    const member = await fetchGuildMember(botToken, guildId, discordId);
     if (!member) return null;
+
+    // Role list is optional — a roles API failure must not hide join date / rank.
+    let roles: GuildRole[] = [];
+    try {
+      roles = await fetchGuildRoles(botToken, guildId);
+    } catch {
+      roles = [];
+    }
 
     const top = highestMatchingRole(member, roles);
 
@@ -152,8 +157,13 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     discordLive !== null
       ? deriveRoleFromIds(discordLive.roleIds)
       : target.role;
-  const discordJoinedAt =
-    discordLive?.joinedAt ?? target.serverJoinDate;
+  let discordJoinedAt = discordLive?.joinedAt ?? target.serverJoinDate;
+  if (!discordJoinedAt) {
+    discordJoinedAt = await ensureUserDiscordJoinDate(
+      discordId,
+      target.serverJoinDate,
+    );
+  }
 
   const badges = [
     ...computeBadges({

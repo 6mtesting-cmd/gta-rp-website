@@ -2,6 +2,7 @@ import { cn } from "@/lib/cn";
 import {
   isFounderExclusiveAccolade,
   manualAccoladeDescription,
+  sortAccoladesForDisplay,
 } from "@/lib/manual-accolades";
 import type { ProfileBadge } from "@/lib/profile-types";
 
@@ -99,7 +100,7 @@ export function ProfileAccoladeCards({
   badges,
   className,
 }: ProfileAccoladeCardsProps) {
-  const accolades = filterAccoladeBadges(badges);
+  const accolades = sortAccoladesForDisplay(filterAccoladeBadges(badges));
   if (accolades.length === 0) return null;
 
   return (

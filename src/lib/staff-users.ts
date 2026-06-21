@@ -138,6 +138,32 @@ export async function patchUserDiscordSync(
   if (error) throw error;
 }
 
+// Backfills Discord join date when missing from the DB (needed for auto badges).
+export async function ensureUserDiscordJoinDate(
+  discordId: string,
+  existing: string | null,
+): Promise<string | null> {
+  if (existing) return existing;
+
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  if (!botToken || !guildId) return null;
+
+  try {
+    const member = await fetchGuildMember(botToken, guildId, discordId);
+    if (!member?.joined_at) return null;
+
+    await patchUserDiscordSync(discordId, {
+      role: deriveRoleFromIds(member.roles),
+      serverJoinDate: member.joined_at,
+    });
+    return member.joined_at;
+  } catch (error) {
+    console.error("Failed to backfill Discord join date:", error);
+    return null;
+  }
+}
+
 // Re-syncs a signed-in user's identity from Discord on demand (the "Refresh
 // Roles" action) without requiring a re-login. Mirrors the login callback:
 // pulls the guild member via the bot, re-derives the highest staff role, and
