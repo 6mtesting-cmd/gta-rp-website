@@ -26,16 +26,13 @@ function RankPill({ team, rank }: RankPillProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs",
+        "inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium",
         colorStyle ? null : TEAM_ACCENTS[team],
       )}
       style={colorStyle}
       suppressHydrationWarning
     >
-      <span className="font-semibold uppercase tracking-wide opacity-70">
-        {team}
-      </span>
-      <span className="font-medium">{rank.name}</span>
+      {rank.name}
     </span>
   );
 }
