@@ -35,12 +35,12 @@ export function Header() {
           >
             Apply
           </Link>
-          <Link
-            href="/cad"
+          <a
+            href={siteConfig.cadUrl}
             className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
           >
             CAD
-          </Link>
+          </a>
           {isCourtDevEnabled() ? (
             <Link
               href="/court/records"
