@@ -1,80 +1,22 @@
 import { NextResponse } from "next/server";
 
 import { getViewerContextFromRequest } from "@/lib/permissions";
+import {
+  resolveRosterMemberRank,
+  resolveRosterMemberSnapshot,
+} from "@/lib/roster-member-resolve";
+import { validateRosterMemberAddFields } from "@/lib/roster-member-validation";
 import { addRosterMember, getRosterById } from "@/lib/rosters-store";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
-import {
-  fetchGuildMember,
-  resolveUserAvatar,
-  discordAvatarUrl,
-  type DiscordOAuthUser,
-} from "@/lib/discord-oauth";
-import { resolveRosterRankFromDiscordRoles } from "@/lib/roster-discord-rank";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 const DISCORD_ID = /^\d{17,20}$/;
-const DISCORD_API = "https://discord.com/api/v10";
 
 function parseId(raw: string): number | null {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) return null;
   return id;
-}
-
-type Snapshot = {
-  displayName: string;
-  image: string | null;
-  memberRoleIds: string[] | null;
-};
-
-// Resolves a name/avatar snapshot for a Discord ID: prefer the guild member
-// (server nick + per-guild avatar), fall back to the global user, then to the
-// raw ID with no avatar. Never throws — a degraded snapshot is acceptable.
-async function resolveSnapshot(discordId: string): Promise<Snapshot> {
-  const botToken = process.env.DISCORD_BOT_TOKEN;
-  const guildId = process.env.DISCORD_GUILD_ID;
-
-  if (!botToken || !guildId) {
-    return { displayName: discordId, image: null, memberRoleIds: null };
-  }
-
-  try {
-    const member = await fetchGuildMember(botToken, guildId, discordId);
-    if (member) {
-      return {
-        displayName:
-          member.nick ?? member.user.global_name ?? member.user.username,
-        image: resolveUserAvatar({
-          userId: discordId,
-          userAvatar: member.user.avatar,
-          guildId,
-          memberAvatar: member.avatar,
-        }),
-        memberRoleIds: member.roles,
-      };
-    }
-  } catch {
-    // Fall through to the global-user lookup.
-  }
-
-  try {
-    const response = await fetch(`${DISCORD_API}/users/${discordId}`, {
-      headers: { Authorization: `Bot ${botToken}` },
-    });
-    if (response.ok) {
-      const user = (await response.json()) as DiscordOAuthUser;
-      return {
-        displayName: user.global_name ?? user.username,
-        image: discordAvatarUrl(discordId, user.avatar),
-        memberRoleIds: null,
-      };
-    }
-  } catch {
-    // Fall through to the raw-ID snapshot.
-  }
-
-  return { displayName: discordId, image: null, memberRoleIds: null };
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -110,19 +52,18 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
+  const fieldResult = validateRosterMemberAddFields(body);
+  if (!fieldResult.ok) {
+    return NextResponse.json({ error: fieldResult.error }, { status: 400 });
+  }
+
   const roster = await getRosterById(rosterId);
   if (!roster) {
     return NextResponse.json({ error: "Roster not found." }, { status: 404 });
   }
 
-  const snapshot = await resolveSnapshot(discordId);
-  const rank =
-    snapshot.memberRoleIds === null
-      ? null
-      : await resolveRosterRankFromDiscordRoles(
-          roster.slug,
-          snapshot.memberRoleIds,
-        );
+  const snapshot = await resolveRosterMemberSnapshot(discordId);
+  const rank = await resolveRosterMemberRank(roster.slug, snapshot);
 
   try {
     const result = await addRosterMember(
@@ -132,6 +73,9 @@ export async function POST(request: Request, context: RouteContext) {
         displayName: snapshot.displayName,
         image: snapshot.image,
         rank,
+        callsign: fieldResult.fields.callsign,
+        badgeNumber: fieldResult.fields.badgeNumber,
+        notes: fieldResult.fields.notes,
       },
       ctx.userId,
     );
@@ -143,13 +87,24 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
     void fireWebhookEvent("roster.member_added", {
       title: "Roster member added",
       fields: [
         { name: "Roster", value: roster.name, inline: true },
         { name: "Member", value: snapshot.displayName, inline: true },
         ...(rank ? [{ name: "Rank", value: rank, inline: true }] : []),
+        ...(fieldResult.fields.callsign
+          ? [{ name: "Callsign", value: fieldResult.fields.callsign, inline: true }]
+          : []),
+        ...(fieldResult.fields.badgeNumber
+          ? [
+              {
+                name: "Badge",
+                value: fieldResult.fields.badgeNumber,
+                inline: true,
+              },
+            ]
+          : []),
       ],
       footer: "Roster updated",
     });

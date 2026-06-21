@@ -241,6 +241,21 @@ export async function getRosterMemberById(
   return { id: row.id, rosterId: row.roster_id, discordId: row.discord_id };
 }
 
+export async function isOnRoster(
+  rosterId: number,
+  discordId: string,
+): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from("roster_members")
+    .select("id")
+    .eq("roster_id", rosterId)
+    .eq("discord_id", discordId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
 export async function addRosterMember(
   rosterId: number,
   member: {
@@ -248,6 +263,9 @@ export async function addRosterMember(
     displayName: string;
     image: string | null;
     rank?: string | null;
+    callsign?: string | null;
+    badgeNumber?: string | null;
+    notes?: string | null;
   },
   addedBy: number,
 ): Promise<{ ok: true } | { ok: false; reason: "duplicate" }> {
@@ -259,6 +277,9 @@ export async function addRosterMember(
       display_name: member.displayName,
       image: member.image,
       rank: member.rank ?? null,
+      callsign: member.callsign ?? null,
+      badge_number: member.badgeNumber ?? null,
+      notes: member.notes ?? null,
       added_by: addedBy,
     });
 
