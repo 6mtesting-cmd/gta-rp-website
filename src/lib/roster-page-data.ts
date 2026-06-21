@@ -4,6 +4,7 @@ import {
   toRosterEditorContext,
 } from "./roster-auth";
 import { maybeSyncAutoRoster } from "./roster-sync";
+import { getRosterRankOrder } from "./roster-rank-groups";
 import { getGuildDirectory } from "./guild-directory";
 import {
   listRosters,
@@ -41,9 +42,10 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     canViewHidden: access.canViewHidden,
   };
 
-  const [rows, directory] = await Promise.all([
+  const [rows, directory, rankOrder] = await Promise.all([
     getRosterMembers(roster.id),
     getGuildDirectory(),
+    getRosterRankOrder(slug),
   ]);
 
   const members: RosterMemberCard[] = [];
@@ -68,7 +70,7 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     });
   }
 
-  return { roster, members, permissions };
+  return { roster, members, rankOrder, permissions };
 }
 
 export async function listEditableRosterSummaries(): Promise<RosterSummary[]> {

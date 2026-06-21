@@ -57,6 +57,7 @@ export type RosterViewerPermissions = {
 export type RosterPageData = {
   roster: Roster;
   members: RosterMemberCard[];
+  rankOrder: string[];
   permissions: RosterViewerPermissions;
 };
 

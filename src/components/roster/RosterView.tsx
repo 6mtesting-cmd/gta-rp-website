@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -11,6 +11,7 @@ import {
   type RosterMemberStatus,
   type RosterPageData,
 } from "@/lib/roster-types";
+import { groupRosterMembersByRank } from "@/lib/roster-rank-groups";
 import { AddMemberForm } from "@/components/roster/AddMemberForm";
 import { RosterMemberRow } from "@/components/roster/RosterMemberRow";
 
@@ -163,15 +164,22 @@ export function RosterView({ data, editing }: RosterViewProps) {
     }
   }
 
-  const visibleMembers = editing
-    ? members
-    : members.filter((member) => !member.hidden);
+  const visibleCount = editing
+    ? members.length
+    : members.filter((member) => !member.hidden).length;
+
+  const rankGroups = useMemo(() => {
+    const visible = editing
+      ? members
+      : members.filter((member) => !member.hidden);
+    return groupRosterMembersByRank(visible, data.rankOrder);
+  }, [members, editing, data.rankOrder]);
 
   return (
     <div className="mt-8 space-y-5">
       <p className="text-sm text-zinc-500">
-        {visibleMembers.length}{" "}
-        {visibleMembers.length === 1 ? "member" : "members"}
+        {visibleCount}{" "}
+        {visibleCount === 1 ? "member" : "members"}
       </p>
 
       {error ? (
@@ -191,30 +199,50 @@ export function RosterView({ data, editing }: RosterViewProps) {
         </p>
       ) : null}
 
-      {visibleMembers.length === 0 ? (
+      {visibleCount === 0 ? (
         <p className="rounded-2xl border border-border bg-surface px-4 py-8 text-center text-sm text-zinc-500">
           No members on this roster yet.
         </p>
       ) : (
-        <ul className="space-y-3">
-          {visibleMembers.map((member) => (
-            <li key={member.id}>
-              {editing ? (
-                <EditableMemberRow
-                  member={member}
-                  isPolice={isPolice}
-                  canEditStaffFields={canEditStaffFields}
-                  canAddRemove={canAddRemove}
-                  busy={busyId === member.id}
-                  onSave={handleSave}
-                  onRemove={handleRemove}
-                />
-              ) : (
-                <RosterMemberRow member={member} isPolice={isPolice} />
-              )}
-            </li>
+        <div className="space-y-8">
+          {rankGroups.map((group) => (
+            <section key={group.rank}>
+              <div className="mb-3 flex items-center gap-3">
+                <h2 className="shrink-0 text-sm font-semibold text-white">
+                  {group.rank}
+                </h2>
+                <span className="shrink-0 text-xs text-zinc-500">
+                  {group.members.length}{" "}
+                  {group.members.length === 1 ? "member" : "members"}
+                </span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <ul className="space-y-3">
+                {group.members.map((member) => (
+                  <li key={member.id}>
+                    {editing ? (
+                      <EditableMemberRow
+                        member={member}
+                        isPolice={isPolice}
+                        canEditStaffFields={canEditStaffFields}
+                        canAddRemove={canAddRemove}
+                        busy={busyId === member.id}
+                        onSave={handleSave}
+                        onRemove={handleRemove}
+                      />
+                    ) : (
+                      <RosterMemberRow
+                        member={member}
+                        isPolice={isPolice}
+                        showRank={false}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
