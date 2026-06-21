@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -8,7 +10,12 @@ export const metadata = {
     "Answers to common questions about joining, applications, roles, and reaching our team.",
 };
 
-const faqs = [
+type FaqItem = {
+  question: string;
+  answer: React.ReactNode;
+};
+
+const faqs: FaqItem[] = [
   {
     question: "How do I join the community?",
     answer:
@@ -36,8 +43,17 @@ const faqs = [
   },
   {
     question: "What are the rules?",
-    answer:
-      "Our official roleplay rules are on the Rules page of this site — covering NVL, RDM, metagaming, NLR, and more. Read them before you play. Breaking the rules can lead to warnings, bans, or removal from the community.",
+    answer: (
+      <>
+        Our official roleplay rules are on the{" "}
+        <Link href="/rules" className="text-violet-300 hover:text-violet-200">
+          Rules page
+        </Link>{" "}
+        — covering NVL, RDM, metagaming, NLR, and more. Read them before you
+        play. Breaking the rules can lead to warnings, bans, or removal from
+        the community.
+      </>
+    ),
   },
   {
     question: "I found a bug or have a suggestion. What should I do?",
