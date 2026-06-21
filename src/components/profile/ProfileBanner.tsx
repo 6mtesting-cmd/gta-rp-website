@@ -13,7 +13,7 @@ type ProfileBannerProps = {
 };
 
 const shellClassName =
-  "relative aspect-[3/1] w-full overflow-hidden rounded-t-2xl bg-zinc-900";
+  "relative h-48 w-full overflow-hidden rounded-t-2xl bg-zinc-900 sm:h-56";
 
 export function ProfileBanner({ banner, className }: ProfileBannerProps) {
   if (banner.type === "image") {
@@ -44,7 +44,7 @@ export function ProfileBanner({ banner, className }: ProfileBannerProps) {
         <img
           src={url}
           alt="Profile banner"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="h-full w-full object-cover object-center"
           decoding="async"
         />
       </div>
@@ -53,7 +53,7 @@ export function ProfileBanner({ banner, className }: ProfileBannerProps) {
 
   return (
     <div
-      className={cn(shellClassName, className)}
+      className={cn("h-48 w-full rounded-t-2xl sm:h-56", className)}
       style={{
         background: `linear-gradient(135deg, ${banner.color}, color-mix(in srgb, ${banner.color} 35%, #07070b))`,
       }}
