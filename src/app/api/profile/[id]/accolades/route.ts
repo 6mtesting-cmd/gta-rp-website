@@ -78,8 +78,8 @@ export async function POST(request: Request, context: RouteContext) {
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: "That accolade is already on this profile." },
-        { status: 409 },
+        { error: result.message },
+        { status: result.reason === "duplicate" ? 409 : 503 },
       );
     }
 

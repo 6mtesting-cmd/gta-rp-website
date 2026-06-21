@@ -2,7 +2,36 @@ import { getSupabase } from "./supabase";
 import { isAllowedManualAccoladeLabel } from "./manual-accolades";
 
 const UNIQUE_VIOLATION = "23505";
+const UNDEFINED_TABLE = "42P01";
 export const ACCOLADE_LABEL_MAX = 40;
+
+export type AddProfileAccoladeResult =
+  | { ok: true; accolade: ProfileAccolade }
+  | { ok: false; reason: "duplicate" | "unavailable"; message: string };
+
+function isMissingAccoladesTableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const record = error as { code?: string; message?: string };
+  if (record.code === UNDEFINED_TABLE) return true;
+  const message = record.message?.toLowerCase() ?? "";
+  return (
+    message.includes("profile_accolades") &&
+    (message.includes("does not exist") || message.includes("could not find"))
+  );
+}
+
+function accoladesUnavailableMessage(error: unknown): string {
+  if (
+    error instanceof Error &&
+    error.message.includes("Supabase is not configured")
+  ) {
+    return "Database is not configured in this environment.";
+  }
+  if (isMissingAccoladesTableError(error)) {
+    return "Accolades storage is not set up yet. Run supabase/migrations/013_profile_accolades.sql in Supabase.";
+  }
+  return "Something went wrong. Please try again.";
+}
 
 export type ProfileAccolade = {
   id: number;
@@ -53,25 +82,41 @@ export async function addProfileAccolade(
   userId: number,
   label: string,
   grantedBy: number,
-): Promise<{ ok: true; accolade: ProfileAccolade } | { ok: false; reason: "duplicate" }> {
-  const { data, error } = await getSupabase()
-    .from("profile_accolades")
-    .insert({
-      user_id: userId,
-      label,
-      granted_by: grantedBy,
-    })
-    .select("id, user_id, label, granted_by, created_at")
-    .single();
+): Promise<AddProfileAccoladeResult> {
+  try {
+    const { data, error } = await getSupabase()
+      .from("profile_accolades")
+      .insert({
+        user_id: userId,
+        label,
+        granted_by: grantedBy,
+      })
+      .select("id, user_id, label, granted_by, created_at")
+      .single();
 
-  if (error) {
-    if (error.code === UNIQUE_VIOLATION) {
-      return { ok: false, reason: "duplicate" };
+    if (error) {
+      if (error.code === UNIQUE_VIOLATION) {
+        return {
+          ok: false,
+          reason: "duplicate",
+          message: "That accolade is already on this profile.",
+        };
+      }
+      return {
+        ok: false,
+        reason: "unavailable",
+        message: accoladesUnavailableMessage(error),
+      };
     }
-    throw error;
-  }
 
-  return { ok: true, accolade: rowToAccolade(data as ProfileAccoladeRow) };
+    return { ok: true, accolade: rowToAccolade(data as ProfileAccoladeRow) };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "unavailable",
+      message: accoladesUnavailableMessage(error),
+    };
+  }
 }
 
 export async function removeProfileAccolade(
