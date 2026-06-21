@@ -144,7 +144,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 
   const badges = computeBadges({
     role: target.role,
-    memberSince: target.memberSince,
+    discordJoinedAt: discordLive?.joinedAt ?? target.serverJoinDate,
   });
 
   const online = onlineStatus(target.lastActive);
