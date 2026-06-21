@@ -24,6 +24,8 @@ import {
 import { roleColorHex } from "./discord-roster";
 import { computeBadges } from "./badges";
 import { deriveRoleFromIds } from "./roles";
+import { canManageProfileAccolades } from "./accolades-auth";
+import { listProfileAccolades } from "./accolades-store";
 import { onlineStatus } from "./online";
 import { listApplicationsByUserId } from "./profile-store";
 import {
@@ -134,6 +136,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     viewerIsFollowing,
     followers,
     following,
+    manualAccolades,
   ] = await Promise.all([
     loadDiscordLive(discordId),
     listApplicationsByUserId(target.id),
@@ -142,6 +145,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     viewer ? isFollowing(viewer.id, target.id) : Promise.resolve(false),
     listFollowers(target.id),
     listFollowing(target.id),
+    listProfileAccolades(target.id),
   ]);
 
   const badgeRole =
@@ -151,10 +155,18 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const discordJoinedAt =
     discordLive?.joinedAt ?? target.serverJoinDate;
 
-  const badges = computeBadges({
-    role: badgeRole,
-    discordJoinedAt,
-  });
+  const badges = [
+    ...computeBadges({
+      role: badgeRole,
+      discordJoinedAt,
+    }),
+    ...manualAccolades.map((accolade) => ({
+      id: accolade.id,
+      label: accolade.label,
+      kind: "manual" as const,
+      color: null,
+    })),
+  ];
 
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);
@@ -190,6 +202,9 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     : false;
   const canViewApplications = isSelf || viewerIsStaff;
   const canViewNotifications = isSelf;
+  const canManageAccolades = viewer
+    ? canManageProfileAccolades(viewer.role, viewer.isWebmaster)
+    : false;
 
   const name = discordLive?.nickname ?? target.name;
 
@@ -223,6 +238,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       isFollowing: viewerIsFollowing,
       canViewApplications,
       canViewNotifications,
+      canManageAccolades,
     },
     applications: permittedApplications,
     followers: followersList,

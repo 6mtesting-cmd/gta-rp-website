@@ -1,7 +1,6 @@
 import type { ProfilePageData } from "@/lib/profile-types";
 import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
-import { ProfileBadges } from "@/components/profile/ProfileBadges";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
 import { formatDate } from "@/components/profile/format-date";
@@ -83,8 +82,11 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               >
                 {roleName}
               </span>
-            ) : null}
-            <ProfileBadges badges={profile.badges} />
+            ) : (
+              <span className="inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-zinc-400">
+                Member
+              </span>
+            )}
           </div>
 
           {bio ? (

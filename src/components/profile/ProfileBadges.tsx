@@ -85,6 +85,18 @@ export function ProfileBadges({ badges, className }: ProfileBadgesProps) {
           );
         }
 
+        if (badge.kind === "manual") {
+          return (
+            <span
+              key={badge.id ?? `${badge.label}-${index}`}
+              className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-xs font-medium text-cyan-100"
+            >
+              <span aria-hidden>✦</span>
+              {badge.label}
+            </span>
+          );
+        }
+
         return (
           <span
             key={`${badge.label}-${index}`}

@@ -72,6 +72,14 @@ export function roleLabel(role: string | null): string | null {
   return isStaffRole(role) ? formatRoleDisplay(role) : null;
 }
 
+// True when `role` is at least as senior as `minimum` in ROLE_HIERARCHY.
+export function hasRoleAtLeast(
+  role: string | null,
+  minimum: StaffRole,
+): boolean {
+  return roleRank(role) >= roleRank(minimum);
+}
+
 // Discord role ID per app role — overridable via DISCORD_ROLE_<KEY>_ID env vars,
 // with the current server's IDs as defaults. Config, not secret; read
 // defensively so this module is safe to import from client components too.

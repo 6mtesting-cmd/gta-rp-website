@@ -38,7 +38,10 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
       <ProfileHeader data={data} />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <ProfileSidebar profile={data.profile} />
+        <ProfileSidebar
+          profile={data.profile}
+          canManageAccolades={data.viewer.canManageAccolades}
+        />
         <ProfileTabs data={data} />
       </div>
     </PageContainer>

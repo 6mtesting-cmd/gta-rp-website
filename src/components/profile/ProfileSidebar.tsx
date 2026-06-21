@@ -1,10 +1,11 @@
 import { ContentCard } from "@/components/layout/ContentCard";
-import { ProfileBadges } from "@/components/profile/ProfileBadges";
+import { ProfileAccoladesSection } from "@/components/profile/ProfileAccoladesSection";
 import { formatDate } from "@/components/profile/format-date";
 import type { ProfileData } from "@/lib/profile-types";
 
 type ProfileSidebarProps = {
   profile: ProfileData;
+  canManageAccolades: boolean;
 };
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -16,8 +17,11 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ProfileSidebar({ profile }: ProfileSidebarProps) {
-  const { discord, badges } = profile;
+export function ProfileSidebar({
+  profile,
+  canManageAccolades,
+}: ProfileSidebarProps) {
+  const { discord, badges, discordId } = profile;
 
   return (
     <div className="space-y-6">
@@ -35,14 +39,11 @@ export function ProfileSidebar({ profile }: ProfileSidebarProps) {
         </dl>
       </ContentCard>
 
-      {badges.length > 0 ? (
-        <ContentCard className="p-5 sm:p-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-violet-400">
-            Accolades
-          </h2>
-          <ProfileBadges badges={badges} className="mt-3" />
-        </ContentCard>
-      ) : null}
+      <ProfileAccoladesSection
+        discordId={discordId}
+        badges={badges}
+        canManage={canManageAccolades}
+      />
     </div>
   );
 }

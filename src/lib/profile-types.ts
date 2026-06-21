@@ -4,13 +4,14 @@
 
 import type { StaffRole } from "./roles";
 
-export type ProfileBadgeKind = "role" | "computed";
+export type ProfileBadgeKind = "role" | "computed" | "manual";
 
 export type ProfileBadge = {
   label: string;
   kind: ProfileBadgeKind;
   color: string | null; // hex (#rrggbb) or null for a neutral badge
   role?: StaffRole; // highest synced staff role, when kind === "role"
+  id?: number; // manual accolades only
 };
 
 export type ProfileApplicationSummary = {
@@ -54,6 +55,7 @@ export type ProfileViewer = {
   isFollowing: boolean;
   canViewApplications: boolean; // owner, or senior staff (reviewer) viewing someone
   canViewNotifications: boolean; // owner only
+  canManageAccolades: boolean; // Community Director+ (or webmaster)
 };
 
 export type ProfileData = {
