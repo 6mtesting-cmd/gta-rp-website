@@ -4,6 +4,8 @@ import { siteConfig } from "@/lib/site-config";
 
 const footerLinks = [
   { href: "/about", label: "About" },
+  { href: "/rules", label: "Rules" },
+  { href: "/updates", label: "Updates" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },

@@ -37,7 +37,7 @@ const faqs = [
   {
     question: "What are the rules?",
     answer:
-      "Our full rules live in the Discord server. In short: be respectful, play in good faith, and keep the experience enjoyable for everyone. Breaking the rules can lead to warnings or removal from the community.",
+      "Our official roleplay rules are on the Rules page of this site — covering NVL, RDM, metagaming, NLR, and more. Read them before you play. Breaking the rules can lead to warnings, bans, or removal from the community.",
   },
   {
     question: "I found a bug or have a suggestion. What should I do?",

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -98,8 +100,11 @@ export default function AboutPage() {
                   Read the rules and create your character
                 </h3>
                 <p className="mt-1 text-sm text-zinc-400">
-                  Get familiar with how things work, then start shaping the
-                  character you want to play.
+                  Review our{" "}
+                  <Link href="/rules" className="text-violet-300 hover:text-violet-200">
+                    official roleplay rules
+                  </Link>
+                  , then start shaping the character you want to play.
                 </p>
               </div>
             </li>
