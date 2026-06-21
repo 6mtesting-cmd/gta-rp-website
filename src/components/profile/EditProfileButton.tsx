@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { EditableProfile, ProfileData } from "@/lib/profile-types";
+import {
+  formatMaxUploadSize,
+  MAX_AVATAR_BYTES,
+  MAX_BANNER_BYTES,
+} from "@/lib/profile-media-upload";
 
 type EditProfileButtonProps = {
   profile: ProfileData;
@@ -409,7 +414,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           <div className="block">
             <span className="text-sm font-medium text-zinc-300">Banner image</span>
             <p className="mt-1 text-xs text-zinc-500">
-              Upload a JPG, PNG, WebP, or GIF up to 5 MB.
+              Upload a JPG, PNG, WebP, or GIF up to {formatMaxUploadSize(MAX_BANNER_BYTES)}.
             </p>
 
             {bannerPreview ? (
@@ -459,8 +464,9 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           <div className="block">
             <span className="text-sm font-medium text-zinc-300">Profile photo</span>
             <p className="mt-1 text-xs text-zinc-500">
-              Upload a JPG, PNG, WebP, or GIF up to 2 MB. Removing resets to
-              your Discord avatar.
+              Upload a JPG, PNG, WebP, or GIF up to{" "}
+              {formatMaxUploadSize(MAX_AVATAR_BYTES)}. Removing resets to your
+              Discord avatar.
             </p>
 
             {avatarPreview ? (

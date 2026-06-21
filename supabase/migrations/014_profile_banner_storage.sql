@@ -4,7 +4,7 @@ VALUES (
   'profile-banners',
   'profile-banners',
   true,
-  5242880,
+  15728640,
   ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 )
 ON CONFLICT (id) DO NOTHING;

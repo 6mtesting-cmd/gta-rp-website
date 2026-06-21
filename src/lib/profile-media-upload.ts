@@ -3,8 +3,13 @@ import { getSupabase } from "@/lib/supabase";
 export const PROFILE_BANNER_BUCKET = "profile-banners";
 export const PROFILE_AVATAR_BUCKET = "profile-avatars";
 
-export const MAX_BANNER_BYTES = 5 * 1024 * 1024;
-export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+export const MAX_BANNER_BYTES = 15 * 1024 * 1024;
+export const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
+
+export function formatMaxUploadSize(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return Number.isInteger(mb) ? `${mb} MB` : `${mb.toFixed(1)} MB`;
+}
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -78,8 +83,9 @@ export async function uploadProfileMedia({
     throw new Error(`${label} must be a JPEG, PNG, WebP, or GIF image.`);
   }
   if (file.size > maxBytes) {
-    const limitMb = Math.round(maxBytes / (1024 * 1024));
-    throw new Error(`${label} must be ${limitMb} MB or smaller.`);
+    throw new Error(
+      `${label} must be ${formatMaxUploadSize(maxBytes)} or smaller.`,
+    );
   }
 
   const ext = EXT_BY_TYPE[file.type] ?? "jpg";
