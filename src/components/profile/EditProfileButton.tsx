@@ -9,6 +9,7 @@ import {
   MAX_AVATAR_BYTES,
   MAX_BANNER_BYTES,
 } from "@/lib/profile-media-upload";
+import { RECOMMENDED_BANNER_SIZE } from "@/lib/profile-image-display";
 
 type EditProfileButtonProps = {
   profile: ProfileData;
@@ -414,7 +415,9 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           <div className="block">
             <span className="text-sm font-medium text-zinc-300">Banner image</span>
             <p className="mt-1 text-xs text-zinc-500">
-              Upload a JPG, PNG, WebP, or GIF up to {formatMaxUploadSize(MAX_BANNER_BYTES)}.
+              Upload a JPG, PNG, WebP, or GIF up to{" "}
+              {formatMaxUploadSize(MAX_BANNER_BYTES)}. For best quality use{" "}
+              {RECOMMENDED_BANNER_SIZE}.
             </p>
 
             {bannerPreview ? (
