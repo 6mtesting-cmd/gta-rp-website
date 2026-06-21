@@ -23,7 +23,7 @@ import {
   type DiscordGuildMember,
 } from "./discord-oauth";
 import { roleColorHex } from "./discord-roster";
-import { computeBadges } from "./badges";
+import { computeBadges, resolveDiscordJoinDate } from "./badges";
 import { deriveRoleFromIds } from "./roles";
 import { canManageProfileAccolades } from "./accolades-auth";
 import { listProfileAccolades } from "./accolades-store";
@@ -157,12 +157,12 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     discordLive !== null
       ? deriveRoleFromIds(discordLive.roleIds)
       : target.role;
-  let discordJoinedAt = discordLive?.joinedAt ?? target.serverJoinDate;
+  let discordJoinedAt = resolveDiscordJoinDate(
+    discordLive?.joinedAt,
+    target.serverJoinDate,
+  );
   if (!discordJoinedAt) {
-    discordJoinedAt = await ensureUserDiscordJoinDate(
-      discordId,
-      target.serverJoinDate,
-    );
+    discordJoinedAt = await ensureUserDiscordJoinDate(discordId, null);
   }
 
   const badges = [
@@ -180,15 +180,24 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);
+    const syncedJoinDate = resolveDiscordJoinDate(
+      discordLive.joinedAt,
+      target.serverJoinDate,
+    );
     if (
       liveRole !== target.role ||
-      discordLive.joinedAt !== target.serverJoinDate
+      syncedJoinDate !== target.serverJoinDate
     ) {
       void patchUserDiscordSync(target.discordId, {
         role: liveRole,
-        serverJoinDate: discordLive.joinedAt,
+        serverJoinDate: syncedJoinDate,
       }).catch(() => {});
     }
+  } else if (!target.serverJoinDate && discordJoinedAt) {
+    void patchUserDiscordSync(target.discordId, {
+      role: target.role,
+      serverJoinDate: discordJoinedAt,
+    }).catch(() => {});
   }
 
   const online = onlineStatus(target.lastActive);

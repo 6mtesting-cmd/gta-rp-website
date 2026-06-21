@@ -160,7 +160,7 @@ export async function ensureUserDiscordJoinDate(
     return member.joined_at;
   } catch (error) {
     console.error("Failed to backfill Discord join date:", error);
-    return null;
+    return existing;
   }
 }
 
@@ -205,7 +205,7 @@ export async function syncUserRolesFromDiscord(
     id: discordId,
     name,
     role: deriveRoleFromIds(member.roles),
-    serverJoinDate: member.joined_at,
+    serverJoinDate: member.joined_at ?? existing?.serverJoinDate ?? null,
     image: resolveUserAvatar({
       userId: discordId,
       userAvatar: member.user.avatar,

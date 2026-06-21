@@ -13,6 +13,14 @@ export function accoladeRole(
   return role;
 }
 
+export function veteranEligibilityThreshold(
+  now = new Date(),
+): Date {
+  const threshold = new Date(now);
+  threshold.setUTCMonth(threshold.getUTCMonth() - VETERAN_TENURE_MONTHS);
+  return threshold;
+}
+
 export function qualifiesAsEarlySupporter(
   discordJoinedAt: string | null,
 ): boolean {
@@ -24,15 +32,21 @@ export function qualifiesAsEarlySupporter(
 
 export function qualifiesAsVeteran(
   discordJoinedAt: string | null,
-  now = Date.now(),
+  now = new Date(),
 ): boolean {
   if (!discordJoinedAt) return false;
   const joined = Date.parse(discordJoinedAt);
   if (Number.isNaN(joined)) return false;
 
-  const cutoff = new Date(now);
-  cutoff.setMonth(cutoff.getMonth() - VETERAN_TENURE_MONTHS);
-  return joined <= cutoff.getTime();
+  return joined <= veteranEligibilityThreshold(now).getTime();
+}
+
+// Prefer live Discord join date, but never discard a stored date when live is missing.
+export function resolveDiscordJoinDate(
+  liveJoinedAt: string | null | undefined,
+  storedJoinedAt: string | null | undefined,
+): string | null {
+  return liveJoinedAt ?? storedJoinedAt ?? null;
 }
 
 // Badges prefer live Discord data when the profile loader supplies it; stored
