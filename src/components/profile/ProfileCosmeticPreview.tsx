@@ -3,7 +3,7 @@ import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import { profileRankRingColor } from "@/components/profile/ProfileRankPills";
 import {
   ProfileThemeCard,
-  ProfileThemeOverlay,
+  ProfileThemePanel,
 } from "@/components/profile/ProfileThemeEffects";
 import type { ProfileFrameId, ProfileThemeId } from "@/lib/profile-cosmetics";
 import type { BannerStyle, ProfileData } from "@/lib/profile-types";
@@ -52,13 +52,10 @@ export function ProfileCosmeticPreview({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-background">
-      <ProfileThemeCard themeId={themeId}>
-        <div className="relative isolate">
-          <ProfileBanner banner={banner} className="h-32 sm:h-36 rounded-none" />
-          <ProfileThemeOverlay themeId={themeId} />
-        </div>
+      <ProfileThemeCard>
+        <ProfileBanner banner={banner} className="h-32 sm:h-36 rounded-none" />
 
-        <div className="px-4 pb-4">
+        <ProfileThemePanel themeId={themeId} className="px-4 pb-4">
           <div className="-mt-10">
             <ProfileAvatarWithFrame
               src={avatarSrc}
@@ -75,7 +72,7 @@ export function ProfileCosmeticPreview({
           <p className="mt-1 text-xs text-zinc-500">
             Live preview — save to apply to your profile
           </p>
-        </div>
+        </ProfileThemePanel>
       </ProfileThemeCard>
     </div>
   );

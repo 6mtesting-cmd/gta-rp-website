@@ -3,50 +3,36 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { ProfileThemeId } from "@/lib/profile-cosmetics";
 
-type ProfileThemeOverlayProps = {
-  themeId: ProfileThemeId;
-  className?: string;
-};
-
-export function ProfileThemeOverlay({
-  themeId,
-  className,
-}: ProfileThemeOverlayProps) {
-  if (themeId === "classic") return null;
-
-  return (
-    <div
-      aria-hidden
-      key={themeId}
-      className={cn(
-        "profile-theme-overlay pointer-events-none absolute inset-0 z-10",
-        `profile-theme-overlay--${themeId}`,
-        className,
-      )}
-    />
-  );
-}
-
-type ProfileThemeCardProps = {
+type ProfileThemePanelProps = {
   themeId: ProfileThemeId;
   className?: string;
   children: ReactNode;
 };
 
-export function ProfileThemeCard({
+/** Theme styling for the profile body below the banner (name, ranks, stats). */
+export function ProfileThemePanel({
   themeId,
   className,
   children,
-}: ProfileThemeCardProps) {
+}: ProfileThemePanelProps) {
   return (
     <div
       className={cn(
-        "profile-theme-card",
-        themeId !== "classic" && `profile-theme-card--${themeId}`,
+        "profile-theme-panel",
+        themeId !== "classic" && `profile-theme-panel--${themeId}`,
         className,
       )}
     >
-      {children}
+      <div className="relative z-[1]">{children}</div>
     </div>
   );
+}
+
+type ProfileThemeCardProps = {
+  className?: string;
+  children: ReactNode;
+};
+
+export function ProfileThemeCard({ className, children }: ProfileThemeCardProps) {
+  return <div className={cn("profile-theme-card", className)}>{children}</div>;
 }

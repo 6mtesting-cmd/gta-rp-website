@@ -4,7 +4,7 @@ import { ProfileAvatarWithFrame } from "@/components/profile/ProfileAvatarWithFr
 import { ProfileBanner } from "@/components/profile/ProfileBanner";
 import {
   ProfileThemeCard,
-  ProfileThemeOverlay,
+  ProfileThemePanel,
 } from "@/components/profile/ProfileThemeEffects";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
@@ -45,13 +45,10 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       className="overflow-hidden"
       innerClassName="overflow-hidden"
     >
-      <ProfileThemeCard themeId={activeThemeId}>
-        <div className="relative isolate">
-          <ProfileBanner banner={profile.bannerStyle} />
-          <ProfileThemeOverlay themeId={activeThemeId} />
-        </div>
+      <ProfileThemeCard>
+        <ProfileBanner banner={profile.bannerStyle} />
 
-        <div className="px-5 pb-6 sm:px-8">
+        <ProfileThemePanel themeId={activeThemeId} className="px-5 pb-6 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div className="-mt-14 sm:-mt-16">
               <ProfileAvatarWithFrame
@@ -126,7 +123,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             </span>
           </div>
         </div>
-        </div>
+        </ProfileThemePanel>
       </ProfileThemeCard>
     </RoleColorCardBorder>
   );
