@@ -5,7 +5,7 @@ export function SitePhaseBadge() {
   if (!notice) return null;
 
   return (
-    <span className="inline-flex shrink-0 rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+    <span className="inline-flex shrink-0 rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-violet-300">
       {notice.label}
     </span>
   );
@@ -16,12 +16,12 @@ export function SitePhaseBanner() {
   if (!notice) return null;
 
   return (
-    <div className="border-t border-amber-500/15 bg-amber-500/[0.07]">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-center text-xs leading-relaxed text-amber-100/90 sm:text-sm">
-        <span className="font-semibold uppercase tracking-wider text-amber-300">
+    <div className="border-t border-violet-500/15 bg-gradient-to-r from-violet-600/10 via-fuchsia-600/[0.07] to-violet-600/10">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-center text-xs leading-relaxed text-zinc-400 sm:text-sm">
+        <span className="font-semibold uppercase tracking-wider text-fuchsia-300">
           {notice.label}
         </span>
-        <span className="hidden text-amber-500/60 sm:inline" aria-hidden>
+        <span className="hidden text-violet-500/50 sm:inline" aria-hidden>
           ·
         </span>
         <span>{notice.message}</span>
