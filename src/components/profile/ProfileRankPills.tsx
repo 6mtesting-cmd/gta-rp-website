@@ -61,9 +61,9 @@ export function ProfileRankPills({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {staffRank ? <RankPill team="Staff" rank={staffRank} /> : null}
-      {ogRank ? <RankPill team="Staff" rank={ogRank} /> : null}
       {leoRank ? <RankPill team="LEO" rank={leoRank} /> : null}
       {dojRank ? <RankPill team="DOJ" rank={dojRank} /> : null}
+      {ogRank ? <RankPill team="Staff" rank={ogRank} /> : null}
     </div>
   );
 }

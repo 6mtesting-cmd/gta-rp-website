@@ -49,7 +49,7 @@ export function ProfileSidebar({
   grantorRole,
   grantorIsWebmaster,
 }: ProfileSidebarProps) {
-  const { badges, discordId, staffRank, leoRank, dojRank, electedOfficial, ogRank } =
+  const { badges, discordId, staffRank, leoRank, dojRank, electedOfficial } =
     profile;
 
   return (
@@ -64,13 +64,6 @@ export function ProfileSidebar({
               label="Staff rank"
               value={staffRank.name}
               valueStyle={rankTextStyle(staffRank.color)}
-            />
-          ) : null}
-          {ogRank ? (
-            <InfoRow
-              label="OG"
-              value={ogRank.name}
-              valueStyle={rankTextStyle(ogRank.color)}
             />
           ) : null}
           {leoRank ? (
@@ -94,7 +87,7 @@ export function ProfileSidebar({
               valueStyle={rankTextStyle(electedOfficial.color)}
             />
           ) : null}
-          {!staffRank && !leoRank && !dojRank && !electedOfficial && !ogRank ? (
+          {!staffRank && !leoRank && !dojRank && !electedOfficial ? (
             <InfoRow label="Role" value="Member" />
           ) : null}
           <InfoRow label="Member since" value={formatDate(profile.memberSince)} />
