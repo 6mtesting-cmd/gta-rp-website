@@ -21,10 +21,10 @@ type RankPillProps = {
 };
 
 const TEAM_ACCENTS: Record<RankPillProps["team"], string> = {
-  Staff: "border-violet-500/25 bg-violet-500/[0.06]",
-  LEO: "border-sky-500/25 bg-sky-500/[0.06]",
-  DOJ: "border-amber-500/25 bg-amber-500/[0.06]",
-  Elected: "border-rose-500/25 bg-rose-500/[0.06]",
+  Staff: "border-violet-500/30 bg-violet-950/70 text-violet-100",
+  LEO: "border-sky-500/30 bg-sky-950/70 text-sky-100",
+  DOJ: "border-amber-500/30 bg-amber-950/70 text-amber-100",
+  Elected: "border-rose-500/30 bg-rose-950/70 text-rose-100",
 };
 
 function RankPill({ team, rank }: RankPillProps) {
@@ -34,7 +34,7 @@ function RankPill({ team, rank }: RankPillProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "profile-rank-pill inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium backdrop-blur-sm",
         colorStyle ? null : TEAM_ACCENTS[team],
       )}
       style={colorStyle}

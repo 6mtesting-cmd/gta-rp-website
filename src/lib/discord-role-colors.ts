@@ -65,9 +65,9 @@ export function roleColorPillStyle(
   return {
     "--staff-role-color": color,
     color: "var(--staff-role-color)",
-    borderColor: "color-mix(in srgb, var(--staff-role-color) 33%, transparent)",
+    borderColor: "color-mix(in srgb, var(--staff-role-color) 40%, transparent)",
     backgroundColor:
-      "color-mix(in srgb, var(--staff-role-color) 8%, transparent)",
+      "color-mix(in srgb, var(--staff-role-color) 18%, rgb(7 7 11 / 0.82))",
   } as CSSProperties;
 }
 

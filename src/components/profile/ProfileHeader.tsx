@@ -48,7 +48,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       <ProfileThemeCard>
         <ProfileBanner banner={profile.bannerStyle} />
 
-        <ProfileThemePanel themeId={activeThemeId} className="px-5 pb-6 sm:px-8">
+        <ProfileThemePanel themeId={activeThemeId} className="px-5 pb-6 pt-0 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div className="-mt-14 sm:-mt-16">
               <ProfileAvatarWithFrame
@@ -60,7 +60,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               />
             </div>
 
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
             {profile.isClassified ? <ProfileClassifiedCard compact /> : null}
             {viewer.isSelf ? (
               <EditProfileButton profile={profile} />
@@ -78,10 +78,10 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
                 Sign in to follow
               </a>
             )}
+            </div>
           </div>
-        </div>
 
-        <div className="mt-4">
+          <div className="mt-4">
           <h1 className="text-2xl font-bold tracking-tight">
             <RedactedName
               name={profile.displayName}
@@ -122,7 +122,7 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               Joined {formatDate(profile.memberSince)}
             </span>
           </div>
-        </div>
+          </div>
         </ProfileThemePanel>
       </ProfileThemeCard>
     </RoleColorCardBorder>
