@@ -35,7 +35,6 @@ import {
 } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
 import {
-  buildProfileShowcase,
   getUnlockedFrames,
   getUnlockedThemes,
   resolveEquippedFrame,
@@ -44,7 +43,6 @@ import {
   type ProfileFrameId,
   type ProfileThemeId,
 } from "./profile-cosmetics";
-import { isCourtDevEnabled } from "./court-dev-guard";
 import { listRosterMembershipsForDiscordId } from "./rosters-store";
 import {
   resolveProfileDojRank,
@@ -389,13 +387,6 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const grantorRole = canManageAccolades && viewer ? viewer.role : null;
   const grantorIsWebmaster = Boolean(canManageAccolades && viewer?.isWebmaster);
 
-  const showcase = buildProfileShowcase({
-    badges,
-    rosters: rosterMemberships,
-    applicationCount: canViewApplications ? applications.length : null,
-    showCourtLink: isSelf && isCourtDevEnabled(),
-  });
-
   const name = discordLive?.nickname ?? target.name;
   const displayName = resolveDisplayName(
     name,
@@ -458,7 +449,6 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       theme,
       unlockedFrames,
       unlockedThemes,
-      showcase,
     },
     viewer: {
       isAuthenticated,

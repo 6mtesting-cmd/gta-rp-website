@@ -3,11 +3,17 @@ import { getOgRoleIds } from "./discord-og";
 import { getPoliceRoleIds } from "./discord-police";
 import { roleColorHex } from "./discord-roster";
 import { getStaffRoleIds } from "./discord-staff";
-import { formatRoleDisplay, isStaffRole, type StaffRole } from "./roles";
+import {
+  formatRoleDisplay,
+  getDiscordRoles,
+  isStaffRole,
+  type StaffRole,
+} from "./roles";
 
 export type ProfileRank = {
   name: string;
   color: string | null;
+  roleId?: string | null;
 };
 
 type GuildRoleLike = {
@@ -34,6 +40,7 @@ export function resolveTopRankInRoleSet(
   return {
     name: top.name,
     color: roleColorHex(top.color),
+    roleId: top.id,
   };
 }
 
@@ -54,6 +61,7 @@ export function resolveProfileStaffRank(
   return {
     name: formatRoleDisplay(storedRole),
     color: null,
+    roleId: getDiscordRoles()[storedRole],
   };
 }
 
@@ -106,5 +114,6 @@ export function storedStaffRank(storedRole: string | null): ProfileRank | null {
   return {
     name: formatRoleDisplay(storedRole),
     color: null,
+    roleId: getDiscordRoles()[storedRole],
   };
 }

@@ -1,5 +1,9 @@
 import { cn } from "@/lib/cn";
 import { roleColorPillStyle } from "@/lib/discord-role-colors";
+import {
+  MEMBER_RANK_EMOJI,
+  resolveProfileRankEmoji,
+} from "@/lib/profile-rank-emojis";
 import type { ProfileRank } from "@/lib/profile-types";
 
 type ProfileRankPillsProps = {
@@ -23,16 +27,22 @@ const TEAM_ACCENTS: Record<RankPillProps["team"], string> = {
 
 function RankPill({ team, rank }: RankPillProps) {
   const colorStyle = roleColorPillStyle(rank.color);
+  const emoji = resolveProfileRankEmoji(rank);
 
   return (
     <span
       className={cn(
-        "inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
         colorStyle ? null : TEAM_ACCENTS[team],
       )}
       style={colorStyle}
       suppressHydrationWarning
     >
+      {emoji ? (
+        <span aria-hidden className="text-[0.85em] leading-none">
+          {emoji}
+        </span>
+      ) : null}
       {rank.name}
     </span>
   );
@@ -49,10 +59,13 @@ export function ProfileRankPills({
     return (
       <span
         className={cn(
-          "inline-flex rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-zinc-400",
+          "inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-zinc-400",
           className,
         )}
       >
+        <span aria-hidden className="text-[0.85em] leading-none">
+          {MEMBER_RANK_EMOJI}
+        </span>
         Member
       </span>
     );

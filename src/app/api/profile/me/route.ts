@@ -54,6 +54,20 @@ export async function PATCH(request: Request) {
     await updateProfile(session.userId, result.value);
   } catch (error) {
     console.error("Failed to update profile:", error);
+    const message =
+      error instanceof Error ? error.message.toLowerCase() : "";
+    if (
+      message.includes("profile_frame_id") ||
+      message.includes("profile_theme_id")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Profile cosmetics are not set up in the database yet. Run migration 018_profile_cosmetics.sql in Supabase.",
+        },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Something went wrong. Please try again." },
       { status: 500 },

@@ -6,7 +6,11 @@ import { useRouter } from "next/navigation";
 import type { EditableProfile, ProfileData } from "@/lib/profile-types";
 import { ProfileCosmeticPicker } from "@/components/profile/ProfileCosmeticPicker";
 import { ProfileCosmeticPreview } from "@/components/profile/ProfileCosmeticPreview";
-import type { ProfileFrameId, ProfileThemeId } from "@/lib/profile-cosmetics";
+import {
+  buildProfileCosmeticPatch,
+  type ProfileFrameId,
+  type ProfileThemeId,
+} from "@/lib/profile-cosmetics";
 import { cn } from "@/lib/cn";
 import {
   formatMaxUploadSize,
@@ -76,10 +80,10 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const [coverImage, setCoverImage] = useState(profile.coverImage ?? "");
   const [customImage, setCustomImage] = useState(profile.customImage ?? "");
   const [profileFrameId, setProfileFrameId] = useState<ProfileFrameId>(
-    profile.profileFrameId ?? profile.frame.id,
+    profile.frame.id,
   );
   const [profileThemeId, setProfileThemeId] = useState<ProfileThemeId>(
-    profile.profileThemeId ?? profile.theme.id,
+    profile.theme.id,
   );
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
@@ -148,17 +152,15 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
       next.customImage = trimmedAvatar === "" ? null : trimmedAvatar;
     }
 
-    if (
-      profileFrameId !== (profile.profileFrameId ?? profile.frame.id)
-    ) {
-      next.profileFrameId = profileFrameId;
-    }
-
-    if (
-      profileThemeId !== (profile.profileThemeId ?? profile.theme.id)
-    ) {
-      next.profileThemeId = profileThemeId;
-    }
+    Object.assign(
+      next,
+      buildProfileCosmeticPatch(
+        profileFrameId,
+        profileThemeId,
+        profile.profileFrameId,
+        profile.profileThemeId,
+      ),
+    );
 
     return next;
   }

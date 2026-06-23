@@ -7,7 +7,7 @@ import {
   qualifiesAsVeteran,
   resolveDiscordJoinDate,
 } from "./badges";
-import type { ProfileBadge, ProfileRank } from "./profile-types";
+import type { EditableProfile, ProfileBadge, ProfileRank } from "./profile-types";
 import { hasRoleAtLeast, type StaffRole } from "./roles";
 
 export type ProfileFrameId =
@@ -49,20 +49,6 @@ export type ProfileCosmeticContext = {
   ogRank: ProfileRank | null;
   discordJoinedAt: string | null;
   rosterSlugs: string[];
-};
-
-export type ProfileShowcaseRoster = {
-  slug: string;
-  name: string;
-  rank: string | null;
-};
-
-export type ProfileShowcaseData = {
-  accoladeCount: number;
-  highlightAccolades: string[];
-  rosters: ProfileShowcaseRoster[];
-  applicationCount: number | null;
-  showCourtLink: boolean;
 };
 
 const FRAMES: ProfileFrameDef[] = [
@@ -288,25 +274,6 @@ export function isValidProfileThemeId(value: string): value is ProfileThemeId {
   return THEMES.some((theme) => theme.id === value);
 }
 
-export function buildProfileShowcase(input: {
-  badges: ProfileBadge[];
-  rosters: ProfileShowcaseRoster[];
-  applicationCount: number | null;
-  showCourtLink: boolean;
-}): ProfileShowcaseData {
-  const visibleBadges = input.badges.filter(
-    (badge) => badge.kind !== "classified" && !isRedactedAccolade(badge.label),
-  );
-
-  return {
-    accoladeCount: visibleBadges.length,
-    highlightAccolades: visibleBadges.slice(0, 4).map((badge) => badge.label),
-    rosters: input.rosters,
-    applicationCount: input.applicationCount,
-    showCourtLink: input.showCourtLink,
-  };
-}
-
 export function validateCosmeticPatch(
   patch: {
     profileFrameId?: string | null;
@@ -315,18 +282,39 @@ export function validateCosmeticPatch(
   ctx: ProfileCosmeticContext,
 ): string | null {
   if (
-    patch.profileFrameId &&
+    "profileFrameId" in patch &&
+    patch.profileFrameId != null &&
     !isFrameUnlocked(patch.profileFrameId as ProfileFrameId, ctx)
   ) {
     return "That profile frame is locked.";
   }
 
   if (
-    patch.profileThemeId &&
+    "profileThemeId" in patch &&
+    patch.profileThemeId != null &&
     !isThemeUnlocked(patch.profileThemeId as ProfileThemeId, ctx)
   ) {
     return "That profile theme is locked.";
   }
 
   return null;
+}
+
+export function buildProfileCosmeticPatch(
+  selectedFrameId: ProfileFrameId,
+  selectedThemeId: ProfileThemeId,
+  storedFrameId: ProfileFrameId | null,
+  storedThemeId: ProfileThemeId | null,
+): Pick<EditableProfile, "profileFrameId" | "profileThemeId"> {
+  const patch: Pick<EditableProfile, "profileFrameId" | "profileThemeId"> = {};
+
+  if (selectedFrameId !== storedFrameId) {
+    patch.profileFrameId = selectedFrameId;
+  }
+
+  if (selectedThemeId !== storedThemeId) {
+    patch.profileThemeId = selectedThemeId;
+  }
+
+  return patch;
 }

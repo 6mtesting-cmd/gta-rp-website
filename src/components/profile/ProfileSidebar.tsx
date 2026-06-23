@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 
 import { ContentCard } from "@/components/layout/ContentCard";
 import { ProfileAccoladesSection } from "@/components/profile/ProfileAccoladesSection";
-import { ProfileShowcase } from "@/components/profile/ProfileShowcase";
 import { formatDate } from "@/components/profile/format-date";
 import type { StaffRole } from "@/lib/roles";
 import type { ProfileData } from "@/lib/profile-types";
@@ -55,8 +54,6 @@ export function ProfileSidebar({
 
   return (
     <div className="space-y-6">
-      <ProfileShowcase profile={profile} />
-
       <ContentCard className="p-5 sm:p-6">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-violet-400">
           Details

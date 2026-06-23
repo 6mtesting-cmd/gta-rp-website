@@ -5,7 +5,6 @@
 import type {
   ProfileFrameDef,
   ProfileFrameId,
-  ProfileShowcaseData,
   ProfileThemeDef,
   ProfileThemeId,
 } from "./profile-cosmetics";
@@ -136,7 +135,6 @@ export type ProfileData = {
   theme: ProfileThemeDef;
   unlockedFrames: ProfileFrameDef[];
   unlockedThemes: ProfileThemeDef[];
-  showcase: ProfileShowcaseData;
 };
 
 export type ProfilePageData = {
