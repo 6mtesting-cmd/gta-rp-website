@@ -107,9 +107,7 @@ select option {
 
 .profile-avatar-frame {
   position: relative;
-  z-index: 1;
   display: inline-flex;
-  overflow: visible;
 }
 
 .profile-avatar-frame::before,
