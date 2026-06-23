@@ -1,0 +1,43 @@
+import type { CSSProperties } from "react";
+
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { cn } from "@/lib/cn";
+import type { ProfileFrameId } from "@/lib/profile-cosmetics";
+
+type ProfileAvatarWithFrameProps = {
+  src: string;
+  alt: string;
+  ringColor: string | null;
+  isOnline: boolean;
+  frameId: ProfileFrameId;
+  size?: number;
+};
+
+export function ProfileAvatarWithFrame({
+  src,
+  alt,
+  ringColor,
+  isOnline,
+  frameId,
+  size = 112,
+}: ProfileAvatarWithFrameProps) {
+  return (
+    <div
+      className={cn("profile-avatar-frame", `profile-avatar-frame--${frameId}`)}
+      style={
+        ringColor
+          ? ({ "--profile-frame-color": ringColor } as CSSProperties)
+          : undefined
+      }
+      suppressHydrationWarning
+    >
+      <ProfileAvatar
+        src={src}
+        alt={alt}
+        ringColor={frameId === "none" ? ringColor : null}
+        isOnline={isOnline}
+        size={size}
+      />
+    </div>
+  );
+}

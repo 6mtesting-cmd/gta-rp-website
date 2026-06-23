@@ -1,7 +1,11 @@
 import type { ProfilePageData } from "@/lib/profile-types";
 import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
+import { ProfileAvatarWithFrame } from "@/components/profile/ProfileAvatarWithFrame";
 import { ProfileBanner } from "@/components/profile/ProfileBanner";
-import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import {
+  ProfileThemeCard,
+  ProfileThemeOverlay,
+} from "@/components/profile/ProfileThemeEffects";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
 import { ProfileClassifiedCard } from "@/components/profile/ProfileClassifiedCard";
@@ -40,18 +44,23 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       className="overflow-hidden"
       innerClassName="overflow-hidden"
     >
-      <ProfileBanner banner={profile.bannerStyle} />
+      <ProfileThemeCard themeId={profile.theme.id}>
+        <div className="relative">
+          <ProfileBanner banner={profile.bannerStyle} />
+          <ProfileThemeOverlay themeId={profile.theme.id} />
+        </div>
 
-      <div className="px-5 pb-6 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <div className="-mt-14 sm:-mt-16">
-            <ProfileAvatar
-              src={profile.effectiveAvatar}
-              alt={profile.displayName}
-              ringColor={ringColor}
-              isOnline={profile.online.isOnline}
-            />
-          </div>
+        <div className="px-5 pb-6 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div className="-mt-14 sm:-mt-16">
+              <ProfileAvatarWithFrame
+                src={profile.effectiveAvatar}
+                alt={profile.displayName}
+                ringColor={ringColor}
+                isOnline={profile.online.isOnline}
+                frameId={profile.frame.id}
+              />
+            </div>
 
           <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
             {profile.isClassified ? <ProfileClassifiedCard compact /> : null}
@@ -115,7 +124,8 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             </span>
           </div>
         </div>
-      </div>
+        </div>
+      </ProfileThemeCard>
     </RoleColorCardBorder>
   );
 }

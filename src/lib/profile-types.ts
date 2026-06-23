@@ -2,9 +2,14 @@
 // shapes; the page and components consume them. Keep this the single source of
 // truth so server and client stay in sync.
 
-import type { ProfileRank } from "./profile-ranks";
+import type {
+  ProfileFrameDef,
+  ProfileShowcaseData,
+  ProfileThemeDef,
+} from "./profile-cosmetics";
 import type { StaffRole } from "./roles";
 
+import type { ProfileRank } from "./profile-ranks";
 export type { ProfileRank } from "./profile-ranks";
 
 export type ProfileBadgeKind = "role" | "computed" | "manual" | "classified";
@@ -110,6 +115,8 @@ export type ProfileData = {
   coverColor: string | null;
   coverImage: string | null;
   bannerImage: string | null;
+  profileFrameId: string | null;
+  profileThemeId: string | null;
   memberSince: string | null; // community join date (ISO)
   lastActive: string | null;
   discord: ProfileDiscordLive;
@@ -123,6 +130,11 @@ export type ProfileData = {
   online: OnlineStatus;
   stats: { followers: number; following: number };
   bannerStyle: BannerStyle;
+  frame: ProfileFrameDef;
+  theme: ProfileThemeDef;
+  unlockedFrames: ProfileFrameDef[];
+  unlockedThemes: ProfileThemeDef[];
+  showcase: ProfileShowcaseData;
 };
 
 export type ProfilePageData = {
@@ -139,4 +151,6 @@ export type EditableProfile = {
   coverColor?: string | null;
   coverImage?: string | null;
   customImage?: string | null;
+  profileFrameId?: string | null;
+  profileThemeId?: string | null;
 };

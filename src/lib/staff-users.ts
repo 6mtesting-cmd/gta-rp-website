@@ -15,6 +15,8 @@ export type StaffUser = {
   coverColor: string | null;
   coverImage: string | null;
   bannerImage: string | null;
+  profileFrameId: string | null;
+  profileThemeId: string | null;
   isBanned: boolean;
   isWebmaster: boolean;
   serverJoinDate: string | null;
@@ -37,6 +39,8 @@ type StaffUserRow = {
   cover_color: string | null;
   cover_image: string | null;
   banner_image: string | null;
+  profile_frame_id: string | null;
+  profile_theme_id: string | null;
   is_banned: boolean;
   is_webmaster: boolean;
   server_join_date: string | null;
@@ -60,6 +64,8 @@ function rowToUser(row: StaffUserRow): StaffUser {
     coverColor: row.cover_color,
     coverImage: row.cover_image,
     bannerImage: row.banner_image,
+    profileFrameId: row.profile_frame_id,
+    profileThemeId: row.profile_theme_id,
     isBanned: row.is_banned,
     isWebmaster: row.is_webmaster,
     serverJoinDate: row.server_join_date,

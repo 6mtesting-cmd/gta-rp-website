@@ -6,8 +6,10 @@ import type {
   ProfileDiscordLive,
   ProfilePageData,
   ProfileUserCard,
+  ProfileBadge,
 } from "./profile-types";
 import { resolveProfileBannerStyle } from "./profile-types";
+import type { ProfileRank } from "./profile-ranks";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
 import { hasPermission } from "./permissions";
 import {
@@ -32,6 +34,16 @@ import {
   isClassifiedInDirectory,
 } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
+import {
+  buildProfileShowcase,
+  getUnlockedFrames,
+  getUnlockedThemes,
+  resolveEquippedFrame,
+  resolveEquippedTheme,
+  type ProfileCosmeticContext,
+} from "./profile-cosmetics";
+import { isCourtDevEnabled } from "./court-dev-guard";
+import { listRosterMembershipsForDiscordId } from "./rosters-store";
 import {
   resolveProfileDojRank,
   resolveProfileElectedOfficial,
@@ -163,6 +175,72 @@ function highestMatchingRole(
   return matched[0] ?? null;
 }
 
+function buildCosmeticContext(input: {
+  role: ReturnType<typeof deriveRoleFromIds>;
+  badges: ProfileBadge[];
+  staffRank: ProfileRank | null;
+  leoRank: ProfileRank | null;
+  dojRank: ProfileRank | null;
+  ogRank: ProfileRank | null;
+  discordJoinedAt: string | null;
+  rosterSlugs: string[];
+}): ProfileCosmeticContext {
+  return {
+    role: input.role,
+    badges: input.badges,
+    staffRank: input.staffRank,
+    leoRank: input.leoRank,
+    dojRank: input.dojRank,
+    ogRank: input.ogRank,
+    discordJoinedAt: input.discordJoinedAt,
+    rosterSlugs: input.rosterSlugs,
+  };
+}
+
+export async function loadProfileCosmeticContextForUser(
+  discordId: string,
+  userId: number,
+): Promise<ProfileCosmeticContext | null> {
+  const target = await getStaffUserByDiscordId(discordId);
+  if (!target || target.id !== userId) return null;
+
+  const [discordLive, manualAccolades, rosters] = await Promise.all([
+    loadDiscordLive(discordId),
+    listProfileAccolades(userId),
+    listRosterMembershipsForDiscordId(discordId),
+  ]);
+
+  const badgeRole =
+    discordLive !== null ? deriveRoleFromIds(discordLive.roleIds) : target.role;
+  const discordJoinedAt = resolveDiscordJoinDate(
+    discordLive?.joinedAt,
+    target.serverJoinDate,
+  );
+
+  const badges = [
+    ...computeBadges({ role: badgeRole, discordJoinedAt }),
+    ...manualAccolades.map((accolade) => ({
+      id: accolade.id,
+      label: accolade.label,
+      kind: isRedactedAccolade(accolade.label)
+        ? ("classified" as const)
+        : ("manual" as const),
+      color: null,
+    })),
+  ];
+
+  return buildCosmeticContext({
+    role: badgeRole,
+    badges,
+    staffRank: discordLive?.staffRank ?? storedStaffRank(badgeRole),
+    leoRank: discordLive?.leoRank ?? null,
+    dojRank: discordLive?.dojRank ?? null,
+    ogRank: discordLive?.ogRank ?? null,
+    discordJoinedAt,
+    rosterSlugs: rosters.map((roster) => roster.slug),
+  });
+}
+
 // Wrapped in React cache() so generateMetadata and the page render share one
 // result per request instead of doubling the Discord/DB work.
 export const loadProfilePageData = cache(async function loadProfilePageData(
@@ -183,6 +261,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     following,
     manualAccolades,
     guildDirectory,
+    rosterMemberships,
   ] = await Promise.all([
     loadDiscordLive(discordId),
     listApplicationsByUserId(target.id),
@@ -193,6 +272,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     listFollowing(target.id),
     listProfileAccolades(target.id),
     getGuildDirectory(),
+    listRosterMembershipsForDiscordId(discordId),
   ]);
 
   const badgeRole =
@@ -307,6 +387,13 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const grantorRole = canManageAccolades && viewer ? viewer.role : null;
   const grantorIsWebmaster = Boolean(canManageAccolades && viewer?.isWebmaster);
 
+  const showcase = buildProfileShowcase({
+    badges,
+    rosters: rosterMemberships,
+    applicationCount: canViewApplications ? applications.length : null,
+    showCourtLink: isSelf && isCourtDevEnabled(),
+  });
+
   const name = discordLive?.nickname ?? target.name;
   const displayName = resolveDisplayName(
     name,
@@ -322,6 +409,22 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const followersList = enrichProfileUserCards(followers, guildDirectory);
   const followingList = enrichProfileUserCards(following, guildDirectory);
 
+  const cosmeticContext = buildCosmeticContext({
+    role: badgeRole,
+    badges,
+    staffRank,
+    leoRank,
+    dojRank,
+    ogRank,
+    discordJoinedAt,
+    rosterSlugs: rosterMemberships.map((roster) => roster.slug),
+  });
+
+  const frame = resolveEquippedFrame(target.profileFrameId, cosmeticContext);
+  const theme = resolveEquippedTheme(target.profileThemeId, cosmeticContext);
+  const unlockedFrames = getUnlockedFrames(cosmeticContext);
+  const unlockedThemes = getUnlockedThemes(cosmeticContext);
+
   return {
     profile: {
       discordId: target.discordId,
@@ -334,6 +437,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       coverColor: target.coverColor,
       coverImage: target.coverImage,
       bannerImage: syncedBannerImage,
+      profileFrameId: target.profileFrameId,
+      profileThemeId: target.profileThemeId,
       memberSince: target.memberSince,
       lastActive: target.lastActive,
       discord: discordLive,
@@ -347,6 +452,11 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       online,
       stats: { followers: followersCount, following: followingCount },
       bannerStyle,
+      frame,
+      theme,
+      unlockedFrames,
+      unlockedThemes,
+      showcase,
     },
     viewer: {
       isAuthenticated,

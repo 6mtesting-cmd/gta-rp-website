@@ -80,6 +80,35 @@ export async function getRosterById(id: number): Promise<Roster | null> {
   return data ? rowToRoster(data as RosterRow) : null;
 }
 
+export type RosterMembershipSummary = {
+  slug: string;
+  name: string;
+  rank: string | null;
+};
+
+export async function listRosterMembershipsForDiscordId(
+  discordId: string,
+): Promise<RosterMembershipSummary[]> {
+  const { data, error } = await getSupabase()
+    .from("roster_members")
+    .select("rank, rosters!inner(slug, name)")
+    .eq("discord_id", discordId)
+    .eq("hidden", false);
+
+  if (error) throw error;
+
+  return (
+    (data ?? []) as Array<{
+      rank: string | null;
+      rosters: { slug: string; name: string };
+    }>
+  ).map((row) => ({
+    slug: row.rosters.slug,
+    name: row.rosters.name,
+    rank: row.rank,
+  }));
+}
+
 function slugify(name: string): string {
   return name
     .toLowerCase()

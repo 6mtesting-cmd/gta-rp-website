@@ -1,5 +1,9 @@
 import type { EditableProfile } from "./profile-types";
 import { isProfileAvatarStorageUrl } from "./profile-media-upload";
+import {
+  isValidProfileFrameId,
+  isValidProfileThemeId,
+} from "./profile-cosmetics";
 import { containsProfanity } from "./profanity";
 
 // Trusted hosts allowed for the user-supplied custom avatar (customImage).
@@ -123,6 +127,28 @@ export function validateEditableProfile(input: unknown): ValidationResult {
         ok: false,
         error: "Custom image must be uploaded or hosted on an approved image host.",
       };
+    }
+  }
+
+  if ("profileFrameId" in body) {
+    const raw = body.profileFrameId;
+    if (raw === null) {
+      value.profileFrameId = null;
+    } else if (typeof raw === "string" && isValidProfileFrameId(raw)) {
+      value.profileFrameId = raw;
+    } else {
+      return { ok: false, error: "Invalid profile frame selection." };
+    }
+  }
+
+  if ("profileThemeId" in body) {
+    const raw = body.profileThemeId;
+    if (raw === null) {
+      value.profileThemeId = null;
+    } else if (typeof raw === "string" && isValidProfileThemeId(raw)) {
+      value.profileThemeId = raw;
+    } else {
+      return { ok: false, error: "Invalid profile theme selection." };
     }
   }
 

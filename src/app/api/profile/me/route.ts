@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { getStaffSession } from "@/lib/admin-auth";
+import { loadProfileCosmeticContextForUser } from "@/lib/profile-page-data";
+import { validateCosmeticPatch } from "@/lib/profile-cosmetics";
 import { validateEditableProfile } from "@/lib/profile-validation";
 import { updateProfile } from "@/lib/profile-store";
 
@@ -28,6 +30,24 @@ export async function PATCH(request: Request) {
   const result = validateEditableProfile(body);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
+  }
+
+  if (
+    "profileFrameId" in result.value ||
+    "profileThemeId" in result.value
+  ) {
+    const cosmeticContext = await loadProfileCosmeticContextForUser(
+      session.discordId,
+      session.userId,
+    );
+    if (!cosmeticContext) {
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+    }
+
+    const cosmeticError = validateCosmeticPatch(result.value, cosmeticContext);
+    if (cosmeticError) {
+      return NextResponse.json({ error: cosmeticError }, { status: 400 });
+    }
   }
 
   try {

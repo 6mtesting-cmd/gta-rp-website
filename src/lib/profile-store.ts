@@ -16,6 +16,12 @@ export async function updateProfile(
   if ("coverColor" in patch) update.cover_color = patch.coverColor ?? null;
   if ("coverImage" in patch) update.cover_image = patch.coverImage ?? null;
   if ("customImage" in patch) update.custom_image = patch.customImage ?? null;
+  if ("profileFrameId" in patch) {
+    update.profile_frame_id = patch.profileFrameId ?? null;
+  }
+  if ("profileThemeId" in patch) {
+    update.profile_theme_id = patch.profileThemeId ?? null;
+  }
 
   if (Object.keys(update).length === 0) return;
 

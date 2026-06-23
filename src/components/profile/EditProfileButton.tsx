@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { EditableProfile, ProfileData } from "@/lib/profile-types";
+import { ProfileCosmeticPicker } from "@/components/profile/ProfileCosmeticPicker";
 import {
   formatMaxUploadSize,
   MAX_AVATAR_BYTES,
@@ -71,6 +72,8 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const [coverColor, setCoverColor] = useState(profile.coverColor ?? "");
   const [coverImage, setCoverImage] = useState(profile.coverImage ?? "");
   const [customImage, setCustomImage] = useState(profile.customImage ?? "");
+  const [profileFrameId, setProfileFrameId] = useState(profile.frame.id);
+  const [profileThemeId, setProfileThemeId] = useState(profile.theme.id);
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -136,6 +139,14 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
         return { error: "Avatar must be uploaded from your device." };
       }
       next.customImage = trimmedAvatar === "" ? null : trimmedAvatar;
+    }
+
+    if (profile.frame.id !== profileFrameId) {
+      next.profileFrameId = profileFrameId;
+    }
+
+    if (profile.theme.id !== profileThemeId) {
+      next.profileThemeId = profileThemeId;
     }
 
     return next;
@@ -529,6 +540,22 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
               ) : null}
             </div>
           </div>
+
+          <ProfileCosmeticPicker
+            label="Avatar frame"
+            description="Unlock more frames through roles, rosters, and accolades."
+            items={profile.unlockedFrames}
+            selectedId={profileFrameId}
+            onSelect={setProfileFrameId}
+          />
+
+          <ProfileCosmeticPicker
+            label="Profile theme"
+            description="Banner and card effects you have unlocked."
+            items={profile.unlockedThemes}
+            selectedId={profileThemeId}
+            onSelect={setProfileThemeId}
+          />
 
           {error ? (
             <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
