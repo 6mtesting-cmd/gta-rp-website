@@ -23,6 +23,7 @@ import {
 } from "@/lib/staff-users";
 import { deriveRoleFromIds } from "@/lib/roles";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
+import { pruneAutoRosterMembership } from "@/lib/roster-sync";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -102,6 +103,7 @@ export async function GET(request: Request) {
         memberAvatar,
       }),
     });
+    await pruneAutoRosterMembership(discordUser.id, roles);
     const sessionToken = await createSessionToken(user);
 
     // Fire-and-forget: announce brand-new members. Never throws.

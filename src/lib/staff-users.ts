@@ -1,6 +1,7 @@
 import { getSupabase } from "./supabase";
 import { deriveRoleFromIds, type StaffRole } from "./roles";
 import { fetchGuildMember, resolveUserAvatar } from "./discord-oauth";
+import { pruneAutoRosterMembership } from "./roster-sync";
 
 export type StaffUser = {
   id: number;
@@ -222,6 +223,7 @@ export async function syncUserRolesFromDiscord(
       serverJoinDate: existing?.serverJoinDate ?? null,
       image: existing?.image ?? null,
     });
+    await pruneAutoRosterMembership(discordId, []);
     return { user, inServer: false };
   }
 
@@ -242,6 +244,7 @@ export async function syncUserRolesFromDiscord(
       memberAvatar: member.avatar,
     }),
   });
+  await pruneAutoRosterMembership(discordId, member.roles);
   return { user, inServer: true };
 }
 

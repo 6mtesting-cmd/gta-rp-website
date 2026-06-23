@@ -3,7 +3,10 @@ import { getRosterDiscordRoleIds } from "@/lib/roster-discord-rank";
 import { isAutoSyncedRoster } from "@/lib/roster-auth";
 import {
   addRosterMember,
+  getRosterBySlug,
   getRosterMembers,
+  removeRosterMember,
+  removeRosterMemberFromRoster,
   syncRosterMemberFromDiscord,
   type RosterMemberRow,
 } from "@/lib/rosters-store";
@@ -43,7 +46,11 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
     existing.map((member) => [member.discordId, member]),
   );
 
+  const activeDiscordIds = new Set<string>();
+
   for (const discordMember of discordMembers) {
+    activeDiscordIds.add(discordMember.id);
+
     const current = byDiscordId.get(discordMember.id);
     if (!current) {
       await addRosterMember(
@@ -64,5 +71,30 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
       image: discordMember.avatarUrl,
       rank: discordMember.roleName,
     });
+  }
+
+  for (const member of existing) {
+    if (activeDiscordIds.has(member.discordId)) continue;
+    await removeRosterMember(member.id);
+  }
+}
+
+export async function pruneAutoRosterMembership(
+  discordId: string,
+  memberRoleIds: string[],
+): Promise<void> {
+  for (const slug of ["staff", "police"] as const) {
+    const allowedRoleIds = getRosterDiscordRoleIds(slug);
+    if (!allowedRoleIds) continue;
+
+    const stillEligible = memberRoleIds.some((roleId) =>
+      allowedRoleIds.includes(roleId),
+    );
+    if (stillEligible) continue;
+
+    const roster = await getRosterBySlug(slug);
+    if (!roster) continue;
+
+    await removeRosterMemberFromRoster(roster.id, discordId);
   }
 }

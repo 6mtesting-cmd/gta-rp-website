@@ -347,3 +347,16 @@ export async function removeRosterMember(memberId: number): Promise<void> {
 
   if (error) throw error;
 }
+
+export async function removeRosterMemberFromRoster(
+  rosterId: number,
+  discordId: string,
+): Promise<void> {
+  const { error } = await getSupabase()
+    .from("roster_members")
+    .delete()
+    .eq("roster_id", rosterId)
+    .eq("discord_id", discordId);
+
+  if (error) throw error;
+}
