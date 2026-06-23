@@ -9,10 +9,68 @@ function normalizeDiscordInvite(value: string | undefined) {
   return `https://discord.gg/${code}`;
 }
 
+export type SitePhase = "beta" | "alpha" | "preview";
+
+const SITE_PHASE_COPY: Record<
+  SitePhase,
+  { label: string; message: string }
+> = {
+  beta: {
+    label: "Beta",
+    message:
+      "This site is still in development — features may change as we build toward launch.",
+  },
+  alpha: {
+    label: "Alpha",
+    message:
+      "Early preview — things may break or change without notice while we build.",
+  },
+  preview: {
+    label: "Preview",
+    message: "Not all features are finished yet. Thanks for your patience.",
+  },
+};
+
+function resolveSitePhase(): SitePhase | null {
+  const raw = process.env.NEXT_PUBLIC_SITE_PHASE?.trim().toLowerCase();
+  if (raw === "off" || raw === "false" || raw === "none") {
+    return null;
+  }
+
+  if (!raw) {
+    return "beta";
+  }
+
+  if (raw in SITE_PHASE_COPY) {
+    return raw as SitePhase;
+  }
+
+  return "beta";
+}
+
+export function getSitePhaseNotice(): {
+  phase: SitePhase;
+  label: string;
+  message: string;
+} | null {
+  const phase = resolveSitePhase();
+  if (!phase) return null;
+
+  const copy = SITE_PHASE_COPY[phase];
+  const customMessage = process.env.NEXT_PUBLIC_SITE_PHASE_MESSAGE?.trim();
+
+  return {
+    phase,
+    label: copy.label,
+    message: customMessage || copy.message,
+  };
+}
+
 export const siteConfig = {
   name: process.env.NEXT_PUBLIC_SERVER_NAME ?? "GTA 6 RP",
   tagline: process.env.NEXT_PUBLIC_SERVER_TAGLINE ?? "Serious Roleplay. Real stories.",
   discordInvite: normalizeDiscordInvite(process.env.NEXT_PUBLIC_DISCORD_INVITE),
+  phaseNotice: getSitePhaseNotice(),
 };
 
 export const staffRole = "Moderator" as const;
