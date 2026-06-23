@@ -1,23 +1,28 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import type { ProfileFrameDef, ProfileThemeDef } from "@/lib/profile-cosmetics";
 
-type ProfileCosmeticPickerProps = {
+type CosmeticPickerItem<T extends string> = {
+  id: T;
   label: string;
   description: string;
-  items: ProfileFrameDef[] | ProfileThemeDef[];
-  selectedId: string;
-  onSelect: (id: string) => void;
 };
 
-export function ProfileCosmeticPicker({
+type ProfileCosmeticPickerProps<T extends string> = {
+  label: string;
+  description: string;
+  items: ReadonlyArray<CosmeticPickerItem<T>>;
+  selectedId: T;
+  onSelect: (id: T) => void;
+};
+
+export function ProfileCosmeticPicker<T extends string>({
   label,
   description,
   items,
   selectedId,
   onSelect,
-}: ProfileCosmeticPickerProps) {
+}: ProfileCosmeticPickerProps<T>) {
   return (
     <div className="block">
       <span className="text-sm font-medium text-zinc-300">{label}</span>

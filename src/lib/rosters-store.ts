@@ -97,12 +97,12 @@ export async function listRosterMembershipsForDiscordId(
 
   if (error) throw error;
 
-  return (
-    (data ?? []) as Array<{
-      rank: string | null;
-      rosters: { slug: string; name: string };
-    }>
-  ).map((row) => ({
+  type RosterJoinRow = {
+    rank: string | null;
+    rosters: { slug: string; name: string };
+  };
+
+  return ((data ?? []) as unknown as RosterJoinRow[]).map((row) => ({
     slug: row.rosters.slug,
     name: row.rosters.name,
     rank: row.rank,
