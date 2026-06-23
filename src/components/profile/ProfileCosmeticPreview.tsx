@@ -53,10 +53,12 @@ export function ProfileCosmeticPreview({
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-background">
       <ProfileThemeCard>
-        <ProfileBanner banner={banner} className="h-32 sm:h-36 rounded-none" />
+        <div className="relative z-0">
+          <ProfileBanner banner={banner} className="h-32 sm:h-36 rounded-none" />
+        </div>
 
         <ProfileThemePanel themeId={themeId} className="px-4 pb-4">
-          <div className="-mt-10">
+          <div className="relative z-10 -mt-10">
             <ProfileAvatarWithFrame
               src={avatarSrc}
               alt={profile.displayName}

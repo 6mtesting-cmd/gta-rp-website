@@ -23,6 +23,7 @@ export function ProfileThemePanel({
         className,
       )}
     >
+      <div className="profile-theme-panel__backdrop" aria-hidden />
       <div className="relative z-[1]">{children}</div>
     </div>
   );

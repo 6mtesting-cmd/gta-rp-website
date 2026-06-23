@@ -43,14 +43,16 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       color={ringColor}
       radiusClass="rounded-2xl"
       className="overflow-hidden"
-      innerClassName="overflow-hidden"
+      innerClassName="overflow-visible"
     >
       <ProfileThemeCard>
-        <ProfileBanner banner={profile.bannerStyle} />
+        <div className="relative z-0">
+          <ProfileBanner banner={profile.bannerStyle} />
+        </div>
 
         <ProfileThemePanel themeId={activeThemeId} className="px-5 pb-6 pt-0 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-            <div className="-mt-14 sm:-mt-16">
+            <div className="relative z-10 -mt-14 sm:-mt-16">
               <ProfileAvatarWithFrame
                 src={profile.effectiveAvatar}
                 alt={profile.displayName}
