@@ -41,6 +41,8 @@ import {
   resolveEquippedFrame,
   resolveEquippedTheme,
   type ProfileCosmeticContext,
+  type ProfileFrameId,
+  type ProfileThemeId,
 } from "./profile-cosmetics";
 import { isCourtDevEnabled } from "./court-dev-guard";
 import { listRosterMembershipsForDiscordId } from "./rosters-store";
@@ -437,8 +439,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       coverColor: target.coverColor,
       coverImage: target.coverImage,
       bannerImage: syncedBannerImage,
-      profileFrameId: target.profileFrameId,
-      profileThemeId: target.profileThemeId,
+      profileFrameId: (target.profileFrameId as ProfileFrameId | null) ?? null,
+      profileThemeId: (target.profileThemeId as ProfileThemeId | null) ?? null,
       memberSince: target.memberSince,
       lastActive: target.lastActive,
       discord: discordLive,

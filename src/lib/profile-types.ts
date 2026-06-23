@@ -4,8 +4,10 @@
 
 import type {
   ProfileFrameDef,
+  ProfileFrameId,
   ProfileShowcaseData,
   ProfileThemeDef,
+  ProfileThemeId,
 } from "./profile-cosmetics";
 import type { StaffRole } from "./roles";
 
@@ -115,8 +117,8 @@ export type ProfileData = {
   coverColor: string | null;
   coverImage: string | null;
   bannerImage: string | null;
-  profileFrameId: string | null;
-  profileThemeId: string | null;
+  profileFrameId: ProfileFrameId | null;
+  profileThemeId: ProfileThemeId | null;
   memberSince: string | null; // community join date (ISO)
   lastActive: string | null;
   discord: ProfileDiscordLive;
@@ -151,6 +153,6 @@ export type EditableProfile = {
   coverColor?: string | null;
   coverImage?: string | null;
   customImage?: string | null;
-  profileFrameId?: string | null;
-  profileThemeId?: string | null;
+  profileFrameId?: ProfileFrameId | null;
+  profileThemeId?: ProfileThemeId | null;
 };

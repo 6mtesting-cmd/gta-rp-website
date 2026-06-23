@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 
 import type { EditableProfile, ProfileData } from "@/lib/profile-types";
 import { ProfileCosmeticPicker } from "@/components/profile/ProfileCosmeticPicker";
+import { ProfileCosmeticPreview } from "@/components/profile/ProfileCosmeticPreview";
+import type { ProfileFrameId, ProfileThemeId } from "@/lib/profile-cosmetics";
+import { cn } from "@/lib/cn";
 import {
   formatMaxUploadSize,
   MAX_AVATAR_BYTES,
@@ -72,8 +75,12 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const [coverColor, setCoverColor] = useState(profile.coverColor ?? "");
   const [coverImage, setCoverImage] = useState(profile.coverImage ?? "");
   const [customImage, setCustomImage] = useState(profile.customImage ?? "");
-  const [profileFrameId, setProfileFrameId] = useState(profile.frame.id);
-  const [profileThemeId, setProfileThemeId] = useState(profile.theme.id);
+  const [profileFrameId, setProfileFrameId] = useState<ProfileFrameId>(
+    profile.profileFrameId ?? profile.frame.id,
+  );
+  const [profileThemeId, setProfileThemeId] = useState<ProfileThemeId>(
+    profile.profileThemeId ?? profile.theme.id,
+  );
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -141,11 +148,15 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
       next.customImage = trimmedAvatar === "" ? null : trimmedAvatar;
     }
 
-    if (profile.frame.id !== profileFrameId) {
+    if (
+      profileFrameId !== (profile.profileFrameId ?? profile.frame.id)
+    ) {
       next.profileFrameId = profileFrameId;
     }
 
-    if (profile.theme.id !== profileThemeId) {
+    if (
+      profileThemeId !== (profile.profileThemeId ?? profile.theme.id)
+    ) {
       next.profileThemeId = profileThemeId;
     }
 
@@ -331,6 +342,50 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   }
 
   const previewColor = normalizeHex(coverColor);
+  const avatarSrc =
+    avatarPreview ?? profile.effectiveAvatar;
+  const activeBannerPreview =
+    bannerPreview ??
+    (coverImage.trim() || profile.coverImage || null);
+
+  function renderFrameSwatch(frameId: ProfileFrameId) {
+    return (
+      <span
+        className={cn(
+          "inline-flex h-8 w-8 items-center justify-center rounded-full border-2 bg-zinc-900 text-[10px] font-bold uppercase",
+          frameId === "none" && "border-white/20 text-zinc-500",
+          frameId === "rank-ring" && "border-violet-400/70 text-violet-200",
+          frameId === "staff-elite" && "border-violet-500 text-violet-200",
+          frameId === "leo-badge" && "border-sky-400 text-sky-200",
+          frameId === "og-wreath" && "border-emerald-400 text-emerald-200",
+          frameId === "veteran-honor" && "border-emerald-500 text-emerald-100",
+          frameId === "supporter" && "border-violet-300 text-violet-100",
+          frameId === "founder-gold" && "border-amber-400 text-amber-200",
+          frameId === "recognized" && "border-cyan-400 text-cyan-200",
+        )}
+      >
+        {frameId === "none" ? "—" : "◉"}
+      </span>
+    );
+  }
+
+  function renderThemeSwatch(themeId: ProfileThemeId) {
+    return (
+      <span
+        className={cn(
+          "inline-block h-8 w-14 overflow-hidden rounded-md border border-white/10",
+          themeId === "classic" && "bg-zinc-800",
+          themeId === "aurora" && "bg-gradient-to-r from-violet-600/50 to-fuchsia-600/50",
+          themeId === "neon-night" &&
+            "bg-gradient-to-br from-sky-500/40 to-violet-700/40",
+          themeId === "golden-hour" &&
+            "bg-gradient-to-br from-amber-500/40 to-fuchsia-700/20",
+          themeId === "royal" &&
+            "bg-gradient-to-br from-violet-800/60 to-indigo-950/80",
+        )}
+      />
+    );
+  }
 
   return (
     <div
@@ -347,7 +402,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
       />
       <div
         ref={dialogRef}
-        className="relative z-10 max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-2xl shadow-black/60 sm:p-8"
+        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-2xl shadow-black/60 sm:p-8"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 className="text-lg font-semibold text-white">Edit profile</h2>
@@ -541,12 +596,30 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             </div>
           </div>
 
+          <div className="block">
+            <span className="text-sm font-medium text-zinc-300">Live preview</span>
+            <p className="mt-1 text-xs text-zinc-500">
+              Click a frame or theme below to preview it here before saving.
+            </p>
+            <div className="mt-3">
+              <ProfileCosmeticPreview
+                profile={profile}
+                frameId={profileFrameId}
+                themeId={profileThemeId}
+                avatarSrc={avatarSrc}
+                bannerPreviewUrl={activeBannerPreview}
+                coverColor={coverColor}
+              />
+            </div>
+          </div>
+
           <ProfileCosmeticPicker
             label="Avatar frame"
             description="Unlock more frames through roles, rosters, and accolades."
             items={profile.unlockedFrames}
             selectedId={profileFrameId}
             onSelect={setProfileFrameId}
+            renderPreview={(id) => renderFrameSwatch(id as ProfileFrameId)}
           />
 
           <ProfileCosmeticPicker
@@ -555,6 +628,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             items={profile.unlockedThemes}
             selectedId={profileThemeId}
             onSelect={setProfileThemeId}
+            renderPreview={(id) => renderThemeSwatch(id as ProfileThemeId)}
           />
 
           {error ? (

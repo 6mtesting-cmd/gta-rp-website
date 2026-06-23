@@ -1,6 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { cn } from "@/lib/cn";
+import type { ProfileFrameId, ProfileThemeId } from "@/lib/profile-cosmetics";
 
 type CosmeticPickerItem<T extends string> = {
   id: T;
@@ -14,6 +17,8 @@ type ProfileCosmeticPickerProps<T extends string> = {
   items: ReadonlyArray<CosmeticPickerItem<T>>;
   selectedId: T;
   onSelect: (id: T) => void;
+  previewLabel?: string;
+  renderPreview?: (id: T, selected: boolean) => ReactNode;
 };
 
 export function ProfileCosmeticPicker<T extends string>({
@@ -22,6 +27,8 @@ export function ProfileCosmeticPicker<T extends string>({
   items,
   selectedId,
   onSelect,
+  previewLabel = "Preview",
+  renderPreview,
 }: ProfileCosmeticPickerProps<T>) {
   return (
     <div className="block">
@@ -35,13 +42,22 @@ export function ProfileCosmeticPicker<T extends string>({
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
+              aria-pressed={selected}
               className={cn(
                 "rounded-xl border px-3 py-3 text-left transition",
                 selected
-                  ? "border-violet-500/50 bg-violet-500/10"
+                  ? "border-violet-500/50 bg-violet-500/10 ring-1 ring-violet-500/30"
                   : "border-border bg-white/[0.03] hover:bg-white/[0.05]",
               )}
             >
+              {renderPreview ? (
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  {renderPreview(item.id, selected)}
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                    {previewLabel}
+                  </span>
+                </div>
+              ) : null}
               <span
                 className={cn(
                   "text-sm font-medium",
