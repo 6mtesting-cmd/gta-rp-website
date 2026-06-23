@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 
 import { getStaffSession } from "@/lib/admin-auth";
 import { loadProfileCosmeticContextForUser } from "@/lib/profile-page-data";
@@ -56,6 +57,7 @@ export async function PATCH(request: Request) {
     }
 
     await updateProfile(session.userId, result.value);
+    revalidatePath(`/profile/${session.discordId}`);
   } catch (error) {
     console.error("Failed to update profile:", error);
     const status = isMissingProfileCosmeticsColumnError(error) ? 503 : 500;

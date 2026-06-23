@@ -53,7 +53,7 @@ export function ProfileCosmeticPreview({
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-background">
       <ProfileThemeCard themeId={themeId}>
-        <div className="relative">
+        <div className="relative isolate">
           <ProfileBanner banner={banner} className="h-32 sm:h-36 rounded-none" />
           <ProfileThemeOverlay themeId={themeId} />
         </div>

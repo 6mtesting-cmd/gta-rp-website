@@ -29,6 +29,7 @@ function previewBio(bio: string | null): string | null {
 
 export function ProfileHeader({ data }: ProfileHeaderProps) {
   const { profile, viewer } = data;
+  const activeThemeId = profile.profileThemeId ?? profile.theme.id;
   const ringColor = profileRankRingColor(
     profile.staffRank,
     profile.leoRank,
@@ -44,10 +45,10 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       className="overflow-hidden"
       innerClassName="overflow-hidden"
     >
-      <ProfileThemeCard themeId={profile.theme.id}>
-        <div className="relative">
+      <ProfileThemeCard themeId={activeThemeId}>
+        <div className="relative isolate">
           <ProfileBanner banner={profile.bannerStyle} />
-          <ProfileThemeOverlay themeId={profile.theme.id} />
+          <ProfileThemeOverlay themeId={activeThemeId} />
         </div>
 
         <div className="px-5 pb-6 sm:px-8">

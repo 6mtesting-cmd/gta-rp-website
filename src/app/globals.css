@@ -198,9 +198,9 @@ select option {
 .profile-theme-overlay--aurora {
   background: linear-gradient(
     115deg,
-    rgb(124 58 237 / 0.18),
-    rgb(217 70 239 / 0.12),
-    rgb(124 58 237 / 0.18)
+    rgb(124 58 237 / 0.34),
+    rgb(217 70 239 / 0.24),
+    rgb(124 58 237 / 0.34)
   );
   background-size: 200% 200%;
   animation: profile-aurora-shift 8s ease-in-out infinite;
@@ -208,37 +208,45 @@ select option {
 
 .profile-theme-overlay--neon-night {
   background:
-    radial-gradient(circle at top left, rgb(56 189 248 / 0.18), transparent 55%),
-    radial-gradient(circle at top right, rgb(139 92 246 / 0.18), transparent 55%);
-  box-shadow: inset 0 -1px 0 rgb(56 189 248 / 0.25);
+    radial-gradient(circle at top left, rgb(56 189 248 / 0.34), transparent 55%),
+    radial-gradient(circle at top right, rgb(139 92 246 / 0.34), transparent 55%);
+  box-shadow: inset 0 -1px 0 rgb(56 189 248 / 0.35);
 }
 
 .profile-theme-overlay--golden-hour {
   background: linear-gradient(
     180deg,
-    rgb(245 158 11 / 0.16),
-    rgb(217 70 239 / 0.08),
+    rgb(245 158 11 / 0.32),
+    rgb(217 70 239 / 0.16),
     transparent
   );
 }
 
 .profile-theme-overlay--royal {
   background-image:
-    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.16) 0 1px, transparent 1px),
-    radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.12) 0 1px, transparent 1px),
-    linear-gradient(180deg, rgb(91 33 182 / 0.18), transparent);
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.28) 0 1px, transparent 1px),
+    radial-gradient(circle at 70% 60%, rgb(255 255 255 / 0.22) 0 1px, transparent 1px),
+    linear-gradient(180deg, rgb(91 33 182 / 0.32), transparent);
   background-size: 100% 100%, 100% 100%, 100% 100%;
   animation: profile-star-twinkle 5s ease-in-out infinite;
 }
 
+.profile-theme-card--aurora {
+  background: linear-gradient(180deg, rgb(124 58 237 / 0.1) 0%, transparent 240px);
+  box-shadow: inset 0 0 0 1px rgb(167 139 250 / 0.18);
+}
+
 .profile-theme-card--neon-night {
-  box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.08);
+  background: linear-gradient(180deg, rgb(56 189 248 / 0.08) 0%, transparent 240px);
+  box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.16);
 }
 
 .profile-theme-card--golden-hour {
-  box-shadow: inset 0 0 0 1px rgb(245 158 11 / 0.08);
+  background: linear-gradient(180deg, rgb(245 158 11 / 0.08) 0%, transparent 240px);
+  box-shadow: inset 0 0 0 1px rgb(245 158 11 / 0.16);
 }
 
 .profile-theme-card--royal {
-  box-shadow: inset 0 0 0 1px rgb(167 139 250 / 0.12);
+  background: linear-gradient(180deg, rgb(91 33 182 / 0.12) 0%, transparent 240px);
+  box-shadow: inset 0 0 0 1px rgb(167 139 250 / 0.18);
 }

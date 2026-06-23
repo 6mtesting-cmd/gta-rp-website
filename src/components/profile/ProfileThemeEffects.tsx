@@ -17,8 +17,9 @@ export function ProfileThemeOverlay({
   return (
     <div
       aria-hidden
+      key={themeId}
       className={cn(
-        "profile-theme-overlay pointer-events-none absolute inset-0",
+        "profile-theme-overlay pointer-events-none absolute inset-0 z-10",
         `profile-theme-overlay--${themeId}`,
         className,
       )}

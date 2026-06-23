@@ -241,9 +241,10 @@ export function resolveEquippedFrame(
   ctx: ProfileCosmeticContext,
 ): ProfileFrameDef {
   const fallback = getUnlockedFrames(ctx)[0] ?? FRAMES[0];
-  if (!equippedId) return fallback;
+  const storedId = equippedId?.trim();
+  if (!storedId) return fallback;
 
-  const frame = FRAMES.find((item) => item.id === equippedId);
+  const frame = FRAMES.find((item) => item.id === storedId);
   if (!frame || !isFrameUnlocked(frame.id, ctx)) {
     return fallback;
   }
@@ -256,9 +257,10 @@ export function resolveEquippedTheme(
   ctx: ProfileCosmeticContext,
 ): ProfileThemeDef {
   const fallback = getUnlockedThemes(ctx)[0] ?? THEMES[0];
-  if (!equippedId) return fallback;
+  const storedId = equippedId?.trim();
+  if (!storedId) return fallback;
 
-  const theme = THEMES.find((item) => item.id === equippedId);
+  const theme = THEMES.find((item) => item.id === storedId);
   if (!theme || !isThemeUnlocked(theme.id, ctx)) {
     return fallback;
   }

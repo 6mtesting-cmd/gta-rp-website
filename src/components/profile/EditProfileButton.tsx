@@ -80,10 +80,10 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const [coverImage, setCoverImage] = useState(profile.coverImage ?? "");
   const [customImage, setCustomImage] = useState(profile.customImage ?? "");
   const [profileFrameId, setProfileFrameId] = useState<ProfileFrameId>(
-    profile.frame.id,
+    profile.profileFrameId ?? profile.frame.id,
   );
   const [profileThemeId, setProfileThemeId] = useState<ProfileThemeId>(
-    profile.theme.id,
+    profile.profileThemeId ?? profile.theme.id,
   );
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
