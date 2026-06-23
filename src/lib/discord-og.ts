@@ -1,8 +1,10 @@
 import { parseRoleIds } from "./discord-roster";
 
+const DEFAULT_OG_ROLE_ID = "1450687720887291985";
+
 export function getOgRoleIds(): string[] {
-  const configured = process.env.DISCORD_OG_ROLE_ID?.trim();
-  if (!configured) return [];
+  const configured =
+    process.env.DISCORD_OG_ROLE_ID?.trim() || DEFAULT_OG_ROLE_ID;
   return parseRoleIds(configured, configured);
 }
 
