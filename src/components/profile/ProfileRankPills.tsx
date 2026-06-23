@@ -10,12 +10,13 @@ type ProfileRankPillsProps = {
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
+  electedOfficial?: ProfileRank | null;
   ogRank?: ProfileRank | null;
   className?: string;
 };
 
 type RankPillProps = {
-  team: "Staff" | "LEO" | "DOJ";
+  team: "Staff" | "LEO" | "DOJ" | "Elected";
   rank: ProfileRank;
 };
 
@@ -23,6 +24,7 @@ const TEAM_ACCENTS: Record<RankPillProps["team"], string> = {
   Staff: "border-violet-500/25 bg-violet-500/[0.06]",
   LEO: "border-sky-500/25 bg-sky-500/[0.06]",
   DOJ: "border-amber-500/25 bg-amber-500/[0.06]",
+  Elected: "border-rose-500/25 bg-rose-500/[0.06]",
 };
 
 function RankPill({ team, rank }: RankPillProps) {
@@ -52,10 +54,11 @@ export function ProfileRankPills({
   staffRank,
   leoRank,
   dojRank,
+  electedOfficial = null,
   ogRank = null,
   className,
 }: ProfileRankPillsProps) {
-  if (!staffRank && !leoRank && !dojRank && !ogRank) {
+  if (!staffRank && !leoRank && !dojRank && !electedOfficial && !ogRank) {
     return (
       <span
         className={cn(
@@ -76,6 +79,9 @@ export function ProfileRankPills({
       {staffRank ? <RankPill team="Staff" rank={staffRank} /> : null}
       {leoRank ? <RankPill team="LEO" rank={leoRank} /> : null}
       {dojRank ? <RankPill team="DOJ" rank={dojRank} /> : null}
+      {electedOfficial ? (
+        <RankPill team="Elected" rank={electedOfficial} />
+      ) : null}
       {ogRank ? <RankPill team="Staff" rank={ogRank} /> : null}
     </div>
   );

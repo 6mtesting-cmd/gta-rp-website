@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { describeSupabaseError } from "./supabase-errors";
 import type {
   EditableProfile,
   ProfileApplicationSummary,
@@ -25,12 +26,19 @@ export async function updateProfile(
 
   if (Object.keys(update).length === 0) return;
 
+  update.updated_at = new Date().toISOString();
+
   const { error } = await getSupabase()
     .from("users")
     .update(update)
     .eq("id", userId);
 
-  if (error) throw error;
+  if (error) {
+    const description = describeSupabaseError(error);
+    const wrapped = new Error(description || "Profile update failed.");
+    (wrapped as Error & { cause?: unknown }).cause = error;
+    throw wrapped;
+  }
 }
 
 type ApplicationSummaryRow = {

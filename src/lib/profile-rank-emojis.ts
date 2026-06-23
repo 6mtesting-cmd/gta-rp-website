@@ -17,10 +17,10 @@ const STAFF_ROLE_EMOJIS: Record<StaffRole, string> = {
 };
 
 const DEFAULT_OVERSIGHT_ROLE_ID = "1436450316081168474";
-const DEFAULT_GOVERNOR_ROLE_ID = "1518054335244664907";
-const DEFAULT_MAYOR_ROLE_ID = "1510409929112944842";
 
 const POLICE_RANK_EMOJIS = ["⭐", "🎖️", "📢", "🔷", "👮", "👮", "👮"] as const;
+
+const ELECTED_RANK_EMOJIS = ["🏛️", "🏙️"] as const;
 
 const NAME_EMOJI_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/assistant chief/i, "🎖️"],
@@ -69,14 +69,9 @@ function buildRoleIdEmojiMap(): Record<string, string> {
     map[id] = "⚖️";
   }
 
-  map[
-    envRoleId("DISCORD_DOJ_GOVERNOR_ROLE_ID", DEFAULT_GOVERNOR_ROLE_ID)
-  ] = "🏛️";
-  map[envRoleId("DISCORD_DOJ_MAYOR_ROLE_ID", DEFAULT_MAYOR_ROLE_ID)] = "🏙️";
-
-  for (const id of getElectedOfficialRoleIds()) {
-    if (!map[id]) map[id] = "🏛️";
-  }
+  getElectedOfficialRoleIds().forEach((id, index) => {
+    map[id] = ELECTED_RANK_EMOJIS[index] ?? "🏛️";
+  });
 
   for (const id of getOgRoleIds()) {
     map[id] = "💎";
