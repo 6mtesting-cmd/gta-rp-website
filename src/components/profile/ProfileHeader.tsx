@@ -2,7 +2,10 @@ import type { ProfilePageData } from "@/lib/profile-types";
 import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { ProfileAvatarWithFrame } from "@/components/profile/ProfileAvatarWithFrame";
 import { ProfileBanner } from "@/components/profile/ProfileBanner";
-import { ProfileThemePanel } from "@/components/profile/ProfileThemeEffects";
+import {
+  ProfileThemeCard,
+  ProfileThemePanel,
+} from "@/components/profile/ProfileThemeEffects";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
 import { ProfileClassifiedCard } from "@/components/profile/ProfileClassifiedCard";
@@ -40,23 +43,26 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
       color={ringColor}
       radiusClass="rounded-2xl"
       className="overflow-hidden"
-      innerClassName="overflow-hidden"
+      innerClassName="overflow-visible"
     >
-      <ProfileBanner banner={profile.bannerStyle} />
+      <ProfileThemeCard>
+        <div className="relative z-0">
+          <ProfileBanner banner={profile.bannerStyle} />
+        </div>
 
-      <div className="px-5 pb-6 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <div className="-mt-14 sm:-mt-16">
-            <ProfileAvatarWithFrame
-              src={profile.effectiveAvatar}
-              alt={profile.displayName}
-              ringColor={ringColor}
-              isOnline={profile.online.isOnline}
-              frameId={profile.frame.id}
-            />
-          </div>
+        <ProfileThemePanel themeId={activeThemeId} className="px-5 pb-6 pt-0 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div className="relative z-10 -mt-14 sm:-mt-16">
+              <ProfileAvatarWithFrame
+                src={profile.effectiveAvatar}
+                alt={profile.displayName}
+                ringColor={ringColor}
+                isOnline={profile.online.isOnline}
+                frameId={profile.frame.id}
+              />
+            </div>
 
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
+            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
             {profile.isClassified ? <ProfileClassifiedCard compact /> : null}
             {viewer.isSelf ? (
               <EditProfileButton profile={profile} />
@@ -74,13 +80,10 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
                 Sign in to follow
               </a>
             )}
+            </div>
           </div>
-        </div>
 
-        <ProfileThemePanel
-          themeId={activeThemeId}
-          className="-mx-5 mt-4 px-5 pb-0 sm:-mx-8 sm:px-8"
-        >
+          <div className="mt-4">
           <h1 className="text-2xl font-bold tracking-tight">
             <RedactedName
               name={profile.displayName}
@@ -121,8 +124,9 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               Joined {formatDate(profile.memberSince)}
             </span>
           </div>
+          </div>
         </ProfileThemePanel>
-      </div>
+      </ProfileThemeCard>
     </RoleColorCardBorder>
   );
 }
