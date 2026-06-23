@@ -49,6 +49,7 @@ export type ProfileDiscordLive = {
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
   electedOfficial: ProfileRank | null;
+  ogRank: ProfileRank | null;
 } | null;
 
 // Banner render priority: custom image → custom color → role-color fallback.
@@ -86,6 +87,7 @@ export type ProfileData = {
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
   electedOfficial: ProfileRank | null;
+  ogRank: ProfileRank | null;
   isClassified: boolean;
   badges: ProfileBadge[];
   online: OnlineStatus;

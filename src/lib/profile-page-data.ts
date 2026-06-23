@@ -34,6 +34,7 @@ import {
   resolveProfileDojRank,
   resolveProfileElectedOfficial,
   resolveProfileLeoRank,
+  resolveProfileOgRank,
   resolveProfileStaffRank,
   storedStaffRank,
 } from "./profile-ranks";
@@ -119,6 +120,7 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
     const leoRank = resolveProfileLeoRank(member.roles, roles);
     const dojRank = resolveProfileDojRank(member.roles, roles);
     const electedOfficial = resolveProfileElectedOfficial(member.roles, roles);
+    const ogRank = resolveProfileOgRank(member.roles, roles);
 
     return {
       nickname: member.nick,
@@ -130,6 +132,7 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
       leoRank,
       dojRank,
       electedOfficial,
+      ogRank,
     };
   } catch {
     return null;
@@ -190,6 +193,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const leoRank = discordLive?.leoRank ?? null;
   const dojRank = discordLive?.dojRank ?? null;
   const electedOfficial = discordLive?.electedOfficial ?? null;
+  const ogRank = discordLive?.ogRank ?? null;
 
   let discordJoinedAt = resolveDiscordJoinDate(
     discordLive?.joinedAt,
@@ -315,6 +319,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       leoRank,
       dojRank,
       electedOfficial,
+      ogRank,
       isClassified,
       badges,
       online,

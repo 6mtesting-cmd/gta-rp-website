@@ -6,6 +6,7 @@ type ProfileRankPillsProps = {
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
+  ogRank?: ProfileRank | null;
   className?: string;
 };
 
@@ -41,9 +42,10 @@ export function ProfileRankPills({
   staffRank,
   leoRank,
   dojRank,
+  ogRank = null,
   className,
 }: ProfileRankPillsProps) {
-  if (!staffRank && !leoRank && !dojRank) {
+  if (!staffRank && !leoRank && !dojRank && !ogRank) {
     return (
       <span
         className={cn(
@@ -59,6 +61,7 @@ export function ProfileRankPills({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {staffRank ? <RankPill team="Staff" rank={staffRank} /> : null}
+      {ogRank ? <RankPill team="Staff" rank={ogRank} /> : null}
       {leoRank ? <RankPill team="LEO" rank={leoRank} /> : null}
       {dojRank ? <RankPill team="DOJ" rank={dojRank} /> : null}
     </div>
