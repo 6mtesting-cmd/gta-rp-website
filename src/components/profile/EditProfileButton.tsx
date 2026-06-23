@@ -75,7 +75,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [bannerPreview, setBannerPreview] = useState<string | null>(
-    profile.coverImage ?? null,
+    profile.coverImage ?? profile.bannerImage ?? null,
   );
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
     profile.customImage ?? profile.image ?? null,
@@ -176,7 +176,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
       router.refresh();
     } catch (uploadError) {
       URL.revokeObjectURL(localPreview);
-      setBannerPreview(profile.coverImage ?? null);
+      setBannerPreview(profile.coverImage ?? profile.bannerImage ?? null);
       setError(
         uploadError instanceof Error
           ? uploadError.message
@@ -201,7 +201,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
     if (bannerPreview?.startsWith("blob:")) {
       URL.revokeObjectURL(bannerPreview);
     }
-    setBannerPreview(null);
+    setBannerPreview(profile.bannerImage ?? null);
     if (bannerInputRef.current) {
       bannerInputRef.current.value = "";
     }
@@ -379,7 +379,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           <div className="block">
             <span className="text-sm font-medium text-zinc-300">Banner color</span>
             <p className="mt-1 text-xs text-zinc-500">
-              Used when you don&apos;t have a banner image uploaded.
+              Used when you don&apos;t have a custom or Discord banner image.
             </p>
             <div className="mt-2 flex items-center gap-3">
               <input
@@ -417,7 +417,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             <p className="mt-1 text-xs text-zinc-500">
               Upload a JPG, PNG, WebP, or GIF up to{" "}
               {formatMaxUploadSize(MAX_BANNER_BYTES)}. For best quality use{" "}
-              {RECOMMENDED_BANNER_SIZE}.
+              {RECOMMENDED_BANNER_SIZE}. Removing resets to your Discord banner.
             </p>
 
             {bannerPreview ? (
@@ -428,6 +428,15 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
                   alt="Banner preview"
                   className="h-28 w-full object-cover"
                 />
+                {coverImage ? (
+                  <span className="block px-3 py-2 text-xs text-zinc-500">
+                    Custom banner active
+                  </span>
+                ) : profile.bannerImage ? (
+                  <span className="block px-3 py-2 text-xs text-zinc-500">
+                    Discord banner
+                  </span>
+                ) : null}
               </div>
             ) : null}
 
@@ -451,14 +460,14 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
                     ? "Replace banner"
                     : "Upload banner"}
               </button>
-              {bannerPreview ? (
+              {coverImage || profile.coverImage ? (
                 <button
                   type="button"
                   disabled={uploadingBanner}
                   onClick={handleRemoveBanner}
                   className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:text-red-300 disabled:opacity-60"
                 >
-                  Remove
+                  Use Discord banner
                 </button>
               ) : null}
             </div>

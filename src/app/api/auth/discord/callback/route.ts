@@ -12,6 +12,7 @@ import {
   getSiteUrl,
   redirectWithAuthError,
   resolveUserAvatar,
+  resolveUserBanner,
 } from "@/lib/discord-oauth";
 import {
   buildSessionCookie,
@@ -102,6 +103,7 @@ export async function GET(request: Request) {
         guildId,
         memberAvatar,
       }),
+      bannerImage: resolveUserBanner(discordUser.id, discordUser.banner),
     });
     await pruneAutoRosterMembership(discordUser.id, roles);
     const sessionToken = await createSessionToken(user);

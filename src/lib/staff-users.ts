@@ -1,6 +1,6 @@
 import { getSupabase } from "./supabase";
 import { deriveRoleFromIds, type StaffRole } from "./roles";
-import { fetchGuildMember, resolveUserAvatar } from "./discord-oauth";
+import { fetchGuildMember, fetchDiscordUserById, resolveUserAvatar, resolveUserBanner } from "./discord-oauth";
 import { pruneAutoRosterMembership } from "./roster-sync";
 
 export type StaffUser = {
@@ -14,6 +14,7 @@ export type StaffUser = {
   bio: string | null;
   coverColor: string | null;
   coverImage: string | null;
+  bannerImage: string | null;
   isBanned: boolean;
   isWebmaster: boolean;
   serverJoinDate: string | null;
@@ -35,6 +36,7 @@ type StaffUserRow = {
   bio: string | null;
   cover_color: string | null;
   cover_image: string | null;
+  banner_image: string | null;
   is_banned: boolean;
   is_webmaster: boolean;
   server_join_date: string | null;
@@ -57,6 +59,7 @@ function rowToUser(row: StaffUserRow): StaffUser {
     bio: row.bio,
     coverColor: row.cover_color,
     coverImage: row.cover_image,
+    bannerImage: row.banner_image,
     isBanned: row.is_banned,
     isWebmaster: row.is_webmaster,
     serverJoinDate: row.server_join_date,
@@ -95,25 +98,29 @@ export async function upsertStaffUserFromDiscord(discord: {
   name: string;
   role: StaffRole | null;
   image: string | null;
+  bannerImage?: string | null;
   serverJoinDate: string | null;
 }) {
   // Only identity/Discord-sourced columns are written; user-edited fields
   // (bio, cover_*, custom_image), email, is_webmaster, is_banned, and
   // member_since are left untouched on update.
+  const row: Record<string, string | null> = {
+    discord_id: discord.id,
+    name: discord.name,
+    role: discord.role,
+    image: discord.image,
+    server_join_date: discord.serverJoinDate,
+    last_active: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  if ("bannerImage" in discord) {
+    row.banner_image = discord.bannerImage ?? null;
+  }
+
   const { data, error } = await getSupabase()
     .from("users")
-    .upsert(
-      {
-        discord_id: discord.id,
-        name: discord.name,
-        role: discord.role,
-        image: discord.image,
-        server_join_date: discord.serverJoinDate,
-        last_active: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "discord_id" },
-    )
+    .upsert(row, { onConflict: "discord_id" })
     .select("*")
     .single();
 
@@ -154,15 +161,25 @@ export async function upsertDirectoryMemberFromDiscord(discord: {
 // live guild data. Does not touch name, avatar, or other user-edited fields.
 export async function patchUserDiscordSync(
   discordId: string,
-  patch: { role: StaffRole | null; serverJoinDate: string | null },
+  patch: {
+    role: StaffRole | null;
+    serverJoinDate: string | null;
+    bannerImage?: string | null;
+  },
 ): Promise<void> {
+  const update: Record<string, string | null> = {
+    role: patch.role,
+    server_join_date: patch.serverJoinDate,
+    updated_at: new Date().toISOString(),
+  };
+
+  if ("bannerImage" in patch) {
+    update.banner_image = patch.bannerImage ?? null;
+  }
+
   const { error } = await getSupabase()
     .from("users")
-    .update({
-      role: patch.role,
-      server_join_date: patch.serverJoinDate,
-      updated_at: new Date().toISOString(),
-    })
+    .update(update)
     .eq("discord_id", discordId);
 
   if (error) throw error;
@@ -194,6 +211,15 @@ export async function ensureUserDiscordJoinDate(
   }
 }
 
+async function fetchStoredDiscordBanner(
+  botToken: string,
+  discordId: string,
+): Promise<string | null> {
+  const profile = await fetchDiscordUserById(botToken, discordId);
+  if (!profile) return null;
+  return resolveUserBanner(discordId, profile.banner);
+}
+
 // Re-syncs a signed-in user's identity from Discord on demand (the "Refresh
 // Roles" action) without requiring a re-login. Mirrors the login callback:
 // pulls the guild member via the bot, re-derives the highest staff role, and
@@ -213,6 +239,9 @@ export async function syncUserRolesFromDiscord(
   }
 
   const member = await fetchGuildMember(botToken, guildId, discordId);
+  const bannerImage = await fetchStoredDiscordBanner(botToken, discordId).catch(
+    () => existing?.bannerImage ?? null,
+  );
 
   if (!member) {
     // Left the server (or never joined): clear the staff role, keep identity.
@@ -222,6 +251,7 @@ export async function syncUserRolesFromDiscord(
       role: null,
       serverJoinDate: existing?.serverJoinDate ?? null,
       image: existing?.image ?? null,
+      bannerImage,
     });
     await pruneAutoRosterMembership(discordId, []);
     return { user, inServer: false };
@@ -243,6 +273,7 @@ export async function syncUserRolesFromDiscord(
       guildId,
       memberAvatar: member.avatar,
     }),
+    bannerImage,
   });
   await pruneAutoRosterMembership(discordId, member.roles);
   return { user, inServer: true };

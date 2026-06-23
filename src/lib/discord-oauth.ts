@@ -28,6 +28,7 @@ export type DiscordOAuthUser = {
   username: string;
   global_name: string | null;
   avatar: string | null;
+  banner: string | null;
 };
 
 export type DiscordGuildMember = {
@@ -73,6 +74,38 @@ export function resolveUserAvatar(args: {
     return discordGuildAvatarUrl(args.guildId, args.userId, args.memberAvatar);
   }
   return discordAvatarUrl(args.userId, args.userAvatar);
+}
+
+export function discordBannerUrl(
+  userId: string,
+  banner: string | null,
+): string | null {
+  if (!banner) return null;
+  return `https://cdn.discordapp.com/banners/${userId}/${banner}.${avatarExt(banner)}?size=600`;
+}
+
+export function resolveUserBanner(
+  userId: string,
+  banner: string | null,
+): string | null {
+  return discordBannerUrl(userId, banner);
+}
+
+export async function fetchDiscordUserById(
+  botToken: string,
+  userId: string,
+): Promise<DiscordOAuthUser | null> {
+  const response = await fetch(`${DISCORD_API}/users/${userId}`, {
+    headers: { Authorization: `Bot ${botToken}` },
+    cache: "no-store",
+  });
+
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error("Could not load Discord user profile.");
+  }
+
+  return (await response.json()) as DiscordOAuthUser;
 }
 
 function getDiscordOAuthConfig() {

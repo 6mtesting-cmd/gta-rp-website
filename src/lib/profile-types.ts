@@ -50,13 +50,42 @@ export type ProfileDiscordLive = {
   dojRank: ProfileRank | null;
   electedOfficial: ProfileRank | null;
   ogRank: ProfileRank | null;
+  /** Present when the Discord user profile was loaded; omitted on fetch failure. */
+  bannerImage?: string | null;
 } | null;
 
-// Banner render priority: custom image → custom color → role-color fallback.
+// Banner render priority: custom image → Discord banner → custom color → role-color fallback.
 // Always resolves to one of these (gradient color falls back to a default).
 export type BannerStyle =
   | { type: "image"; url: string }
   | { type: "gradient"; color: string };
+
+export function resolveProfileBannerStyle(input: {
+  coverImage: string | null;
+  bannerImage: string | null;
+  coverColor: string | null;
+  roleColor: string | null;
+  defaultColor?: string;
+}): BannerStyle {
+  const defaultColor = input.defaultColor ?? "#7c3aed";
+
+  if (input.coverImage) {
+    return { type: "image", url: input.coverImage };
+  }
+
+  if (input.bannerImage) {
+    return { type: "image", url: input.bannerImage };
+  }
+
+  if (input.coverColor) {
+    return { type: "gradient", color: input.coverColor };
+  }
+
+  return {
+    type: "gradient",
+    color: input.roleColor ?? defaultColor,
+  };
+}
 
 export type ProfileViewer = {
   isAuthenticated: boolean;
@@ -80,6 +109,7 @@ export type ProfileData = {
   bio: string | null;
   coverColor: string | null;
   coverImage: string | null;
+  bannerImage: string | null;
   memberSince: string | null; // community join date (ISO)
   lastActive: string | null;
   discord: ProfileDiscordLive;

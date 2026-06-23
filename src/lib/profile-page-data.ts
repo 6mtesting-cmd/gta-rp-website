@@ -2,12 +2,12 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 
 import type {
-  BannerStyle,
   ProfileApplicationSummary,
   ProfileDiscordLive,
   ProfilePageData,
   ProfileUserCard,
 } from "./profile-types";
+import { resolveProfileBannerStyle } from "./profile-types";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
 import { hasPermission } from "./permissions";
 import {
@@ -19,7 +19,9 @@ import {
 } from "./staff-users";
 import {
   discordAvatarUrl,
+  fetchDiscordUserById,
   fetchGuildMember,
+  resolveUserBanner,
   type DiscordGuildMember,
 } from "./discord-oauth";
 import { roleColorHex } from "./discord-roster";
@@ -104,7 +106,10 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
   if (!botToken || !guildId) return null;
 
   try {
-    const member = await fetchGuildMember(botToken, guildId, discordId);
+    const [member, discordUser] = await Promise.all([
+      fetchGuildMember(botToken, guildId, discordId),
+      fetchDiscordUserById(botToken, discordId).catch(() => null),
+    ]);
     if (!member) return null;
 
     // Role list is optional — a roles API failure must not hide join date / rank.
@@ -122,7 +127,7 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
     const electedOfficial = resolveProfileElectedOfficial(member.roles, roles);
     const ogRank = resolveProfileOgRank(member.roles, roles);
 
-    return {
+    const live: NonNullable<ProfileDiscordLive> = {
       nickname: member.nick,
       roleName: top?.name ?? null,
       roleColor: top ? roleColorHex(top.color) : null,
@@ -134,6 +139,12 @@ async function loadDiscordLive(discordId: string): Promise<ProfileDiscordLive> {
       electedOfficial,
       ogRank,
     };
+
+    if (discordUser) {
+      live.bannerImage = resolveUserBanner(discordId, discordUser.banner);
+    }
+
+    return live;
   } catch {
     return null;
   }
@@ -241,13 +252,20 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       discordLive.joinedAt,
       target.serverJoinDate,
     );
+    const bannerChanged =
+      "bannerImage" in discordLive &&
+      discordLive.bannerImage !== target.bannerImage;
     if (
       liveRole !== target.role ||
-      syncedJoinDate !== target.serverJoinDate
+      syncedJoinDate !== target.serverJoinDate ||
+      bannerChanged
     ) {
       void patchUserDiscordSync(target.discordId, {
         role: liveRole,
         serverJoinDate: syncedJoinDate,
+        ...("bannerImage" in discordLive
+          ? { bannerImage: discordLive.bannerImage ?? null }
+          : {}),
       }).catch(() => {});
     }
   } else if (!target.serverJoinDate && discordJoinedAt) {
@@ -262,14 +280,17 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const effectiveAvatar =
     target.customImage || target.image || discordAvatarUrl(discordId, null);
 
-  const bannerStyle: BannerStyle = target.coverImage
-    ? { type: "image", url: target.coverImage }
-    : target.coverColor
-      ? { type: "gradient", color: target.coverColor }
-      : {
-          type: "gradient",
-          color: discordLive?.roleColor ?? DEFAULT_BANNER_COLOR,
-        };
+  const syncedBannerImage =
+    discordLive && "bannerImage" in discordLive
+      ? (discordLive.bannerImage ?? null)
+      : target.bannerImage;
+  const bannerStyle = resolveProfileBannerStyle({
+    coverImage: target.coverImage,
+    bannerImage: syncedBannerImage,
+    coverColor: target.coverColor,
+    roleColor: discordLive?.roleColor ?? null,
+    defaultColor: DEFAULT_BANNER_COLOR,
+  });
 
   const isSelf = viewer?.discordId === discordId;
   const isAuthenticated = !!viewer;
@@ -312,6 +333,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       bio: target.bio,
       coverColor: target.coverColor,
       coverImage: target.coverImage,
+      bannerImage: syncedBannerImage,
       memberSince: target.memberSince,
       lastActive: target.lastActive,
       discord: discordLive,
