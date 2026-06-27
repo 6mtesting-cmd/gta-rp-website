@@ -63,7 +63,13 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             </div>
 
             <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
-            {profile.isClassified ? <ProfileClassifiedCard compact /> : null}
+            {profile.isClassified ? (
+              <ProfileClassifiedCard
+                compact
+                avatarSrc={profile.effectiveAvatar}
+                avatarAlt={profile.displayName}
+              />
+            ) : null}
             {viewer.isSelf ? (
               <EditProfileButton profile={profile} />
             ) : viewer.isAuthenticated ? (

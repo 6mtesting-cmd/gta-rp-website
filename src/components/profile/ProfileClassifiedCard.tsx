@@ -1,8 +1,15 @@
 import type { CSSProperties } from "react";
+import Image from "next/image";
 
 import { cn } from "@/lib/cn";
+import {
+  isAnimatedImageUrl,
+  supportsNextImageOptimization,
+} from "@/lib/profile-image-display";
 
 type ProfileClassifiedCardProps = {
+  avatarSrc: string;
+  avatarAlt?: string;
   className?: string;
   compact?: boolean;
 };
@@ -23,18 +30,41 @@ function RedactedBlock({
   );
 }
 
-function RedactedPhoto({ className }: { className?: string }) {
+function IdPhoto({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  const useOptimizer =
+    supportsNextImageOptimization(src) && !isAnimatedImageUrl(src);
+  const imageClassName =
+    "h-full w-full object-cover object-center grayscale-[35%] contrast-110";
+
   return (
     <span
-      aria-hidden
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-sm border border-zinc-700 bg-zinc-900",
+        "relative block shrink-0 overflow-hidden rounded-sm border border-zinc-700 bg-zinc-900",
         className,
       )}
     >
-      <span className="absolute inset-0 bg-zinc-800" />
-      <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-black" />
-      <span className="absolute inset-x-1 bottom-1 h-0.5 bg-black/80" />
+      {useOptimizer ? (
+        <Image src={src} alt={alt} fill sizes="48px" className={imageClassName} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} className={imageClassName} decoding="async" />
+      )}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-black/40"
+      />
     </span>
   );
 }
@@ -67,9 +97,13 @@ function IdField({
 }
 
 function ClassifiedIdCard({
+  avatarSrc,
+  avatarAlt,
   className,
   compact = false,
 }: {
+  avatarSrc: string;
+  avatarAlt: string;
   className?: string;
   compact?: boolean;
 }) {
@@ -107,7 +141,11 @@ function ClassifiedIdCard({
       </div>
 
       <div className={cn("flex items-stretch", compact ? "gap-2 p-2" : "gap-3 p-3")}>
-        <RedactedPhoto className={compact ? "h-11 w-9" : "h-14 w-11"} />
+        <IdPhoto
+          src={avatarSrc}
+          alt={avatarAlt}
+          className={compact ? "h-11 w-9" : "h-14 w-11"}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
           <IdField label="Name" compact={compact} barWidth={compact ? "4.5rem" : "5.5rem"} />
@@ -141,11 +179,15 @@ function ClassifiedIdCard({
 }
 
 export function ProfileClassifiedCard({
+  avatarSrc,
+  avatarAlt = "Profile photo",
   className,
   compact = false,
 }: ProfileClassifiedCardProps) {
   return (
     <ClassifiedIdCard
+      avatarSrc={avatarSrc}
+      avatarAlt={avatarAlt}
       compact={compact}
       className={cn(compact && "inline-flex shrink-0 flex-col", className)}
     />
