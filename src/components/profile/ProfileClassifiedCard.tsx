@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { cn } from "@/lib/cn";
+import { toStaticImageUrl } from "@/lib/profile-image-display";
 
 type ProfileClassifiedCardProps = {
   avatarSrc: string;
@@ -34,9 +35,10 @@ function IdPhoto({
   alt: string;
   className?: string;
 }) {
+  const staticSrc = toStaticImageUrl(src);
   const maskStyle = {
-    WebkitMaskImage: `url("${src}")`,
-    maskImage: `url("${src}")`,
+    WebkitMaskImage: `url("${staticSrc}")`,
+    maskImage: `url("${staticSrc}")`,
     WebkitMaskSize: "cover",
     maskSize: "cover",
     WebkitMaskPosition: "center top",
@@ -57,7 +59,7 @@ function IdPhoto({
       {/* Fallback if CSS masking is unavailable or blocked */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        src={staticSrc}
         alt=""
         aria-hidden
         decoding="async"

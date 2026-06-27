@@ -26,6 +26,12 @@ export function isAnimatedImageUrl(url: string): boolean {
   return /\.gif(\?|$)/i.test(url);
 }
 
+/** Use a non-animated URL for thumbnails (e.g. Discord .gif → .png). */
+export function toStaticImageUrl(url: string): string {
+  if (!isAnimatedImageUrl(url)) return url;
+  return url.replace(/\.gif/i, ".png");
+}
+
 export function supportsNextImageOptimization(url: string): boolean {
   try {
     const { hostname } = new URL(url);
