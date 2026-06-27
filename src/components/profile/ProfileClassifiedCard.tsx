@@ -1,11 +1,6 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
 
 import { cn } from "@/lib/cn";
-import {
-  isAnimatedImageUrl,
-  supportsNextImageOptimization,
-} from "@/lib/profile-image-display";
 
 type ProfileClassifiedCardProps = {
   avatarSrc: string;
@@ -39,31 +34,39 @@ function IdPhoto({
   alt: string;
   className?: string;
 }) {
-  const useOptimizer =
-    supportsNextImageOptimization(src) && !isAnimatedImageUrl(src);
-  const imageClassName =
-    "h-full w-full object-cover object-center grayscale-[35%] contrast-110";
+  const maskStyle = {
+    WebkitMaskImage: `url("${src}")`,
+    maskImage: `url("${src}")`,
+    WebkitMaskSize: "cover",
+    maskSize: "cover",
+    WebkitMaskPosition: "center top",
+    maskPosition: "center top",
+    WebkitMaskRepeat: "no-repeat",
+    maskRepeat: "no-repeat",
+  } satisfies CSSProperties;
 
   return (
     <span
       className={cn(
-        "relative block shrink-0 overflow-hidden rounded-sm border border-zinc-700 bg-zinc-900",
+        "relative block shrink-0 overflow-hidden rounded-sm border border-zinc-700 bg-zinc-950",
         className,
       )}
+      role="img"
+      aria-label={alt}
     >
-      {useOptimizer ? (
-        <Image src={src} alt={alt} fill sizes="48px" className={imageClassName} />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} className={imageClassName} decoding="async" />
-      )}
-      <span
+      {/* Fallback if CSS masking is unavailable or blocked */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-[center_18%] brightness-0"
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-black/40"
+        className="absolute inset-0 bg-black"
+        style={maskStyle}
       />
     </span>
   );
