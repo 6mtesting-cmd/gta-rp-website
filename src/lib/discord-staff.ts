@@ -14,7 +14,8 @@ export type GroupedStaffMembers = Record<StaffCategory, DiscordStaffMember[]>;
 const DEFAULT_STAFF_ROLE_IDS = [
   "1399255537044029470", // Founder
   "1468060196394762453", // Co-Founder
-  "1399256231453130824", // Lead Developer
+  "1399256231453130824", // Director of Development
+  "1520248150827471020", // Development Manager
   "1510239155270062101", // Community Director
   "1399255611182551221", // Management
   "1399255940326363146", // Admin
@@ -39,7 +40,7 @@ const MANAGEMENT_ROLE_IDS = new Set(
 const DEVELOPER_ROLE_IDS = new Set(
   parseRoleIds(
     process.env.DISCORD_DEVELOPER_ROLE_IDS,
-    "1399256231453130824",
+    "1399256231453130824,1520248150827471020",
   ),
 );
 

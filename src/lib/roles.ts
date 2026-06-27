@@ -12,6 +12,7 @@ export const ROLE_HIERARCHY = [
   "FOUNDER",
   "CO_FOUNDER",
   "LEAD_DEVELOPER",
+  "DEVELOPMENT_MANAGER",
   "COMMUNITY_DIRECTOR",
   "MANAGEMENT",
   "ADMIN",
@@ -26,6 +27,7 @@ export const ADMIN_ROLES: StaffRole[] = [
   "FOUNDER",
   "CO_FOUNDER",
   "LEAD_DEVELOPER",
+  "DEVELOPMENT_MANAGER",
   "COMMUNITY_DIRECTOR",
   "MANAGEMENT",
   "ADMIN",
@@ -60,9 +62,17 @@ export function roleRank(role: string | null): number {
   );
 }
 
+// Custom display labels where the Discord title differs from the auto-formatted key.
+const ROLE_DISPLAY_LABELS: Partial<Record<StaffRole, string>> = {
+  LEAD_DEVELOPER: "Director of Development",
+};
+
 // Format a role key for display: "CO_FOUNDER" -> "Co Founder".
 export function formatRoleDisplay(role: string | null): string {
   if (!role) return "";
+  if (isStaffRole(role) && ROLE_DISPLAY_LABELS[role]) {
+    return ROLE_DISPLAY_LABELS[role]!;
+  }
   return role
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
@@ -89,6 +99,7 @@ const DEFAULT_ROLE_IDS: Record<StaffRole, string> = {
   FOUNDER: "1399255537044029470",
   CO_FOUNDER: "1468060196394762453",
   LEAD_DEVELOPER: "1399256231453130824",
+  DEVELOPMENT_MANAGER: "1520248150827471020",
   COMMUNITY_DIRECTOR: "1510239155270062101",
   MANAGEMENT: "1399255611182551221",
   ADMIN: "1399255940326363146",
@@ -135,6 +146,7 @@ export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {
   FOUNDER: "border-amber-500/40 bg-amber-500/10 text-amber-300",
   CO_FOUNDER: "border-violet-500/40 bg-violet-500/10 text-violet-300",
   LEAD_DEVELOPER: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+  DEVELOPMENT_MANAGER: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300",
   COMMUNITY_DIRECTOR: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
   MANAGEMENT: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
   ADMIN: "border-rose-500/40 bg-rose-500/10 text-rose-300",
