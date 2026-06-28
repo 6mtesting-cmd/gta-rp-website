@@ -1,9 +1,12 @@
+export type SiteUpdateSource = "seed" | "deploy" | "manual";
+
 export type SiteUpdate = {
   slug: string;
   title: string;
   date: string;
   summary: string;
   body: string[];
+  source?: SiteUpdateSource;
 };
 
 export const SITE_UPDATES: SiteUpdate[] = [
