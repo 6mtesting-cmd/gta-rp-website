@@ -1,4 +1,8 @@
 import type { EditableProfile } from "./profile-types";
+import {
+  DEFAULT_PROFILE_PRIVACY,
+  type ProfilePrivacy,
+} from "./profile-privacy";
 import { isProfileAvatarStorageUrl } from "./profile-media-upload";
 import {
   isValidProfileFrameId,
@@ -149,6 +153,24 @@ export function validateEditableProfile(input: unknown): ValidationResult {
       value.profileThemeId = raw;
     } else {
       return { ok: false, error: "Invalid profile theme selection." };
+    }
+  }
+
+  if ("privacy" in body) {
+    const raw = body.privacy;
+    if (raw === null || raw === undefined) {
+      value.privacy = { ...DEFAULT_PROFILE_PRIVACY };
+    } else if (typeof raw === "object" && !Array.isArray(raw)) {
+      const privacy = raw as Record<string, unknown>;
+      value.privacy = {
+        showBio: privacy.showBio !== false,
+        showFollowers: privacy.showFollowers !== false,
+        showFollowing: privacy.showFollowing !== false,
+        showActivity: privacy.showActivity !== false,
+        showOnlineStatus: privacy.showOnlineStatus !== false,
+      } satisfies ProfilePrivacy;
+    } else {
+      return { ok: false, error: "Privacy settings must be an object." };
     }
   }
 

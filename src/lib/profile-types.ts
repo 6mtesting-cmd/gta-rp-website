@@ -10,7 +10,11 @@ import type {
 } from "./profile-cosmetics";
 import type { StaffRole } from "./roles";
 
+import type { ProfileActivityItem } from "./profile-activity";
+import type { ProfileCompleteness } from "./profile-completeness";
+import type { ProfilePrivacy } from "./profile-privacy";
 import type { ProfileRank } from "./profile-ranks";
+
 export type { ProfileRank } from "./profile-ranks";
 
 export type ProfileBadgeKind = "role" | "computed" | "manual" | "classified";
@@ -97,10 +101,15 @@ export type ProfileViewer = {
   isAuthenticated: boolean;
   isSelf: boolean;
   isFollowing: boolean;
-  canViewApplications: boolean; // owner, or senior staff (reviewer) viewing someone
-  canViewNotifications: boolean; // owner only
-  canManageAccolades: boolean; // Community Director+ (or webmaster)
-  grantorDiscordId: string | null; // set when viewer can manage accolades
+  canViewApplications: boolean;
+  canViewNotifications: boolean;
+  canManageAccolades: boolean;
+  canViewBio: boolean;
+  canViewFollowers: boolean;
+  canViewFollowing: boolean;
+  canViewActivity: boolean;
+  canViewOnlineStatus: boolean;
+  grantorDiscordId: string | null;
   grantorRole: StaffRole | null;
   grantorIsWebmaster: boolean;
 };
@@ -135,14 +144,19 @@ export type ProfileData = {
   theme: ProfileThemeDef;
   unlockedFrames: ProfileFrameDef[];
   unlockedThemes: ProfileThemeDef[];
+  privacy: ProfilePrivacy;
 };
 
 export type ProfilePageData = {
   profile: ProfileData;
   viewer: ProfileViewer;
-  applications: ProfileApplicationSummary[] | null; // null when not permitted
+  applications: ProfileApplicationSummary[] | null;
   followers: ProfileUserCard[];
   following: ProfileUserCard[];
+  mutualFollowers: ProfileUserCard[];
+  activity: ProfileActivityItem[];
+  completeness: ProfileCompleteness | null;
+  rosterCount: number;
 };
 
 // Fields a user may edit on their own profile.
@@ -153,4 +167,5 @@ export type EditableProfile = {
   customImage?: string | null;
   profileFrameId?: ProfileFrameId | null;
   profileThemeId?: ProfileThemeId | null;
+  privacy?: ProfilePrivacy;
 };

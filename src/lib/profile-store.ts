@@ -1,5 +1,6 @@
 import { getSupabase } from "./supabase";
 import { describeSupabaseError } from "./supabase-errors";
+import type { ProfilePrivacy } from "./profile-privacy";
 import type {
   EditableProfile,
   ProfileApplicationSummary,
@@ -11,7 +12,7 @@ export async function updateProfile(
   userId: number,
   patch: EditableProfile,
 ): Promise<void> {
-  const update: Record<string, string | null> = {};
+  const update: Record<string, string | null | ProfilePrivacy> = {};
 
   if ("bio" in patch) update.bio = patch.bio ?? null;
   if ("coverColor" in patch) update.cover_color = patch.coverColor ?? null;
@@ -22,6 +23,9 @@ export async function updateProfile(
   }
   if ("profileThemeId" in patch) {
     update.profile_theme_id = patch.profileThemeId ?? null;
+  }
+  if ("privacy" in patch && patch.privacy) {
+    update.profile_privacy = patch.privacy;
   }
 
   if (Object.keys(update).length === 0) return;

@@ -146,3 +146,37 @@ export async function listFollowing(userId: number): Promise<ProfileUserCard[]> 
   );
   return loadUserCards(ids);
 }
+
+export async function listMutualFollowers(
+  viewerId: number,
+  profileUserId: number,
+): Promise<ProfileUserCard[]> {
+  if (viewerId === profileUserId) return [];
+
+  const { data: followingData, error: followingError } = await getSupabase()
+    .from("follows")
+    .select("following_id")
+    .eq("follower_id", viewerId);
+
+  if (followingError) throw followingError;
+
+  const followingIds = ((followingData ?? []) as { following_id: number }[]).map(
+    (row) => row.following_id,
+  );
+  if (followingIds.length === 0) return [];
+
+  const { data, error } = await getSupabase()
+    .from("follows")
+    .select("follower_id")
+    .eq("following_id", profileUserId)
+    .in("follower_id", followingIds)
+    .order("created_at", { ascending: false })
+    .limit(LIST_CAP);
+
+  if (error) throw error;
+
+  const ids = ((data ?? []) as { follower_id: number }[]).map(
+    (row) => row.follower_id,
+  );
+  return loadUserCards(ids);
+}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { EditableProfile, ProfileData } from "@/lib/profile-types";
+import type { ProfilePrivacy } from "@/lib/profile-privacy";
 import { ProfileCosmeticPicker } from "@/components/profile/ProfileCosmeticPicker";
 import { ProfileCosmeticPreview } from "@/components/profile/ProfileCosmeticPreview";
 import {
@@ -85,6 +86,7 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
   const [profileThemeId, setProfileThemeId] = useState<ProfileThemeId>(
     profile.profileThemeId ?? profile.theme.id,
   );
+  const [privacy, setPrivacy] = useState<ProfilePrivacy>(profile.privacy);
   const [saving, setSaving] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -161,6 +163,17 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
         profile.profileThemeId,
       ),
     );
+
+    const privacyChanged =
+      privacy.showBio !== profile.privacy.showBio ||
+      privacy.showFollowers !== profile.privacy.showFollowers ||
+      privacy.showFollowing !== profile.privacy.showFollowing ||
+      privacy.showActivity !== profile.privacy.showActivity ||
+      privacy.showOnlineStatus !== profile.privacy.showOnlineStatus;
+
+    if (privacyChanged) {
+      next.privacy = privacy;
+    }
 
     return next;
   }
@@ -364,6 +377,9 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           frameId === "supporter" && "border-violet-300 text-violet-100",
           frameId === "founder-gold" && "border-amber-400 text-amber-200",
           frameId === "recognized" && "border-cyan-400 text-cyan-200",
+          frameId === "doj-seal" && "border-indigo-400 text-indigo-200",
+          frameId === "command-star" && "border-amber-300 text-amber-100",
+          frameId === "classified-stamp" && "border-red-500 text-red-300",
         )}
       >
         {frameId === "none" ? "—" : "◉"}
@@ -384,6 +400,12 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             "bg-gradient-to-br from-amber-500/40 to-fuchsia-700/20",
           themeId === "royal" &&
             "bg-gradient-to-br from-violet-800/60 to-indigo-950/80",
+          themeId === "doj-chamber" &&
+            "bg-gradient-to-br from-slate-600/50 to-indigo-900/60",
+          themeId === "ember-patrol" &&
+            "bg-gradient-to-br from-orange-500/40 to-red-900/40",
+          themeId === "midnight-classified" &&
+            "bg-gradient-to-br from-red-950/70 to-zinc-950/90",
         )}
       />
     );
@@ -632,6 +654,43 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
             onSelect={setProfileThemeId}
             renderPreview={(id) => renderThemeSwatch(id as ProfileThemeId)}
           />
+
+          <fieldset className="block space-y-3 rounded-xl border border-border bg-white/[0.02] p-4">
+            <legend className="px-1 text-sm font-medium text-zinc-300">
+              Privacy
+            </legend>
+            <p className="text-xs text-zinc-500">
+              Choose what other members can see on your profile. You always see
+              everything on your own page.
+            </p>
+            {(
+              [
+                ["showBio", "Bio"],
+                ["showFollowers", "Followers list"],
+                ["showFollowing", "Following list"],
+                ["showActivity", "Activity feed"],
+                ["showOnlineStatus", "Online status"],
+              ] as const
+            ).map(([key, label]) => (
+              <label
+                key={key}
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-1"
+              >
+                <span className="text-sm text-zinc-300">{label}</span>
+                <input
+                  type="checkbox"
+                  checked={privacy[key]}
+                  onChange={(event) =>
+                    setPrivacy((current) => ({
+                      ...current,
+                      [key]: event.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-border bg-white/[0.04] text-violet-500 focus:ring-violet-500/40"
+                />
+              </label>
+            ))}
+          </fieldset>
 
           {error ? (
             <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm whitespace-pre-wrap text-red-300">

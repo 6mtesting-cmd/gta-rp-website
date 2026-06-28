@@ -19,14 +19,20 @@ export type ProfileFrameId =
   | "veteran-honor"
   | "supporter"
   | "founder-gold"
-  | "recognized";
+  | "recognized"
+  | "doj-seal"
+  | "command-star"
+  | "classified-stamp";
 
 export type ProfileThemeId =
   | "classic"
   | "aurora"
   | "neon-night"
   | "golden-hour"
-  | "royal";
+  | "royal"
+  | "doj-chamber"
+  | "ember-patrol"
+  | "midnight-classified";
 
 export type ProfileFrameDef = {
   id: ProfileFrameId;
@@ -46,6 +52,7 @@ export type ProfileCosmeticContext = {
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
+  electedOfficial: ProfileRank | null;
   ogRank: ProfileRank | null;
   discordJoinedAt: string | null;
   rosterSlugs: string[];
@@ -97,6 +104,21 @@ const FRAMES: ProfileFrameDef[] = [
     label: "Recognized",
     description: "Cyan frame for staff-granted accolades.",
   },
+  {
+    id: "doj-seal",
+    label: "DOJ Seal",
+    description: "Formal seal for judges and elected officials.",
+  },
+  {
+    id: "command-star",
+    label: "Command Star",
+    description: "Gold star for management and department leadership.",
+  },
+  {
+    id: "classified-stamp",
+    label: "Classified Stamp",
+    description: "Restricted stamp for classified members.",
+  },
 ];
 
 const THEMES: ProfileThemeDef[] = [
@@ -125,6 +147,21 @@ const THEMES: ProfileThemeDef[] = [
     label: "Royal",
     description: "Regal starfield for leadership.",
   },
+  {
+    id: "doj-chamber",
+    label: "DOJ Chamber",
+    description: "Marble tones for justice and elected roles.",
+  },
+  {
+    id: "ember-patrol",
+    label: "Ember Patrol",
+    description: "Warm patrol glow for law enforcement.",
+  },
+  {
+    id: "midnight-classified",
+    label: "Midnight Classified",
+    description: "Dark redacted styling for classified members.",
+  },
 ];
 
 function badgeLabels(badges: ProfileBadge[]): string[] {
@@ -148,11 +185,16 @@ function hasFounderAccolade(badges: ProfileBadge[]): boolean {
   );
 }
 
+function hasClassifiedBadge(badges: ProfileBadge[]): boolean {
+  return badges.some((badge) => badge.kind === "classified");
+}
+
 function hasRankColor(ctx: ProfileCosmeticContext): boolean {
   return Boolean(
     ctx.staffRank?.color ||
       ctx.leoRank?.color ||
       ctx.dojRank?.color ||
+      ctx.electedOfficial?.color ||
       ctx.ogRank?.color,
   );
 }
@@ -185,6 +227,12 @@ export function isFrameUnlocked(
       return hasFounderAccolade(ctx.badges);
     case "recognized":
       return hasManualAccolade(ctx.badges);
+    case "doj-seal":
+      return Boolean(ctx.dojRank || ctx.electedOfficial);
+    case "command-star":
+      return hasRoleAtLeast(ctx.role, "MANAGEMENT");
+    case "classified-stamp":
+      return hasClassifiedBadge(ctx.badges);
     default:
       return false;
   }
@@ -219,6 +267,12 @@ export function isThemeUnlocked(
         hasFounderAccolade(ctx.badges) ||
         hasRoleAtLeast(ctx.role, "MANAGEMENT")
       );
+    case "doj-chamber":
+      return Boolean(ctx.dojRank || ctx.electedOfficial);
+    case "ember-patrol":
+      return Boolean(ctx.leoRank) || ctx.rosterSlugs.includes("police");
+    case "midnight-classified":
+      return hasClassifiedBadge(ctx.badges);
     default:
       return false;
   }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import type { ProfilePageData } from "@/lib/profile-types";
 import type { AppNotification } from "@/lib/notification-types";
 import { ContentCard } from "@/components/layout/ContentCard";
+import { ProfileActivityFeed } from "@/components/profile/ProfileActivityFeed";
 import { UserCardList } from "@/components/profile/UserCardList";
 import { formatDate } from "@/components/profile/format-date";
 
@@ -15,6 +16,7 @@ type ProfileTabsProps = {
 
 type TabId =
   | "about"
+  | "activity"
   | "applications"
   | "followers"
   | "following"
@@ -33,58 +35,103 @@ const APP_STATUS_COLORS: Record<string, string> = {
 };
 
 export function ProfileTabs({ data }: ProfileTabsProps) {
-  const { profile, viewer, applications, followers, following } = data;
+  const { profile, viewer, applications, followers, following, activity } = data;
 
-  const tabs: TabDef[] = [{ id: "about", label: "About" }];
-  if (viewer.canViewApplications && applications) {
-    tabs.push({ id: "applications", label: `Applications (${applications.length})` });
-  }
-  tabs.push({ id: "followers", label: `Followers (${followers.length})` });
-  tabs.push({ id: "following", label: `Following (${following.length})` });
-  if (viewer.canViewNotifications) {
-    tabs.push({ id: "notifications", label: "Notifications" });
-  }
+  const tabs: TabDef[] = useMemo(() => {
+    const next: TabDef[] = [{ id: "about", label: "About" }];
+
+    if (viewer.canViewActivity) {
+      next.push({ id: "activity", label: `Activity (${activity.length})` });
+    }
+
+    if (viewer.canViewApplications && applications) {
+      next.push({
+        id: "applications",
+        label: `Applications (${applications.length})`,
+      });
+    }
+
+    if (viewer.canViewFollowers) {
+      next.push({ id: "followers", label: `Followers (${followers.length})` });
+    }
+
+    if (viewer.canViewFollowing) {
+      next.push({ id: "following", label: `Following (${following.length})` });
+    }
+
+    if (viewer.canViewNotifications) {
+      next.push({ id: "notifications", label: "Notifications" });
+    }
+
+    return next;
+  }, [
+    activity.length,
+    applications,
+    followers.length,
+    following.length,
+    viewer.canViewActivity,
+    viewer.canViewApplications,
+    viewer.canViewFollowers,
+    viewer.canViewFollowing,
+    viewer.canViewNotifications,
+  ]);
 
   const [active, setActive] = useState<TabId>("about");
+
+  useEffect(() => {
+    if (!tabs.some((tab) => tab.id === active)) {
+      setActive("about");
+    }
+  }, [active, tabs]);
 
   return (
     <div className="space-y-5">
       <div
-        className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface p-1"
+        className="-mx-1 overflow-x-auto px-1 pb-1 sm:mx-0 sm:overflow-visible sm:pb-0"
         role="tablist"
         aria-label="Profile sections"
       >
-        {tabs.map((tab) => {
-          const selected = active === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setActive(tab.id)}
-              className={cn(
-                "rounded-xl px-3.5 py-2 text-sm font-medium transition",
-                selected
-                  ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-white",
-              )}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+        <div className="flex min-w-max gap-1 rounded-2xl border border-border bg-surface p-1 sm:min-w-0 sm:flex-wrap">
+          {tabs.map((tab) => {
+            const selected = active === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActive(tab.id)}
+                className={cn(
+                  "shrink-0 rounded-xl px-3.5 py-2 text-sm font-medium transition sm:shrink",
+                  selected
+                    ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white"
+                    : "text-zinc-400 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <ContentCard>
         {active === "about" ? (
-          profile.bio ? (
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">
-              {profile.bio}
-            </p>
+          viewer.canViewBio ? (
+            profile.bio ? (
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">
+                {profile.bio}
+              </p>
+            ) : (
+              <p className="text-sm text-zinc-500">No bio provided yet.</p>
+            )
           ) : (
-            <p className="text-sm text-zinc-500">No bio provided yet.</p>
+            <p className="text-sm text-zinc-500">This bio is private.</p>
           )
+        ) : null}
+
+        {active === "activity" && viewer.canViewActivity ? (
+          <ProfileActivityFeed items={activity} />
         ) : null}
 
         {active === "applications" && applications ? (
@@ -117,14 +164,14 @@ export function ProfileTabs({ data }: ProfileTabsProps) {
           )
         ) : null}
 
-        {active === "followers" ? (
+        {active === "followers" && viewer.canViewFollowers ? (
           <UserCardList
             users={followers}
             emptyLabel="No followers yet."
           />
         ) : null}
 
-        {active === "following" ? (
+        {active === "following" && viewer.canViewFollowing ? (
           <UserCardList
             users={following}
             emptyLabel="Not following anyone yet."
@@ -137,9 +184,6 @@ export function ProfileTabs({ data }: ProfileTabsProps) {
   );
 }
 
-// Notifications are viewer-private (owner only), so they aren't part of the
-// server-rendered ProfilePageData. Fetch them client-side the first time the
-// tab is opened.
 function NotificationsTab() {
   const [loaded, setLoaded] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);

@@ -68,7 +68,11 @@ import {
   isFollowing,
   listFollowers,
   listFollowing,
+  listMutualFollowers,
 } from "./follows-store";
+import { listProfileActivity } from "./profile-activity";
+import { computeProfileCompleteness } from "./profile-completeness";
+import { canViewProfileSection } from "./profile-privacy";
 
 const DEFAULT_BANNER_COLOR = "#7c3aed";
 const DISCORD_API = "https://discord.com/api/v10";
@@ -181,6 +185,7 @@ function buildCosmeticContext(input: {
   staffRank: ProfileRank | null;
   leoRank: ProfileRank | null;
   dojRank: ProfileRank | null;
+  electedOfficial: ProfileRank | null;
   ogRank: ProfileRank | null;
   discordJoinedAt: string | null;
   rosterSlugs: string[];
@@ -191,6 +196,7 @@ function buildCosmeticContext(input: {
     staffRank: input.staffRank,
     leoRank: input.leoRank,
     dojRank: input.dojRank,
+    electedOfficial: input.electedOfficial,
     ogRank: input.ogRank,
     discordJoinedAt: input.discordJoinedAt,
     rosterSlugs: input.rosterSlugs,
@@ -235,6 +241,7 @@ export async function loadProfileCosmeticContextForUser(
     staffRank: discordLive?.staffRank ?? storedStaffRank(badgeRole),
     leoRank: discordLive?.leoRank ?? null,
     dojRank: discordLive?.dojRank ?? null,
+    electedOfficial: discordLive?.electedOfficial ?? null,
     ogRank: discordLive?.ogRank ?? null,
     discordJoinedAt,
     rosterSlugs: rosters.map((roster) => roster.slug),
@@ -374,6 +381,37 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 
   const isSelf = viewer?.discordId === discordId;
   const isAuthenticated = !!viewer;
+  const privacy = target.privacy;
+  const canViewBio = canViewProfileSection(privacy, "showBio", !!isSelf);
+  const canViewFollowers = canViewProfileSection(
+    privacy,
+    "showFollowers",
+    !!isSelf,
+  );
+  const canViewFollowing = canViewProfileSection(
+    privacy,
+    "showFollowing",
+    !!isSelf,
+  );
+  const canViewActivity = canViewProfileSection(
+    privacy,
+    "showActivity",
+    !!isSelf,
+  );
+  const canViewOnlineStatus = canViewProfileSection(
+    privacy,
+    "showOnlineStatus",
+    !!isSelf,
+  );
+
+  const [activity, mutualFollowersRaw] = await Promise.all([
+    canViewActivity || isSelf
+      ? listProfileActivity({ userId: target.id, discordId })
+      : Promise.resolve([]),
+    viewer && !isSelf
+      ? listMutualFollowers(viewer.id, target.id)
+      : Promise.resolve([]),
+  ]);
   const viewerIsStaff = viewer
     ? await hasPermission(viewer.role, viewer.isWebmaster, "applications.review")
     : false;
@@ -399,8 +437,16 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const permittedApplications: ProfileApplicationSummary[] | null =
     canViewApplications ? applications : null;
 
-  const followersList = enrichProfileUserCards(followers, guildDirectory);
-  const followingList = enrichProfileUserCards(following, guildDirectory);
+  const followersList = canViewFollowers
+    ? enrichProfileUserCards(followers, guildDirectory)
+    : [];
+  const followingList = canViewFollowing
+    ? enrichProfileUserCards(following, guildDirectory)
+    : [];
+  const mutualFollowers = enrichProfileUserCards(
+    mutualFollowersRaw,
+    guildDirectory,
+  );
 
   const cosmeticContext = buildCosmeticContext({
     role: badgeRole,
@@ -408,6 +454,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     staffRank,
     leoRank,
     dojRank,
+    electedOfficial,
     ogRank,
     discordJoinedAt,
     rosterSlugs: rosterMemberships.map((roster) => roster.slug),
@@ -417,39 +464,52 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const theme = resolveEquippedTheme(target.profileThemeId, cosmeticContext);
   const unlockedFrames = getUnlockedFrames(cosmeticContext);
   const unlockedThemes = getUnlockedThemes(cosmeticContext);
+  const rosterCount = rosterMemberships.length;
+
+  const profileForDisplay = {
+    discordId: target.discordId,
+    name,
+    displayName,
+    image: target.image,
+    customImage: target.customImage,
+    effectiveAvatar,
+    bio: canViewBio ? target.bio : null,
+    coverColor: target.coverColor,
+    coverImage: target.coverImage,
+    bannerImage: syncedBannerImage,
+    profileFrameId: (target.profileFrameId as ProfileFrameId | null) ?? null,
+    profileThemeId: (target.profileThemeId as ProfileThemeId | null) ?? null,
+    memberSince: target.memberSince,
+    lastActive: target.lastActive,
+    discord: discordLive,
+    staffRank,
+    leoRank,
+    dojRank,
+    electedOfficial,
+    ogRank,
+    isClassified,
+    badges,
+    online: canViewOnlineStatus
+      ? online
+      : { isOnline: false, label: "Hidden" },
+    stats: {
+      followers: canViewFollowers ? followersCount : 0,
+      following: canViewFollowing ? followingCount : 0,
+    },
+    bannerStyle,
+    frame,
+    theme,
+    unlockedFrames,
+    unlockedThemes,
+    privacy,
+  };
+
+  const completeness = isSelf
+    ? computeProfileCompleteness({ profile: profileForDisplay, rosterCount })
+    : null;
 
   return {
-    profile: {
-      discordId: target.discordId,
-      name,
-      displayName,
-      image: target.image,
-      customImage: target.customImage,
-      effectiveAvatar,
-      bio: target.bio,
-      coverColor: target.coverColor,
-      coverImage: target.coverImage,
-      bannerImage: syncedBannerImage,
-      profileFrameId: (target.profileFrameId as ProfileFrameId | null) ?? null,
-      profileThemeId: (target.profileThemeId as ProfileThemeId | null) ?? null,
-      memberSince: target.memberSince,
-      lastActive: target.lastActive,
-      discord: discordLive,
-      staffRank,
-      leoRank,
-      dojRank,
-      electedOfficial,
-      ogRank,
-      isClassified,
-      badges,
-      online,
-      stats: { followers: followersCount, following: followingCount },
-      bannerStyle,
-      frame,
-      theme,
-      unlockedFrames,
-      unlockedThemes,
-    },
+    profile: profileForDisplay,
     viewer: {
       isAuthenticated,
       isSelf: !!isSelf,
@@ -457,6 +517,11 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       canViewApplications,
       canViewNotifications,
       canManageAccolades,
+      canViewBio,
+      canViewFollowers,
+      canViewFollowing,
+      canViewActivity,
+      canViewOnlineStatus,
       grantorDiscordId,
       grantorRole,
       grantorIsWebmaster,
@@ -464,5 +529,9 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     applications: permittedApplications,
     followers: followersList,
     following: followingList,
+    mutualFollowers,
+    activity: canViewActivity ? activity : [],
+    completeness,
+    rosterCount,
   };
 });

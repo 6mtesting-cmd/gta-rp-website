@@ -2,6 +2,7 @@ import { getSupabase } from "./supabase";
 import { deriveRoleFromIds, type StaffRole } from "./roles";
 import { fetchGuildMember, fetchDiscordUserById, resolveUserAvatar, resolveUserBanner } from "./discord-oauth";
 import { pruneAutoRosterMembership } from "./roster-sync";
+import { parseProfilePrivacy, type ProfilePrivacy } from "./profile-privacy";
 
 export type StaffUser = {
   id: number;
@@ -17,6 +18,7 @@ export type StaffUser = {
   bannerImage: string | null;
   profileFrameId: string | null;
   profileThemeId: string | null;
+  privacy: ProfilePrivacy;
   isBanned: boolean;
   isWebmaster: boolean;
   serverJoinDate: string | null;
@@ -41,6 +43,7 @@ type StaffUserRow = {
   banner_image: string | null;
   profile_frame_id: string | null;
   profile_theme_id: string | null;
+  profile_privacy: Record<string, unknown> | null;
   is_banned: boolean;
   is_webmaster: boolean;
   server_join_date: string | null;
@@ -66,6 +69,7 @@ function rowToUser(row: StaffUserRow): StaffUser {
     bannerImage: row.banner_image,
     profileFrameId: row.profile_frame_id?.trim() || null,
     profileThemeId: row.profile_theme_id?.trim() || null,
+    privacy: parseProfilePrivacy(row.profile_privacy),
     isBanned: row.is_banned,
     isWebmaster: row.is_webmaster,
     serverJoinDate: row.server_join_date,

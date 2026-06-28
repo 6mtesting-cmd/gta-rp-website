@@ -9,6 +9,8 @@ import {
 import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
 import { ProfileClassifiedCard } from "@/components/profile/ProfileClassifiedCard";
+import { ProfileMutualFollowers } from "@/components/profile/ProfileMutualFollowers";
+import { ShareProfileButton } from "@/components/profile/ShareProfileButton";
 import { RedactedName } from "@/components/profile/RedactedName";
 import {
   ProfileRankPills,
@@ -28,7 +30,7 @@ function previewBio(bio: string | null): string | null {
 }
 
 export function ProfileHeader({ data }: ProfileHeaderProps) {
-  const { profile, viewer } = data;
+  const { profile, viewer, mutualFollowers } = data;
   const activeThemeId = profile.profileThemeId ?? profile.theme.id;
   const ringColor = profileRankRingColor(
     profile.staffRank,
@@ -50,9 +52,9 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
           <ProfileBanner banner={profile.bannerStyle} />
         </div>
 
-        <ProfileThemePanel themeId={activeThemeId} className="px-5 pb-6 pt-0 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-            <div className="relative z-10 -mt-14 sm:-mt-16">
+        <ProfileThemePanel themeId={activeThemeId} className="px-4 pb-6 pt-0 sm:px-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-x-4 sm:gap-y-3">
+            <div className="relative z-10 -mt-12 self-start sm:-mt-16">
               <ProfileAvatarWithFrame
                 src={profile.effectiveAvatar}
                 alt={profile.displayName}
@@ -62,7 +64,8 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
               />
             </div>
 
-            <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 pt-4">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end sm:pt-4">
+            <ShareProfileButton discordId={profile.discordId} />
             {profile.isClassified ? (
               <ProfileClassifiedCard
                 compact
@@ -113,19 +116,31 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             </p>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <span className="text-zinc-400">
-              <span className="font-semibold text-white">
-                {profile.stats.followers}
-              </span>{" "}
-              {profile.stats.followers === 1 ? "Follower" : "Followers"}
-            </span>
-            <span className="text-zinc-400">
-              <span className="font-semibold text-white">
-                {profile.stats.following}
-              </span>{" "}
-              Following
-            </span>
+          {!viewer.isSelf && viewer.isAuthenticated ? (
+            <ProfileMutualFollowers users={mutualFollowers} />
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            {viewer.canViewFollowers ? (
+              <span className="text-zinc-400">
+                <span className="font-semibold text-white">
+                  {profile.stats.followers}
+                </span>{" "}
+                {profile.stats.followers === 1 ? "Follower" : "Followers"}
+              </span>
+            ) : (
+              <span className="text-zinc-500">Followers hidden</span>
+            )}
+            {viewer.canViewFollowing ? (
+              <span className="text-zinc-400">
+                <span className="font-semibold text-white">
+                  {profile.stats.following}
+                </span>{" "}
+                Following
+              </span>
+            ) : (
+              <span className="text-zinc-500">Following hidden</span>
+            )}
             <span className="text-zinc-500">
               Joined {formatDate(profile.memberSince)}
             </span>
