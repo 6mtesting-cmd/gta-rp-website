@@ -43,7 +43,7 @@ export default async function UpdatesPage() {
       <div className="mt-10 grid gap-6">
         {updates.map((update) => (
           <UpdateCard
-            key={update.slug}
+            key={`${update.source ?? "seed"}-${update.slug}`}
             update={update}
             formattedDate={formatUpdateDate(update.date)}
           />

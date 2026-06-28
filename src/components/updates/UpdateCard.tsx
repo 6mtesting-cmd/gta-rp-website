@@ -1,5 +1,6 @@
 import { ContentCard } from "@/components/layout/ContentCard";
-import { DeployUpdateBody, dedupeDeployItems } from "@/components/updates/DeployUpdateBody";
+import { DeployUpdateBody } from "@/components/updates/DeployUpdateBody";
+import { dedupeDeployItems } from "@/lib/deploy-update-items";
 import type { SiteUpdate } from "@/lib/site-updates";
 
 type UpdateCardProps = {
@@ -15,7 +16,8 @@ function deploySummary(update: SiteUpdate): string {
     return update.summary;
   }
 
-  const count = dedupeDeployItems(update.body).length;
+  const body = Array.isArray(update.body) ? update.body : [];
+  const count = dedupeDeployItems(body).length;
   if (count === 0) return "Improvements in this release.";
   if (count === 1) return "One improvement in this release.";
   return `${count} improvements in this release.`;
@@ -23,6 +25,7 @@ function deploySummary(update: SiteUpdate): string {
 
 export function UpdateCard({ update, formattedDate }: UpdateCardProps) {
   const isDeploy = update.source === "deploy";
+  const body = Array.isArray(update.body) ? update.body : [];
 
   return (
     <ContentCard>
@@ -45,10 +48,10 @@ export function UpdateCard({ update, formattedDate }: UpdateCardProps) {
       </p>
 
       {isDeploy ? (
-        <DeployUpdateBody items={update.body} className="mt-4" />
+        <DeployUpdateBody items={body} className="mt-4" />
       ) : (
         <div className="mt-4 space-y-3">
-          {update.body.map((paragraph) => (
+          {body.map((paragraph) => (
             <p key={paragraph} className="text-sm leading-relaxed text-zinc-300">
               {paragraph}
             </p>
