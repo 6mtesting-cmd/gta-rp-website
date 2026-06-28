@@ -10,7 +10,6 @@ import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 
 const LAST_SHA_KEY = "deploy_updates_last_sha";
-const MAX_BULLETS = 6;
 const MAX_DEPLOY_UPDATES = 30;
 const SKIP_SUBJECT = /\[skip-update\]/i;
 
@@ -66,6 +65,15 @@ function formatSubject(subject) {
     };
     const verb = verbs[conventional[1].toLowerCase()] ?? "Updated";
     const detail = conventional[3].trim().replace(/\.$/, "");
+    const lowerDetail = detail.toLowerCase();
+
+    if (
+      verb === "Added" &&
+      /^(add|enhance|implement|introduce|integrate|update|improve)/i.test(lowerDetail)
+    ) {
+      return detail.charAt(0).toUpperCase() + detail.slice(1);
+    }
+
     return `${verb} ${detail.charAt(0).toLowerCase()}${detail.slice(1)}`;
   }
 
@@ -117,14 +125,12 @@ function todayIsoDate() {
 }
 
 function buildUpdatePayload(subjects, currentSha) {
-  const shown = subjects.slice(0, MAX_BULLETS);
-  const overflow = subjects.length - shown.length;
-  const body = [...shown];
-  if (overflow > 0) {
-    body.push(`Plus ${overflow} more improvement${overflow === 1 ? "" : "s"}.`);
-  }
+  const count = subjects.length;
+  const summary =
+    count === 1
+      ? "One improvement in this release."
+      : `${count} improvements in this release.`;
 
-  const summary = shown[0] ?? "Latest improvements from our recent deployment.";
   const shortSha = currentSha.slice(0, 7);
   const date = todayIsoDate();
 
@@ -133,7 +139,7 @@ function buildUpdatePayload(subjects, currentSha) {
     title: "Site improvements",
     date,
     summary,
-    body,
+    body: subjects,
     deploy_sha: currentSha,
     source: "deploy",
   };
