@@ -180,9 +180,37 @@ select option {
 }
 
 .profile-avatar-frame--command-star::before {
-  inset: -6px;
-  border: 2px solid rgb(251 191 36 / 0.8);
-  box-shadow: 0 0 18px rgb(251 191 36 / 0.22);
+  inset: -11px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -90deg,
+    rgb(251 191 36 / 0.95) 0deg 22deg,
+    transparent 22deg 50deg,
+    rgb(251 191 36 / 0.95) 50deg 72deg,
+    transparent 72deg 100deg,
+    rgb(251 191 36 / 0.95) 100deg 122deg,
+    transparent 122deg 150deg,
+    rgb(251 191 36 / 0.95) 150deg 172deg,
+    transparent 172deg 200deg,
+    rgb(251 191 36 / 0.95) 200deg 222deg,
+    transparent 222deg 250deg,
+    rgb(251 191 36 / 0.95) 250deg 272deg,
+    transparent 272deg 300deg,
+    rgb(251 191 36 / 0.95) 300deg 322deg,
+    transparent 322deg 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent 66%, #000 68%);
+  mask: radial-gradient(farthest-side, transparent 66%, #000 68%);
+  filter: drop-shadow(0 0 8px rgb(251 191 36 / 0.35));
+}
+
+.profile-avatar-frame--command-star::after {
+  inset: -5px;
+  border: 2px solid rgb(251 191 36 / 0.75);
+  box-shadow:
+    0 0 0 1px rgb(7 7 11),
+    inset 0 0 10px rgb(251 191 36 / 0.12),
+    0 0 16px rgb(251 191 36 / 0.2);
 }
 
 .profile-avatar-frame--classified-stamp::before {
