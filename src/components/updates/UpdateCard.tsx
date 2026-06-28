@@ -1,11 +1,25 @@
 import { ContentCard } from "@/components/layout/ContentCard";
-import { DeployUpdateBody } from "@/components/updates/DeployUpdateBody";
+import { DeployUpdateBody, dedupeDeployItems } from "@/components/updates/DeployUpdateBody";
 import type { SiteUpdate } from "@/lib/site-updates";
 
 type UpdateCardProps = {
   update: SiteUpdate;
   formattedDate: string;
 };
+
+function deploySummary(update: SiteUpdate): string {
+  if (/^One improvement in this release\.?$/.test(update.summary)) {
+    return update.summary;
+  }
+  if (/^\d+ improvements in this release\.?$/.test(update.summary)) {
+    return update.summary;
+  }
+
+  const count = dedupeDeployItems(update.body).length;
+  if (count === 0) return "Improvements in this release.";
+  if (count === 1) return "One improvement in this release.";
+  return `${count} improvements in this release.`;
+}
 
 export function UpdateCard({ update, formattedDate }: UpdateCardProps) {
   const isDeploy = update.source === "deploy";
@@ -26,7 +40,9 @@ export function UpdateCard({ update, formattedDate }: UpdateCardProps) {
         ) : null}
       </div>
       <h2 className="mt-2 text-xl font-semibold text-white">{update.title}</h2>
-      <p className="mt-3 text-sm leading-relaxed text-zinc-400">{update.summary}</p>
+      <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+        {isDeploy ? deploySummary(update) : update.summary}
+      </p>
 
       {isDeploy ? (
         <DeployUpdateBody items={update.body} className="mt-4" />

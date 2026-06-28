@@ -24,6 +24,10 @@ function dedupeItems(items: string[]): string[] {
   return result;
 }
 
+export function dedupeDeployItems(items: string[]): string[] {
+  return dedupeItems(items);
+}
+
 type DeployUpdateBodyProps = {
   items: string[];
   className?: string;
