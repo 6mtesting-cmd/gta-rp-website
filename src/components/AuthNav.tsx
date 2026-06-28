@@ -39,6 +39,37 @@ function returnToPath(): string {
   return `${window.location.pathname}${window.location.search}` || "/";
 }
 
+function UserAvatarCircle({
+  user,
+  className,
+}: {
+  user: AuthUser;
+  className?: string;
+}) {
+  if (isDiscordCdn(user.image)) {
+    return (
+      <Image
+        src={user.image}
+        alt={user.name}
+        width={36}
+        height={36}
+        className={cn("h-9 w-9 rounded-full object-cover", className)}
+      />
+    );
+  }
+
+  return (
+    <span
+      className={cn(
+        "flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-sm font-bold text-white",
+        className,
+      )}
+    >
+      {user.name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
 export function AuthNav() {
   const router = useRouter();
   const [loaded, setLoaded] = useState(false);
@@ -184,7 +215,7 @@ export function AuthNav() {
     return (
       <a
         href={`/api/auth/discord?returnTo=${encodeURIComponent(returnToPath())}`}
-        className="rounded-lg bg-[#5865F2] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#4752C4] sm:px-4"
+        className="rounded-lg bg-[#5865F2] px-3 py-2 text-xs font-medium text-white transition hover:bg-[#4752C4] sm:px-4 sm:text-sm"
         suppressHydrationWarning
       >
         Sign in
@@ -195,7 +226,14 @@ export function AuthNav() {
   return (
     <div className="flex items-center gap-2">
       <NotificationBell />
-      <div ref={containerRef} className="relative">
+      <Link
+        href={`/profile/${user.discordId}`}
+        className="rounded-full border border-border transition hover:border-white/25 md:hidden"
+        aria-label="My profile"
+      >
+        <UserAvatarCircle user={user} />
+      </Link>
+      <div ref={containerRef} className="relative hidden md:block">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -204,19 +242,7 @@ export function AuthNav() {
         aria-haspopup="true"
         aria-label="Account menu"
       >
-        {isDiscordCdn(user.image) ? (
-          <Image
-            src={user.image}
-            alt={user.name}
-            width={36}
-            height={36}
-            className="h-9 w-9 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-sm font-bold text-white">
-            {user.name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <UserAvatarCircle user={user} />
       </button>
 
       {open ? (

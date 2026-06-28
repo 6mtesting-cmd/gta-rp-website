@@ -16,20 +16,20 @@ export default async function Home() {
         <div className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-fuchsia-600/10 blur-3xl" />
         <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-violet-600/10 blur-3xl" />
 
-        <PageContainer className="relative py-20 sm:py-28">
+        <PageContainer className="relative py-14 sm:py-20 lg:py-28">
           <p className="mb-4 inline-flex rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium uppercase tracking-wider text-violet-300">
             GTA 6 Roleplay
           </p>
-          <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-white sm:text-6xl">
+          <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
             Welcome to{" "}
             <span className="text-fuchsia-400">{settings.siteName}</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-400">
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:mt-6 sm:text-lg">
             {settings.tagline} Join our community, build your story, and help
             us shape the server. Staff applications are now open.
           </p>
 
-          <div className="mt-10 flex flex-col gap-4 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:gap-4">
             <Link
               href="/apply/staff"
               className="btn-glow-primary inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3.5 text-base font-semibold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
@@ -50,7 +50,7 @@ export default async function Home() {
 
       <PageSection>
         <PageContainer>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
             <div className="rounded-2xl border border-border bg-surface p-6">
               <h2 className="text-lg font-semibold text-white">Serious RP</h2>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">

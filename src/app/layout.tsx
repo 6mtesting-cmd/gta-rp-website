@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
@@ -26,6 +26,11 @@ export const metadata: Metadata = {
   description: `${siteConfig.tagline} Official website for ${siteConfig.name}.`,
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -51,7 +56,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className="flex min-h-full flex-col bg-background text-foreground"
+        className="flex min-h-full flex-col overflow-x-hidden bg-background text-foreground"
         suppressHydrationWarning
       >
         <Header />
