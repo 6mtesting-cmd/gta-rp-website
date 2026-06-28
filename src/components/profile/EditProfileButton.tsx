@@ -378,11 +378,11 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           frameId === "founder-gold" && "border-amber-400 text-amber-200",
           frameId === "recognized" && "border-cyan-400 text-cyan-200",
           frameId === "doj-seal" && "border-indigo-400 text-indigo-200",
-          frameId === "command-star" && "border-amber-400/80 bg-amber-500/10 text-amber-200",
+          frameId === "command-star" && "border-red-500 text-red-300",
           frameId === "classified-stamp" && "border-red-500 text-red-300",
         )}
       >
-        {frameId === "none" ? "—" : frameId === "command-star" ? "★" : "◉"}
+        {frameId === "none" ? "—" : "◉"}
       </span>
     );
   }

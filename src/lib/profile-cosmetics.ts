@@ -112,7 +112,7 @@ const FRAMES: ProfileFrameDef[] = [
   {
     id: "command-star",
     label: "Command Star",
-    description: "Gold star for management and department leadership.",
+    description: "Red command frame for management and department leadership.",
   },
   {
     id: "classified-stamp",

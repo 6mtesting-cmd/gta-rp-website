@@ -31,13 +31,15 @@ export function ProfileAvatarWithFrame({
       }
       suppressHydrationWarning
     >
-      <ProfileAvatar
-        src={src}
-        alt={alt}
-        ringColor={frameId === "none" ? ringColor : null}
-        isOnline={isOnline}
-        size={size}
-      />
+      <div className="profile-avatar-frame__photo">
+        <ProfileAvatar
+          src={src}
+          alt={alt}
+          ringColor={frameId === "none" ? ringColor : null}
+          isOnline={isOnline}
+          size={size}
+        />
+      </div>
     </div>
   );
 }
