@@ -11,7 +11,6 @@ import type {
 import type { StaffRole } from "./roles";
 
 import type { ProfileActivityItem } from "./profile-activity";
-import type { ProfileCompleteness } from "./profile-completeness";
 import type { ProfilePrivacy } from "./profile-privacy";
 import type { ProfileRank } from "./profile-ranks";
 
@@ -155,8 +154,6 @@ export type ProfilePageData = {
   following: ProfileUserCard[];
   mutualFollowers: ProfileUserCard[];
   activity: ProfileActivityItem[];
-  completeness: ProfileCompleteness | null;
-  rosterCount: number;
 };
 
 // Fields a user may edit on their own profile.

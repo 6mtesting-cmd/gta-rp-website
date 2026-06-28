@@ -44,7 +44,6 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           grantorDiscordId={data.viewer.grantorDiscordId}
           grantorRole={data.viewer.grantorRole}
           grantorIsWebmaster={data.viewer.grantorIsWebmaster}
-          completeness={data.completeness}
           canViewOnlineStatus={
             data.viewer.isSelf || data.viewer.canViewOnlineStatus
           }

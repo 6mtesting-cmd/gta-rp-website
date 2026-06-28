@@ -71,7 +71,6 @@ import {
   listMutualFollowers,
 } from "./follows-store";
 import { listProfileActivity } from "./profile-activity";
-import { computeProfileCompleteness } from "./profile-completeness";
 import { canViewProfileSection } from "./profile-privacy";
 
 const DEFAULT_BANNER_COLOR = "#7c3aed";
@@ -464,7 +463,6 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const theme = resolveEquippedTheme(target.profileThemeId, cosmeticContext);
   const unlockedFrames = getUnlockedFrames(cosmeticContext);
   const unlockedThemes = getUnlockedThemes(cosmeticContext);
-  const rosterCount = rosterMemberships.length;
 
   const profileForDisplay = {
     discordId: target.discordId,
@@ -504,10 +502,6 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     privacy,
   };
 
-  const completeness = isSelf
-    ? computeProfileCompleteness({ profile: profileForDisplay, rosterCount })
-    : null;
-
   return {
     profile: profileForDisplay,
     viewer: {
@@ -531,7 +525,5 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     following: followingList,
     mutualFollowers,
     activity: canViewActivity ? activity : [],
-    completeness,
-    rosterCount,
   };
 });
