@@ -10,7 +10,6 @@ import { FollowButton } from "@/components/profile/FollowButton";
 import { EditProfileButton } from "@/components/profile/EditProfileButton";
 import { ProfileClassifiedCard } from "@/components/profile/ProfileClassifiedCard";
 import { ProfileMutualFollowers } from "@/components/profile/ProfileMutualFollowers";
-import { ShareProfileButton } from "@/components/profile/ShareProfileButton";
 import { RedactedName } from "@/components/profile/RedactedName";
 import {
   ProfileRankPills,
@@ -65,7 +64,6 @@ export function ProfileHeader({ data }: ProfileHeaderProps) {
             </div>
 
             <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end sm:pt-4">
-            <ShareProfileButton discordId={profile.discordId} />
             {profile.isClassified ? (
               <ProfileClassifiedCard
                 compact
