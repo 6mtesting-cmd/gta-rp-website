@@ -136,6 +136,32 @@ function normalizeOrigin(value: string | undefined | null): string | null {
   }
 }
 
+function getConfiguredSiteUrl(): string | null {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!configured) return null;
+
+  const normalized = normalizeOrigin(configured);
+  if (
+    process.env.NODE_ENV === "production" &&
+    normalized === "http://localhost:3000"
+  ) {
+    return null;
+  }
+
+  return configured.replace(/\/$/, "");
+}
+
+function getVercelSiteUrl(): string | null {
+  for (const value of [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_URL,
+  ]) {
+    const normalized = normalizeOrigin(value);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
 // Origins we trust to appear in Host / X-Forwarded-Host. Everything else falls
 // back to the configured site URL so a spoofed header can't drive the OAuth
 // redirect target or the post-login redirect (open-redirect / host-injection).
@@ -146,6 +172,7 @@ function getAllowedOrigins(): Set<string> {
     process.env.DISCORD_OAUTH_REDIRECT_URI,
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
     process.env.VERCEL_URL,
+    ...(process.env.NEXT_PUBLIC_SITE_URL_ALIASES?.split(",") ?? []),
   ]) {
     const normalized = normalizeOrigin(value);
     if (normalized) origins.add(normalized);
@@ -187,12 +214,16 @@ export function getSiteUrl(request?: Request) {
     if (origin) return origin;
   }
 
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) return configured.replace(/\/$/, "");
+  const configured = getConfiguredSiteUrl();
+  if (configured) return configured;
 
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl) {
-    return `https://${vercelUrl.replace(/\/$/, "")}`;
+  const vercelSiteUrl = getVercelSiteUrl();
+  if (vercelSiteUrl) return vercelSiteUrl;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Site URL is not configured for production. Set NEXT_PUBLIC_SITE_URL to your canonical domain (e.g. https://leonidastate.vercel.app).",
+    );
   }
 
   return "http://localhost:3000";
