@@ -6,7 +6,7 @@ import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ProfileTabs } from "@/components/profile/ProfileTabs";
 import { loadProfilePageData } from "@/lib/profile-page-data";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-store";
 
 type ProfilePageProps = {
   params: Promise<{ id: string }>;
@@ -16,15 +16,18 @@ export async function generateMetadata({
   params,
 }: ProfilePageProps): Promise<Metadata> {
   const { id } = await params;
-  const data = await loadProfilePageData(id);
+  const [data, settings] = await Promise.all([
+    loadProfilePageData(id),
+    getSiteSettings(),
+  ]);
   if (!data) {
-    return { title: `Profile | ${siteConfig.name}` };
+    return { title: `Profile | ${settings.siteName}` };
   }
   return {
-    title: `${data.profile.displayName} | ${siteConfig.name}`,
+    title: `${data.profile.displayName} | ${settings.siteName}`,
     description:
       data.profile.bio?.slice(0, 160) ??
-      `View ${data.profile.displayName}'s profile on ${siteConfig.name}.`,
+      `View ${data.profile.displayName}'s profile on ${settings.siteName}.`,
   };
 }
 

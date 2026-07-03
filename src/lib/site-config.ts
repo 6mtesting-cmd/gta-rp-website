@@ -66,6 +66,14 @@ export function getSitePhaseNotice(): {
   };
 }
 
+export function getLogoInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
 export const siteConfig = {
   name: process.env.NEXT_PUBLIC_SERVER_NAME ?? "Leonida State",
   tagline: process.env.NEXT_PUBLIC_SERVER_TAGLINE ?? "Serious Roleplay. Real stories.",

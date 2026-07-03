@@ -3,12 +3,17 @@ import Link from "next/link";
 import { SiteHeaderNav } from "@/components/SiteHeaderNav";
 import { SitePhaseBadge, SitePhaseBanner } from "@/components/SitePhaseNotice";
 import { isCourtDevEnabled } from "@/lib/court-dev-guard";
-import { siteConfig } from "@/lib/site-config";
+import { getLogoInitials, siteConfig } from "@/lib/site-config";
 
-export function Header() {
-  const logoInitials = siteConfig.name.slice(0, 2).toUpperCase();
+type HeaderProps = {
+  siteName: string;
+  discordInvite?: string;
+};
+
+export function Header({ siteName, discordInvite = siteConfig.discordInvite }: HeaderProps) {
+  const logoInitials = getLogoInitials(siteName);
   const showNameBesideLogo =
-    siteConfig.name.trim().toUpperCase() !== logoInitials;
+    siteName.trim().toUpperCase() !== logoInitials;
 
   const navLinks = [
     { href: "/roster", label: "Rosters" },
@@ -29,7 +34,7 @@ export function Header() {
           <span className="flex min-w-0 items-center gap-2">
             {showNameBesideLogo ? (
               <span className="hidden truncate text-lg font-semibold tracking-tight text-white group-hover:text-violet-200 sm:inline">
-                {siteConfig.name}
+                {siteName}
               </span>
             ) : null}
             <SitePhaseBadge />
@@ -38,7 +43,7 @@ export function Header() {
 
         <SiteHeaderNav
           links={navLinks}
-          discordInvite={siteConfig.discordInvite}
+          discordInvite={discordInvite}
         />
       </div>
       <SitePhaseBanner />

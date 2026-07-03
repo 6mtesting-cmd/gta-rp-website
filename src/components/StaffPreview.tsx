@@ -3,9 +3,10 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PageSection } from "@/components/layout/PageSection";
 import { StaffMemberCard } from "@/components/StaffMemberCard";
 import { getGroupedDiscordStaffMembers } from "@/lib/discord-staff-cache";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/settings-store";
 
 export async function StaffPreview() {
+  const settings = await getSiteSettings();
   let founders: Awaited<
     ReturnType<typeof getGroupedDiscordStaffMembers>
   >["leadership"] = [];
@@ -25,7 +26,7 @@ export async function StaffPreview() {
         <PageHeader
           eyebrow="Team"
           title="Leadership"
-          description={`The founders behind ${siteConfig.name}.`}
+          description={`The founders behind ${settings.siteName}.`}
         />
 
         {loadError ? (

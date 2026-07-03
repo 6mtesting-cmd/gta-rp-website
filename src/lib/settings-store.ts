@@ -96,6 +96,12 @@ function coerceString(value: string | undefined, fallback: string): string {
   return value !== undefined ? value : fallback;
 }
 
+const LEGACY_SITE_NAMES = new Set(["6M", "GTA 6 RP"]);
+
+function normalizeSiteName(name: string): string {
+  return LEGACY_SITE_NAMES.has(name.trim()) ? DEFAULT_SITE_SETTINGS.siteName : name;
+}
+
 // ---------------------------------------------------------------------------
 // Cache (short TTL so admin edits propagate quickly; layout reads every request)
 // ---------------------------------------------------------------------------
@@ -129,7 +135,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       raw[KEYS.maintenanceMode],
       DEFAULT_SITE_SETTINGS.maintenanceMode,
     ),
-    siteName: coerceString(raw[KEYS.siteName], DEFAULT_SITE_SETTINGS.siteName),
+    siteName: normalizeSiteName(
+      coerceString(raw[KEYS.siteName], DEFAULT_SITE_SETTINGS.siteName),
+    ),
     tagline: coerceString(raw[KEYS.tagline], DEFAULT_SITE_SETTINGS.tagline),
     discordInvite: coerceString(
       raw[KEYS.discordInvite],

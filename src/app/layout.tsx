@@ -6,7 +6,6 @@ import { Header } from "@/components/Header";
 import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { getViewerContextFromCookies } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/settings-store";
-import { siteConfig } from "@/lib/site-config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -18,13 +17,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: siteConfig.name,
-    template: `%s | ${siteConfig.name}`,
-  },
-  description: `${siteConfig.tagline} Official website for ${siteConfig.name}.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return {
+    title: {
+      default: settings.siteName,
+      template: `%s | ${settings.siteName}`,
+    },
+    description: `${settings.tagline} Official website for ${settings.siteName}.`,
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -59,7 +61,7 @@ export default async function RootLayout({
         className="flex min-h-full flex-col overflow-x-hidden bg-background text-foreground"
         suppressHydrationWarning
       >
-        <Header />
+        <Header siteName={settings.siteName} discordInvite={settings.discordInvite} />
         <main className="flex-1 bg-background">
           {blocked ? (
             <MaintenanceScreen
@@ -70,7 +72,7 @@ export default async function RootLayout({
             children
           )}
         </main>
-        <Footer />
+        <Footer siteName={settings.siteName} discordInvite={settings.discordInvite} />
       </body>
     </html>
   );
