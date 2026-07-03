@@ -18,18 +18,40 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+function getMetadataBase(): URL {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    try {
+      return new URL(configured);
+    } catch {
+      // fall through
+    }
+  }
+
+  const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProduction) {
+    return new URL(`https://${vercelProduction}`);
+  }
+
+  return new URL("https://leonidastate.vercel.app");
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   return {
+    metadataBase: getMetadataBase(),
     title: {
       default: settings.siteName,
       template: `%s | ${settings.siteName}`,
     },
     description: `${settings.tagline} Official website for ${settings.siteName}.`,
     icons: {
-      icon: [{ url: siteLogoPath, type: "image/png" }],
-      apple: [{ url: siteLogoPath, type: "image/png" }],
-      shortcut: siteLogoPath,
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: siteLogoPath, type: "image/png", sizes: "512x512" },
+      ],
+      apple: [{ url: siteLogoPath, type: "image/png", sizes: "180x180" }],
+      shortcut: "/favicon.ico",
     },
   };
 }
@@ -63,6 +85,11 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href={siteLogoPath} type="image/png" sizes="512x512" />
+        <link rel="apple-touch-icon" href={siteLogoPath} />
+      </head>
       <body
         className="flex min-h-full flex-col overflow-x-hidden bg-background text-foreground"
         suppressHydrationWarning
