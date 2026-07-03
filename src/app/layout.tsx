@@ -27,8 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: `${settings.tagline} Official website for ${settings.siteName}.`,
     icons: {
-      icon: siteLogoPath,
-      apple: siteLogoPath,
+      icon: [{ url: siteLogoPath, type: "image/png" }],
+      apple: [{ url: siteLogoPath, type: "image/png" }],
+      shortcut: siteLogoPath,
     },
   };
 }
