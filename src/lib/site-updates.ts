@@ -15,9 +15,9 @@ export const SITE_UPDATES: SiteUpdate[] = [
     title: "Welcome to the community",
     date: "2025-06-01",
     summary:
-      "We're building a serious GTA 6 roleplay community from the ground up — join Discord and get involved early.",
+      "We're building Leonida State from the ground up — join Discord and get involved early.",
     body: [
-      "We're a group of roleplayers preparing for GTA 6 with a focus on immersive, story-driven play. Whether you're interested in civilian life, law enforcement, or something in between, there's room to build your story here.",
+      "We're a group of roleplayers building Leonida State with a focus on immersive, story-driven play. Whether you're interested in civilian life, law enforcement, or something in between, there's room to build your story here.",
       "Right now we're in pre-launch: growing our Discord, building our staff team, and shaping the server before release. This site is your hub for applications, member profiles, rosters, and news as we get closer to launch.",
       "Start by joining our Discord, reading the official rules, and setting up your profile on the site once you've signed in.",
     ],

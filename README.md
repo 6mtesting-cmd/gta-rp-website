@@ -1,6 +1,6 @@
-# GTA 6 RP Server Website
+# Leonida State Website
 
-A dark-themed website for your GTA roleplay server with a moderator application form. Applications post to Discord with **Accept**, **Deny**, and **Under Review** buttons handled by **Sentinel** (your existing bot on the Desktop).
+A dark-themed website for the Leonida State roleplay server with a moderator application form. Applications post to Discord with **Accept**, **Deny**, and **Under Review** buttons handled by **Sentinel** (your existing bot on the Desktop).
 
 ## Setup
 

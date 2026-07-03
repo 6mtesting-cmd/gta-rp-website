@@ -6,7 +6,7 @@ import { RULE_SECTIONS, RULES_ENFORCEMENT } from "@/lib/site-rules";
 export const metadata = {
   title: "Rules",
   description:
-    "Official roleplay rules for our GTA 6 community — standards for fair, immersive, and realistic roleplay.",
+    "Official roleplay rules for Leonida State — standards for fair, immersive, and realistic roleplay.",
 };
 
 export default function RulesPage() {

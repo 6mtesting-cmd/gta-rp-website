@@ -67,7 +67,7 @@ export function getSitePhaseNotice(): {
 }
 
 export const siteConfig = {
-  name: process.env.NEXT_PUBLIC_SERVER_NAME ?? "GTA 6 RP",
+  name: process.env.NEXT_PUBLIC_SERVER_NAME ?? "Leonida State",
   tagline: process.env.NEXT_PUBLIC_SERVER_TAGLINE ?? "Serious Roleplay. Real stories.",
   discordInvite: normalizeDiscordInvite(process.env.NEXT_PUBLIC_DISCORD_INVITE),
   phaseNotice: getSitePhaseNotice(),

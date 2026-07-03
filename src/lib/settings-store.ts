@@ -70,7 +70,7 @@ export type SiteSettings = {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceMode: false,
-  siteName: "GTA 6 RP",
+  siteName: "Leonida State",
   tagline: "Serious Roleplay. Real stories.",
   discordInvite: "https://discord.gg/aXPGadWAe4",
   registrationOpen: true,

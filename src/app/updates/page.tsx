@@ -8,7 +8,7 @@ import { SITE_UPDATES } from "@/lib/site-updates";
 export const metadata = {
   title: "Updates",
   description:
-    "News and milestones from our GTA 6 roleplay community as we build toward launch.",
+    "News and milestones from Leonida State as we build toward launch.",
 };
 
 export const dynamic = "force-dynamic";

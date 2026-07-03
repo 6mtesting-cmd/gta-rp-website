@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 export const metadata = {
   title: "About",
   description:
-    "Learn who we are, what we offer, and how to get involved in our roleplay community.",
+    "Learn who we are, what we offer, and how to get involved in Leonida State.",
 };
 
 export default function AboutPage() {
@@ -15,7 +15,7 @@ export default function AboutPage() {
     <PageContainer>
       <PageHeader
         eyebrow="About"
-        title="About our community"
+        title="About Leonida State"
         description="A welcoming home for players who care about immersive, story-driven roleplay."
       />
 

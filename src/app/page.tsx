@@ -18,7 +18,7 @@ export default async function Home() {
 
         <PageContainer className="relative py-14 sm:py-20 lg:py-28">
           <p className="mb-4 inline-flex rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium uppercase tracking-wider text-violet-300">
-            GTA 6 Roleplay
+            Leonida State Roleplay
           </p>
           <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
             Welcome to{" "}
@@ -61,8 +61,8 @@ export default async function Home() {
             <div className="rounded-2xl border border-border bg-surface p-6">
               <h2 className="text-lg font-semibold text-white">Growing community</h2>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                Connect with players, build factions, and help us launch strong
-                before GTA 6 drops.
+                Connect with players, build factions, and help us launch Leonida
+                State strong.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-surface p-6">

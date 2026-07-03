@@ -98,7 +98,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           value={siteName}
           onChange={(e) => setSiteName(e.target.value)}
           className={inputClass}
-          placeholder="GTA 6 RP"
+          placeholder="Leonida State"
         />
       </div>
 
