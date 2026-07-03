@@ -11,7 +11,7 @@ type SiteLogoProps = {
 
 export function SiteLogo({
   siteName,
-  className = "h-10 w-10 shrink-0 rounded-xl sm:h-11 sm:w-11",
+  className = "h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11",
   size = 44,
   priority = false,
 }: SiteLogoProps) {

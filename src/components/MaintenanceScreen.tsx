@@ -17,7 +17,7 @@ export function MaintenanceScreen({
     <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
         <div className="mx-auto flex justify-center">
-          <SiteLogo siteName={siteName} size={80} className="h-20 w-20 rounded-2xl" />
+          <SiteLogo siteName={siteName} size={80} className="h-20 w-20 object-contain" />
         </div>
         <p className="mt-4 text-sm font-medium uppercase tracking-wider text-violet-400">
           {siteName}
