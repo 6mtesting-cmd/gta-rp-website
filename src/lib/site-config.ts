@@ -74,6 +74,8 @@ export function getLogoInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+export const siteLogoPath = "/leonida-state-logo.png";
+
 export const siteConfig = {
   name: process.env.NEXT_PUBLIC_SERVER_NAME ?? "Leonida State",
   tagline: process.env.NEXT_PUBLIC_SERVER_TAGLINE ?? "Serious Roleplay. Real stories.",

@@ -6,6 +6,7 @@ import { Header } from "@/components/Header";
 import { MaintenanceScreen } from "@/components/MaintenanceScreen";
 import { getViewerContextFromCookies } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/settings-store";
+import { siteLogoPath } from "@/lib/site-config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,6 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${settings.siteName}`,
     },
     description: `${settings.tagline} Official website for ${settings.siteName}.`,
+    icons: {
+      icon: siteLogoPath,
+      apple: siteLogoPath,
+    },
   };
 }
 

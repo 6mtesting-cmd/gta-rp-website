@@ -2,6 +2,8 @@
 // /maintenance route and by the root layout when maintenance mode blocks a
 // non-admin visitor. Dark theme, centered.
 
+import { SiteLogo } from "@/components/SiteLogo";
+
 type MaintenanceScreenProps = {
   siteName: string;
   discordInvite: string;
@@ -14,7 +16,10 @@ export function MaintenanceScreen({
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
-        <p className="text-sm font-medium uppercase tracking-wider text-violet-400">
+        <div className="mx-auto flex justify-center">
+          <SiteLogo siteName={siteName} size={80} className="h-20 w-20 rounded-2xl" />
+        </div>
+        <p className="mt-4 text-sm font-medium uppercase tracking-wider text-violet-400">
           {siteName}
         </p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
