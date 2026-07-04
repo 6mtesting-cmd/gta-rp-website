@@ -59,6 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  colorScheme: "dark",
 };
 
 export default async function RootLayout({
@@ -86,6 +87,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <meta name="color-scheme" content="dark" />
+        <meta name="darkreader-lock" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href={siteLogoPath} type="image/png" sizes="512x512" />
         <link rel="apple-touch-icon" href={siteLogoPath} />
