@@ -22,7 +22,7 @@ export default async function UpdatesPage() {
       <PageHeader
         eyebrow="News"
         title="Community updates"
-        description="Milestones, announcements, and progress as we build toward launch. Recent site improvements are posted automatically after each release."
+        description="News and milestones as we build toward launch — not technical release notes."
       />
 
       <div className="mt-10 grid gap-6">

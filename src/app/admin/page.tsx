@@ -100,9 +100,9 @@ export default async function AdminPage() {
       scope: "settings.manage",
     },
     {
-      href: "/admin/updates",
-      title: "Updates",
-      description: "Publish manual community news posts.",
+      href: "/admin/events",
+      title: "Events",
+      description: "Add, edit, and remove community events.",
       scope: "settings.manage",
     },
     {

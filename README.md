@@ -59,7 +59,7 @@ Official community hub for **Leonida State** — a dark-themed Next.js site for 
 | `/roster/edit` | Edit rosters |
 | `/admin` | Admin hub |
 | `/admin/settings` | Branding, announcements, featured members |
-| `/admin/updates` | Publish manual community news |
+| `/admin/events` | Add, edit, and remove community events |
 | `/admin/gallery` | Upload gallery images |
 | `/admin/webhooks`, `/permissions`, `/errors`, `/analytics` | System tooling |
 
@@ -71,7 +71,7 @@ Application Accept/Deny buttons are handled by **Sentinel** via `/api/bot/applic
 
 - **Static rules**: `src/lib/site-rules.ts`
 - **Seed updates**: `src/lib/site-updates.ts`
-- **Community events**: `src/lib/community-events.ts`
+- **Community events**: managed in Admin → Events (DB-backed)
 - **World/lore copy**: `src/lib/community-lore.ts`
 - **Site branding defaults**: `src/lib/site-config.ts` + admin Settings
 

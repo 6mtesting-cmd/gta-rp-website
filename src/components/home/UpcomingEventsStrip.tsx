@@ -31,7 +31,7 @@ export function UpcomingEventsStrip({ events }: UpcomingEventsStripProps) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {events.map((event) => (
-          <ContentCard key={event.slug}>
+          <ContentCard key={event.id ?? event.slug}>
             <time
               dateTime={event.date}
               className="text-xs font-medium uppercase tracking-wider text-violet-400"

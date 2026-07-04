@@ -4,10 +4,9 @@ import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
-  COMMUNITY_EVENTS,
   formatEventDate,
-  isUpcomingEvent,
   listPastEvents,
+  listUpcomingEvents,
 } from "@/lib/community-events";
 import { getSiteSettings } from "@/lib/settings-store";
 
@@ -17,12 +16,14 @@ export const metadata = {
     "Upcoming community events, town halls, and department sessions for Leonida State.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function EventsPage() {
   const settings = await getSiteSettings();
-  const upcoming = COMMUNITY_EVENTS.filter((event) => isUpcomingEvent(event)).sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-  );
-  const past = listPastEvents();
+  const [upcoming, past] = await Promise.all([
+    listUpcomingEvents(),
+    listPastEvents(),
+  ]);
 
   return (
     <PageContainer size="narrow">
@@ -43,7 +44,7 @@ export default async function EventsPage() {
           ) : (
             <div className="mt-4 grid gap-4">
               {upcoming.map((event) => (
-                <ContentCard key={event.slug}>
+                <ContentCard key={event.id ?? event.slug}>
                   <time
                     dateTime={event.date}
                     className="text-xs font-medium uppercase tracking-wider text-violet-400"
@@ -81,7 +82,7 @@ export default async function EventsPage() {
             <h2 className="text-lg font-semibold text-white">Past events</h2>
             <div className="mt-4 grid gap-4">
               {past.map((event) => (
-                <ContentCard key={event.slug} className="opacity-80">
+                <ContentCard key={event.id ?? event.slug} className="opacity-80">
                   <time
                     dateTime={event.date}
                     className="text-xs font-medium uppercase tracking-wider text-zinc-500"

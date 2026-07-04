@@ -21,7 +21,7 @@ export default async function Home() {
     await Promise.all([
       listMembers(),
       listRecentSiteUpdates(3),
-      Promise.resolve(listUpcomingEvents(2)),
+      listUpcomingEvents(2),
       loadFeaturedMembers(settings.featuredMemberIds, 3),
     ]);
 

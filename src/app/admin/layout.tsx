@@ -25,7 +25,7 @@ export default async function AdminLayout({
     { href: "/admin/analytics", label: "Analytics", scope: "analytics.view" },
     { href: "/admin/permissions", label: "Permissions", scope: "permissions.manage" },
     { href: "/admin/settings", label: "Settings", scope: "settings.manage" },
-    { href: "/admin/updates", label: "Updates", scope: "settings.manage" },
+    { href: "/admin/events", label: "Events", scope: "settings.manage" },
     { href: "/admin/gallery", label: "Gallery", scope: "settings.manage" },
     { href: "/roster/edit", label: "Rosters", scope: "rosters.manage" },
   ];
