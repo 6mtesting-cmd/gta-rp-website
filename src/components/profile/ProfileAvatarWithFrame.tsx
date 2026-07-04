@@ -24,11 +24,13 @@ export function ProfileAvatarWithFrame({
   return (
     <div
       className={cn("profile-avatar-frame", `profile-avatar-frame--${frameId}`)}
-      style={
-        ringColor
+      style={{
+        width: size,
+        height: size,
+        ...(ringColor
           ? ({ "--profile-frame-color": ringColor } as CSSProperties)
-          : undefined
-      }
+          : null),
+      }}
       suppressHydrationWarning
     >
       <div className="profile-avatar-frame__photo">
