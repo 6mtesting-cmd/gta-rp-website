@@ -1,6 +1,7 @@
 import { ContentCard } from "@/components/layout/ContentCard";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { getSiteSettings } from "@/lib/settings-store";
 
 export const metadata = {
   title: "Contact",
@@ -8,7 +9,11 @@ export const metadata = {
     "Ways to reach our community team, from Discord to general support guidance.",
 };
 
-export default function ContactPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+
   return (
     <PageContainer size="narrow">
       <PageHeader
@@ -26,7 +31,7 @@ export default function ContactPage() {
             other members and the team.
           </p>
           <a
-            href="#"
+            href={settings.discordInvite}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-5 inline-flex items-center justify-center gap-3 rounded-xl bg-[#5865F2] px-5 py-3 font-medium text-white transition hover:bg-[#4752C4]"

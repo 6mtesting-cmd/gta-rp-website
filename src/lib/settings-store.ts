@@ -66,6 +66,7 @@ export type SiteSettings = {
   // A couple of generic, optional fields commonly toggled on a community site.
   registrationOpen: boolean;
   announcement: string;
+  featuredMemberIds: string;
 };
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -75,6 +76,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   discordInvite: "https://discord.gg/aXPGadWAe4",
   registrationOpen: true,
   announcement: "",
+  featuredMemberIds: "",
 };
 
 // DB keys for each setting (kept stable & explicit).
@@ -85,6 +87,7 @@ const KEYS = {
   discordInvite: "discord_invite",
   registrationOpen: "registration_open",
   announcement: "announcement",
+  featuredMemberIds: "featured_member_ids",
 } as const;
 
 function coerceBool(value: string | undefined, fallback: boolean): boolean {
@@ -151,6 +154,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       raw[KEYS.announcement],
       DEFAULT_SITE_SETTINGS.announcement,
     ),
+    featuredMemberIds: coerceString(
+      raw[KEYS.featuredMemberIds],
+      DEFAULT_SITE_SETTINGS.featuredMemberIds,
+    ),
   };
 
   settingsCache = { settings, expiresAt: now + CACHE_TTL_MS };
@@ -188,6 +195,9 @@ export async function updateSiteSettings(
   }
   if (partial.announcement !== undefined) {
     writes.push(setSetting(KEYS.announcement, partial.announcement));
+  }
+  if (partial.featuredMemberIds !== undefined) {
+    writes.push(setSetting(KEYS.featuredMemberIds, partial.featuredMemberIds));
   }
 
   await Promise.all(writes);

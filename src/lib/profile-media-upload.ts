@@ -66,7 +66,7 @@ type UploadProfileMediaOptions = {
   bucket: string;
   discordId: string;
   file: File;
-  filenamePrefix: "banner" | "avatar";
+  filenamePrefix: string;
   maxBytes: number;
   label: string;
 };

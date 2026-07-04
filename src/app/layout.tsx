@@ -4,6 +4,7 @@ import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MaintenanceScreen } from "@/components/MaintenanceScreen";
+import { SiteAnnouncementBanner } from "@/components/SiteAnnouncementBanner";
 import { getViewerContextFromCookies } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/settings-store";
 import { siteLogoPath } from "@/lib/site-config";
@@ -98,6 +99,7 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <Header siteName={settings.siteName} discordInvite={settings.discordInvite} />
+        <SiteAnnouncementBanner announcement={settings.announcement} />
         <main className="flex-1 bg-background">
           {blocked ? (
             <MaintenanceScreen

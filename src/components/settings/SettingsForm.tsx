@@ -14,6 +14,9 @@ export function SettingsForm({ initial }: SettingsFormProps) {
   const [tagline, setTagline] = useState(initial.tagline);
   const [discordInvite, setDiscordInvite] = useState(initial.discordInvite);
   const [announcement, setAnnouncement] = useState(initial.announcement);
+  const [featuredMemberIds, setFeaturedMemberIds] = useState(
+    initial.featuredMemberIds,
+  );
   const [registrationOpen, setRegistrationOpen] = useState(
     initial.registrationOpen,
   );
@@ -41,6 +44,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           tagline,
           discordInvite,
           announcement,
+          featuredMemberIds,
           registrationOpen,
           maintenanceMode,
         }),
@@ -61,6 +65,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
         setTagline(data.settings.tagline);
         setDiscordInvite(data.settings.discordInvite);
         setAnnouncement(data.settings.announcement);
+        setFeaturedMemberIds(data.settings.featuredMemberIds);
         setRegistrationOpen(data.settings.registrationOpen);
         setMaintenanceMode(data.settings.maintenanceMode);
       }
@@ -148,6 +153,27 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           className={cn(inputClass, "resize-y")}
           placeholder="Optional site-wide notice (leave blank to hide)."
         />
+      </div>
+
+      <div className="space-y-2">
+        <label
+          htmlFor="featuredMemberIds"
+          className="block text-sm font-medium text-zinc-300"
+        >
+          Featured member IDs
+        </label>
+        <input
+          id="featuredMemberIds"
+          type="text"
+          value={featuredMemberIds}
+          onChange={(e) => setFeaturedMemberIds(e.target.value)}
+          className={inputClass}
+          placeholder="e.g. 12, 48, 103 (profile user IDs for homepage spotlights)"
+        />
+        <p className="text-xs text-zinc-500">
+          Comma-separated user IDs from member profiles. Up to three appear on
+          the homepage.
+        </p>
       </div>
 
       <label className="flex items-start gap-3">

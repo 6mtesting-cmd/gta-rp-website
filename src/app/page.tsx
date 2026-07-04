@@ -1,13 +1,33 @@
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageSection } from "@/components/layout/PageSection";
+import { CommunitySnapshot } from "@/components/home/CommunitySnapshot";
+import { FeaturedMembersSection } from "@/components/home/FeaturedMembersSection";
+import { HomeLatestUpdates } from "@/components/home/HomeLatestUpdates";
+import { UpcomingEventsStrip } from "@/components/home/UpcomingEventsStrip";
 import { StaffPreview } from "@/components/StaffPreview";
+import { listUpcomingEvents } from "@/lib/community-events";
+import { loadFeaturedMembers } from "@/lib/featured-members";
+import { isOnline } from "@/lib/online";
 import { getSiteSettings } from "@/lib/settings-store";
+import { listRecentSiteUpdates } from "@/lib/site-updates-merged";
+import { listMembers } from "@/lib/staff-users";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const settings = await getSiteSettings();
+  const [members, recentUpdates, upcomingEvents, featuredMembers] =
+    await Promise.all([
+      listMembers(),
+      listRecentSiteUpdates(3),
+      Promise.resolve(listUpcomingEvents(2)),
+      loadFeaturedMembers(settings.featuredMemberIds, 3),
+    ]);
+
+  const onlineCount = members.filter((member) =>
+    isOnline(member.lastActive),
+  ).length;
 
   return (
     <>
@@ -29,7 +49,7 @@ export default async function Home() {
             us shape the server. Staff applications are now open.
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:gap-4">
+          <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:gap-4">
             <Link
               href="/apply/staff"
               className="btn-glow-primary inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3.5 text-base font-semibold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
@@ -44,9 +64,30 @@ export default async function Home() {
             >
               Join Discord
             </a>
+            <Link
+              href="/rules"
+              className="inline-flex items-center justify-center rounded-xl border border-border bg-white/5 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-white/10"
+            >
+              Read the rules
+            </Link>
+            <Link
+              href="/updates"
+              className="inline-flex items-center justify-center rounded-xl border border-border bg-white/5 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-white/10"
+            >
+              Latest news
+            </Link>
           </div>
         </PageContainer>
       </section>
+
+      <PageSection>
+        <PageContainer>
+          <CommunitySnapshot
+            memberCount={members.length}
+            onlineCount={onlineCount}
+          />
+        </PageContainer>
+      </PageSection>
 
       <PageSection>
         <PageContainer>
@@ -84,7 +125,25 @@ export default async function Home() {
         </PageContainer>
       </PageSection>
 
+      <PageSection>
+        <PageContainer>
+          <UpcomingEventsStrip events={upcomingEvents} />
+        </PageContainer>
+      </PageSection>
+
+      <PageSection>
+        <PageContainer>
+          <HomeLatestUpdates updates={recentUpdates} />
+        </PageContainer>
+      </PageSection>
+
       <StaffPreview />
+
+      <PageSection>
+        <PageContainer>
+          <FeaturedMembersSection members={featuredMembers} />
+        </PageContainer>
+      </PageSection>
 
       <PageSection>
         <PageContainer className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">

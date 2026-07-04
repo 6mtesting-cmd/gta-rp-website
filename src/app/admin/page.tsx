@@ -99,6 +99,18 @@ export default async function AdminPage() {
       description: "Branding, announcements, maintenance mode.",
       scope: "settings.manage",
     },
+    {
+      href: "/admin/updates",
+      title: "Updates",
+      description: "Publish manual community news posts.",
+      scope: "settings.manage",
+    },
+    {
+      href: "/admin/gallery",
+      title: "Gallery",
+      description: "Upload screenshots and media for the public gallery.",
+      scope: "settings.manage",
+    },
   ];
   const tools = allTools.filter((tool) => ctx.scopes.includes(tool.scope));
 

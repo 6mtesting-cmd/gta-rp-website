@@ -1,64 +1,82 @@
 # Leonida State Website
 
-A dark-themed website for the Leonida State roleplay server with a moderator application form. Applications post to Discord with **Accept**, **Deny**, and **Under Review** buttons handled by **Sentinel** (your existing bot on the Desktop).
+Official community hub for **Leonida State** — a dark-themed Next.js site for Discord auth, applications, rosters, member profiles, staff tools, and pre-launch community content.
 
-## Setup
+## Stack
 
-1. **Install website dependencies**:
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS 4**
+- **Supabase** (Postgres + storage)
+- **Discord OAuth** + JWT sessions
+
+## Local setup
+
+1. Install dependencies:
 
    ```bash
-   cd C:\Users\Joe\Desktop\gta-rp-website
    npm install
    ```
 
-2. **Configure `.env.local`** on the website:
+2. Copy env vars into `.env.local` (Supabase, Discord OAuth, bot token, guild ID, role IDs, site URL). See existing deployment docs or `.env.example` if present.
 
-   Use the **same bot token as Sentinel** (`DISCORD_TOKEN` from `Desktop\Sentinel\.env`):
-
-   ```env
-   DISCORD_BOT_TOKEN=same_token_as_sentinel
-   DISCORD_APPLICATION_CHANNEL_ID=1467686586949828780
-   DISCORD_STAFF_NOTIFY_ROLE_ID=1399255611182551221
-   DISCORD_REVIEWER_ROLE_IDS=1399255537044029470,1468060196394762453,1510239155270062101,1399255611182551221
-   ```
-
-3. **Run Sentinel** (handles review buttons):
+3. Run database migrations:
 
    ```bash
-   cd C:\Users\Joe\Desktop\Sentinel
-   run.bat
+   npm run db:migrate
    ```
 
-   Or double-click `run.bat` on your Desktop Sentinel folder.
-
-4. **Run the website** (separate terminal):
+4. Start the dev server:
 
    ```bash
-   cd C:\Users\Joe\Desktop\gta-rp-website
-   npm.cmd run dev
+   npm run dev
    ```
 
    Open [http://localhost:3000](http://localhost:3000)
 
-   **Both Sentinel and the website must be running** — the website posts applications; Sentinel handles button clicks.
+## Public pages
 
-## Review buttons
+| Route | Purpose |
+|-------|---------|
+| `/` | Homepage — updates, events, community stats, spotlights |
+| `/about` | About the community |
+| `/lore` | World & setting overview |
+| `/rules` | Official RP rules |
+| `/updates` | Community news |
+| `/events` | Upcoming community events |
+| `/gallery` | Media gallery |
+| `/members` | Member directory |
+| `/roster` | Department rosters |
+| `/applications` | Open application types |
+| `/profile/[id]` | Member profiles |
+| `/faq`, `/contact`, `/terms`, `/privacy` | Info & legal |
 
-- **Accept** — green embed, DMs applicant
-- **Deny** — red embed, DMs applicant
-- **Under Review** — yellow embed, DMs applicant
+## Staff & admin
 
-Only members with one of the roles in `STAFF_REVIEWER_ROLE_IDS` (Sentinel `.env`) can click the buttons.
+| Route | Purpose |
+|-------|---------|
+| `/staff` | Staff portal hub |
+| `/reviewboard` | Application review queue |
+| `/roster/edit` | Edit rosters |
+| `/admin` | Admin hub |
+| `/admin/settings` | Branding, announcements, featured members |
+| `/admin/updates` | Publish manual community news |
+| `/admin/gallery` | Upload gallery images |
+| `/admin/webhooks`, `/permissions`, `/errors`, `/analytics` | System tooling |
 
-Button handler code: `Desktop\Sentinel\staff\applications_cog.py`
+## Sentinel bot integration
 
-## Pages
-
-- `/` — Homepage
-- `/apply/staff` — Moderator application form
+Application Accept/Deny buttons are handled by **Sentinel** via `/api/bot/applications/decision`. The website posts submissions; the bot processes review actions.
 
 ## Customization
 
-- **Scenario questions**: `src/lib/scenario-questions.ts`
-- **Discord embed/buttons**: `src/lib/discord-application.ts`
-- **Button click handler**: `Desktop\Sentinel\staff\applications_cog.py`
+- **Static rules**: `src/lib/site-rules.ts`
+- **Seed updates**: `src/lib/site-updates.ts`
+- **Community events**: `src/lib/community-events.ts`
+- **World/lore copy**: `src/lib/community-lore.ts`
+- **Site branding defaults**: `src/lib/site-config.ts` + admin Settings
+
+## Scripts
+
+- `npm run dev` — development server
+- `npm run build` — production build
+- `npm run db:migrate` — apply Supabase migrations

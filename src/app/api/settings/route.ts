@@ -95,6 +95,15 @@ export async function PATCH(request: Request) {
     }
     partial.announcement = body.announcement.trim();
   }
+  if ("featuredMemberIds" in body) {
+    if (typeof body.featuredMemberIds !== "string") {
+      return NextResponse.json(
+        { error: "`featuredMemberIds` must be a string." },
+        { status: 400 },
+      );
+    }
+    partial.featuredMemberIds = body.featuredMemberIds.trim();
+  }
 
   if (Object.keys(partial).length === 0) {
     return NextResponse.json(

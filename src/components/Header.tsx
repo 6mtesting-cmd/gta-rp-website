@@ -13,6 +13,8 @@ type HeaderProps = {
 
 export function Header({ siteName, discordInvite = siteConfig.discordInvite }: HeaderProps) {
   const navLinks = [
+    { href: "/rules", label: "Rules" },
+    { href: "/updates", label: "Updates" },
     { href: "/roster", label: "Rosters" },
     { href: "/members", label: "Members" },
     { href: "/applications", label: "Apply" },
