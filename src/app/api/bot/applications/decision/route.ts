@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 
 import { applyReviewAction, getType } from "@/lib/application-store";
-import { hasPermission } from "@/lib/permissions";
+import { hasVerifiedPermission } from "@/lib/permissions";
 import { createNotification } from "@/lib/notifications-store";
 import {
   getStaffUserByDiscordId,
@@ -77,11 +77,7 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
-    const allowed = await hasPermission(
-      reviewer.role,
-      reviewer.isWebmaster,
-      "applications.review",
-    );
+    const allowed = await hasVerifiedPermission(reviewer, "applications.review");
     if (!allowed) {
       return NextResponse.json(
         { error: "You don't have permission to review applications." },

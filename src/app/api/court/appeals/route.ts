@@ -5,6 +5,7 @@ import { courtDevApiGuard } from "@/lib/court-dev-guard";
 import { fileAppeal, listAppealQueue } from "@/lib/court-store";
 import { validateAppealReason } from "@/lib/court-validation";
 import { requirePermission } from "@/lib/permissions";
+import { getStaffUserById } from "@/lib/staff-users";
 
 export async function GET(request: Request) {
   const guard = courtDevApiGuard();
@@ -47,7 +48,17 @@ export async function POST(request: Request) {
   }
 
   try {
-    const appeal = await fileAppeal(parsed.caseId, session.userId, parsed.reason);
+    const user = await getStaffUserById(session.userId);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+    }
+
+    const appeal = await fileAppeal(
+      parsed.caseId,
+      session.userId,
+      user.discordId,
+      parsed.reason,
+    );
     return NextResponse.json({ appeal });
   } catch (error) {
     const message =

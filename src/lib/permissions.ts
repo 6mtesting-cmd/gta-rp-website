@@ -10,11 +10,16 @@ import {
 } from "./court-permission-roles";
 import { fetchGuildMember } from "./discord-oauth";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
-import { getStaffUserById } from "./staff-users";
+import {
+  getStaffUserById,
+  patchUserDiscordSync,
+  type StaffUser,
+} from "./staff-users";
 import {
   ADMIN_ROLES,
   STAFF_ROLES,
   ROLE_HIERARCHY,
+  deriveRoleFromIds,
   isStaffRole,
   roleRank,
   type StaffRole,
@@ -92,6 +97,43 @@ export async function fetchDiscordRoleIdsForUser(
     return member?.roles ?? [];
   } catch {
     return [];
+  }
+}
+
+type VerifiedAuthorizationState = {
+  role: StaffRole | null;
+  discordRoleIds: string[];
+};
+
+async function verifyDiscordAuthorizationState(user: {
+  discordId: string;
+  role: StaffRole | null;
+  serverJoinDate?: string | null;
+}): Promise<VerifiedAuthorizationState> {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  if (!botToken || !guildId) {
+    return { role: user.role, discordRoleIds: [] };
+  }
+
+  try {
+    const member = await fetchGuildMember(botToken, guildId, user.discordId);
+    const discordRoleIds = member?.roles ?? [];
+    const role = deriveRoleFromIds(discordRoleIds);
+
+    if (role !== user.role) {
+      void patchUserDiscordSync(user.discordId, {
+        role,
+        serverJoinDate: member?.joined_at ?? user.serverJoinDate ?? null,
+      }).catch((error) => {
+        console.error("Failed to persist Discord role sync:", error);
+      });
+    }
+
+    return { role, discordRoleIds };
+  } catch (error) {
+    console.error("Failed to verify Discord roles for authorization:", error);
+    return { role: null, discordRoleIds: [] };
   }
 }
 
@@ -215,6 +257,18 @@ export async function hasPermission(
   return inheritedRoles(role).some((r) => ownGrant(map, r, permission));
 }
 
+export async function hasVerifiedPermission(
+  user: Pick<
+    StaffUser,
+    "discordId" | "role" | "isWebmaster" | "serverJoinDate"
+  >,
+  permission: PermissionScope | string,
+): Promise<boolean> {
+  if (user.isWebmaster) return true;
+  const verified = await verifyDiscordAuthorizationState(user);
+  return hasPermission(verified.role, false, permission);
+}
+
 // Every scope -> granted, for a role (used by the matrix / me route).
 export async function getPermissionsForRole(
   role: StaffRole | null,
@@ -277,19 +331,20 @@ async function buildContext(user: {
   discordId: string;
   role: StaffRole | null;
   isWebmaster: boolean;
+  serverJoinDate?: string | null;
 }): Promise<ViewerContext> {
-  const discordRoleIds = user.isWebmaster
-    ? []
-    : await fetchDiscordRoleIdsForUser(user.discordId);
+  const verified = user.isWebmaster
+    ? { role: user.role, discordRoleIds: [] }
+    : await verifyDiscordAuthorizationState(user);
   const scopes = await getGrantedScopeList(
-    user.role,
+    verified.role,
     user.isWebmaster,
-    discordRoleIds,
+    verified.discordRoleIds,
   );
   return {
     userId: user.id,
     discordId: user.discordId,
-    role: user.role,
+    role: verified.role,
     scopes,
     ...deriveFlags(scopes, user.isWebmaster),
   };

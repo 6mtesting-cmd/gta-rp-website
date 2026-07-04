@@ -25,6 +25,7 @@ import {
 import { deriveRoleFromIds } from "@/lib/roles";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
 import { pruneAutoRosterMembership } from "@/lib/roster-sync";
+import { getSiteSettings } from "@/lib/settings-store";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -89,6 +90,12 @@ export async function GET(request: Request) {
     const existing = await getStaffUserByDiscordId(discordUser.id).catch(
       () => null,
     );
+    if (!existing) {
+      const settings = await getSiteSettings();
+      if (!settings.registrationOpen) {
+        return errorRedirect("Registration is currently closed.");
+      }
+    }
 
     const user = await upsertStaffUserFromDiscord({
       id: discordUser.id,

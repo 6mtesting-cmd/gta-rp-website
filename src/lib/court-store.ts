@@ -237,11 +237,18 @@ export async function getCaseById(id: number): Promise<CourtRecordSearchResult |
 export async function fileAppeal(
   caseId: number,
   filedBy: number,
+  filedByDiscordId: string,
   reason: string,
 ): Promise<CourtAppeal> {
   const courtCase = await getCaseById(caseId);
   if (!courtCase) {
     throw new Error("Case not found.");
+  }
+  if (courtCase.discordId !== filedByDiscordId) {
+    throw new Error("You can only appeal your own court records.");
+  }
+  if (courtCase.visibility !== "public" || courtCase.status === "sealed") {
+    throw new Error("This case cannot be appealed.");
   }
   if (courtCase.status === "expunged" || courtCase.status === "appeal_granted") {
     throw new Error("This case has already been expunged.");

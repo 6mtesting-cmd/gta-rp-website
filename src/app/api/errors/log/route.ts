@@ -2,11 +2,16 @@ import { NextResponse } from "next/server";
 
 import { logError, type ErrorLogInput } from "@/lib/error-store";
 import { isErrorCategory, isErrorSeverity } from "@/lib/error-codes";
+import { requirePermission } from "@/lib/permissions";
+import { getClientIp } from "@/lib/rate-limit";
 
-// Internal logging endpoint. No auth required — any part of the app (including
-// the client) may post errors here. logError swallows its own failures, so this
-// route always resolves quickly and never leaks internals.
+// Internal logging endpoint for staff/admin tooling. Server code should call
+// logError directly; exposing this as a public write endpoint lets attackers
+// poison incident data and trigger alert webhooks.
 export async function POST(request: Request) {
+  const auth = await requirePermission(request, "errors.view");
+  if ("error" in auth) return auth.error;
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -45,14 +50,10 @@ export async function POST(request: Request) {
     userMessage,
     adminMessage,
     details: body.details ?? undefined,
-    userId: typeof body.userId === "number" ? body.userId : undefined,
-    discordId: typeof body.discordId === "string" ? body.discordId : undefined,
-    ipAddress:
-      typeof body.ipAddress === "string" ? body.ipAddress : undefined,
-    userAgent:
-      typeof body.userAgent === "string"
-        ? body.userAgent
-        : (request.headers.get("user-agent") ?? undefined),
+    userId: auth.ctx.userId,
+    discordId: auth.ctx.discordId,
+    ipAddress: getClientIp(request),
+    userAgent: request.headers.get("user-agent") ?? undefined,
     path: typeof body.path === "string" ? body.path : undefined,
   };
 

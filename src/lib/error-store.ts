@@ -2,8 +2,8 @@ import { getSupabase } from "./supabase";
 import type { ErrorCategory, ErrorSeverity } from "./error-codes";
 import { fireWebhookEvent } from "./discord-webhook";
 
-// Only the worst errors alert Discord, and at most once per cooldown window, so
-// the public (unauthenticated) /api/errors/log endpoint can't flood a channel.
+// Only the worst errors alert Discord, and at most once per cooldown window.
+// The route-level API is permission-gated; direct server callers use logError.
 const ERROR_ALERT_SEVERITIES = new Set<string>(["high", "critical"]);
 const ERROR_ALERT_COOLDOWN_MS = 30_000;
 let lastErrorAlertAt = 0;

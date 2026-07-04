@@ -11,7 +11,7 @@ import type {
 import { resolveProfileBannerStyle } from "./profile-types";
 import type { ProfileRank } from "./profile-ranks";
 import { SESSION_COOKIE, verifySessionToken } from "./staff-auth";
-import { hasPermission } from "./permissions";
+import { hasVerifiedPermission } from "./permissions";
 import {
   getStaffUserById,
   getStaffUserByDiscordId,
@@ -412,7 +412,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       : Promise.resolve([]),
   ]);
   const viewerIsStaff = viewer
-    ? await hasPermission(viewer.role, viewer.isWebmaster, "applications.review")
+    ? await hasVerifiedPermission(viewer, "applications.review")
     : false;
   const canViewApplications = isSelf || viewerIsStaff;
   const canViewNotifications = isSelf;
