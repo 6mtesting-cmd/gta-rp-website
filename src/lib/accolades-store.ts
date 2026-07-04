@@ -1,5 +1,5 @@
 import { getSupabase } from "./supabase";
-import { isAllowedManualAccoladeLabel } from "./manual-accolades";
+import { isAllowedManualAccoladeLabel, normalizeStoredAccoladeLabel } from "./manual-accolades";
 
 const UNIQUE_VIOLATION = "23505";
 const UNDEFINED_TABLE = "42P01";
@@ -53,7 +53,7 @@ function rowToAccolade(row: ProfileAccoladeRow): ProfileAccolade {
   return {
     id: row.id,
     userId: row.user_id,
-    label: row.label,
+    label: normalizeStoredAccoladeLabel(row.label),
     grantedBy: row.granted_by,
     createdAt: row.created_at,
   };

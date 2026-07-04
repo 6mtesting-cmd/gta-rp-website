@@ -9,13 +9,13 @@ export type ManualAccoladeOption = {
   tier: ManualAccoladeTier;
   /** Only this Discord user may grant or remove the accolade. */
   restrictedToDiscordId?: string;
-  /** Minimum staff tier required to grant or remove (e.g. Co-Founder+). */
+  /** Minimum staff tier required to grant or remove (e.g. Co Founder+). */
   restrictedToMinRole?: StaffRole;
   /** Shown redacted on public profiles (CIA-style). */
   redacted?: boolean;
 };
 
-/** Only this account may grant Founder / Co-Founder accolades. */
+/** Only this account may grant Founder / Co Founder accolades. */
 export const FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID = "285936007654932481";
 
 export const CLASSIFIED_ACCOLADE_LABEL = "Classified";
@@ -44,7 +44,7 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
   },
   {
     id: "co-founder",
-    label: "Co-Founder",
+    label: "Co Founder",
     description: "Helped establish and lead the server",
     tier: "founder",
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
@@ -101,6 +101,14 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
   },
 ];
 
+const STORED_ACCOLADE_LABEL_ALIASES: Record<string, string> = {
+  "Co-Founder": "Co Founder",
+};
+
+export function normalizeStoredAccoladeLabel(label: string): string {
+  return STORED_ACCOLADE_LABEL_ALIASES[label] ?? label;
+}
+
 const ALLOWED_LABELS = new Set(
   MANUAL_ACCOLADE_OPTIONS.map((option) => option.label),
 );
@@ -108,7 +116,8 @@ const ALLOWED_LABELS = new Set(
 export function getManualAccoladeOption(
   label: string,
 ): ManualAccoladeOption | undefined {
-  return MANUAL_ACCOLADE_OPTIONS.find((option) => option.label === label);
+  const normalized = normalizeStoredAccoladeLabel(label);
+  return MANUAL_ACCOLADE_OPTIONS.find((option) => option.label === normalized);
 }
 
 export function isAllowedManualAccoladeLabel(label: string): boolean {
@@ -139,7 +148,7 @@ function canGrantByRoleRestriction(
 
 const FOUNDER_ACCOLADE_DISPLAY_ORDER: Record<string, number> = {
   Founder: 0,
-  "Co-Founder": 1,
+  "Co Founder": 1,
   [CLASSIFIED_ACCOLADE_LABEL]: 2,
 };
 
@@ -148,8 +157,9 @@ export function sortAccoladesForDisplay<T extends { label: string }>(
   accolades: T[],
 ): T[] {
   const rankFor = (label: string) => {
-    if (label in FOUNDER_ACCOLADE_DISPLAY_ORDER) {
-      return FOUNDER_ACCOLADE_DISPLAY_ORDER[label]!;
+    const normalized = normalizeStoredAccoladeLabel(label);
+    if (normalized in FOUNDER_ACCOLADE_DISPLAY_ORDER) {
+      return FOUNDER_ACCOLADE_DISPLAY_ORDER[normalized]!;
     }
     if (label === "Early Supporter") return 10;
     if (label === "Veteran") return 11;
