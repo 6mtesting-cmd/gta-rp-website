@@ -5,7 +5,6 @@ import type {
   ProfileApplicationSummary,
   ProfileDiscordLive,
   ProfilePageData,
-  ProfileUserCard,
   ProfileBadge,
 } from "./profile-types";
 import { resolveProfileBannerStyle } from "./profile-types";
