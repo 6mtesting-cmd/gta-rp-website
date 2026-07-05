@@ -71,9 +71,11 @@ export async function GET(request: Request) {
     let nick: string | null = null;
     let memberAvatar: string | null = null;
     let serverJoinDate: string | null = null;
+    let checkedGuildMembership = false;
     const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
     const guildId = process.env.DISCORD_GUILD_ID?.trim();
     if (botToken && guildId) {
+      checkedGuildMembership = true;
       const member = await fetchGuildMember(botToken, guildId, discordUser.id);
       if (member) {
         roles = member.roles;
@@ -97,11 +99,18 @@ export async function GET(request: Request) {
       }
     }
 
+    const role = checkedGuildMembership
+      ? deriveRoleFromIds(roles)
+      : (existing?.role ?? null);
+    const syncedServerJoinDate = checkedGuildMembership
+      ? serverJoinDate
+      : (existing?.serverJoinDate ?? null);
+
     const user = await upsertStaffUserFromDiscord({
       id: discordUser.id,
       name,
-      role: deriveRoleFromIds(roles),
-      serverJoinDate,
+      role,
+      serverJoinDate: syncedServerJoinDate,
       // Prefer the user's server (per-guild) photo, then their global avatar.
       // Re-resolved on every login so it stays current.
       image: resolveUserAvatar({
@@ -112,7 +121,13 @@ export async function GET(request: Request) {
       }),
       bannerImage: resolveUserBanner(discordUser.id, discordUser.banner),
     });
-    await pruneAutoRosterMembership(discordUser.id, roles);
+
+    // Only prune when the bot lookup actually gave us authoritative guild state.
+    // Missing bot config means "unknown", not "the member has no eligible roles".
+    if (checkedGuildMembership) {
+      await pruneAutoRosterMembership(discordUser.id, roles);
+    }
+
     const sessionToken = await createSessionToken(user);
 
     // Fire-and-forget: announce brand-new members. Never throws.
