@@ -16,13 +16,25 @@ const DEFAULT_POLICE_ROLE_IDS = [
 /** Chief, Deputy Chief, and Assistant Chief — minimum tier to manage the police roster. */
 const DEFAULT_POLICE_COMMAND_ROLE_IDS = DEFAULT_POLICE_ROLE_IDS.slice(0, 3);
 
+function policeHierarchyIndex(roleId: string): number {
+  const index = DEFAULT_POLICE_ROLE_IDS.indexOf(roleId);
+  return index === -1 ? DEFAULT_POLICE_ROLE_IDS.length : index;
+}
+
+function sortPoliceRoleIdsByHierarchy(roleIds: string[]): string[] {
+  return [...new Set(roleIds)].sort(
+    (a, b) => policeHierarchyIndex(a) - policeHierarchyIndex(b),
+  );
+}
+
 export function getPoliceRoleIds() {
   const configured = process.env.DISCORD_POLICE_ROLE_IDS?.trim();
-  if (configured) {
-    return parseRoleIds(configured, configured);
-  }
+  const configuredIds = configured
+    ? parseRoleIds(configured, configured)
+    : DEFAULT_POLICE_ROLE_IDS;
+  const merged = [...new Set([...configuredIds, ...DEFAULT_POLICE_ROLE_IDS])];
 
-  return DEFAULT_POLICE_ROLE_IDS;
+  return sortPoliceRoleIdsByHierarchy(merged);
 }
 
 export function getPoliceCommandRoleIds() {

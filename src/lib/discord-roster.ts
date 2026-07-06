@@ -47,6 +47,19 @@ export function roleColorHex(color: number) {
   return `#${color.toString(16).padStart(6, "0")}`;
 }
 
+function compareRolesByConfiguredOrder(
+  a: DiscordRole,
+  b: DiscordRole,
+  roleIds: string[],
+): number {
+  const indexA = roleIds.indexOf(a.id);
+  const indexB = roleIds.indexOf(b.id);
+  const rankA = indexA === -1 ? Number.MAX_SAFE_INTEGER : indexA;
+  const rankB = indexB === -1 ? Number.MAX_SAFE_INTEGER : indexB;
+  if (rankA !== rankB) return rankA - rankB;
+  return b.position - a.position;
+}
+
 export function avatarUrl(user: DiscordUser) {
   if (user.avatar) {
     return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`;
@@ -148,7 +161,7 @@ export async function fetchRosterMembers({
       .filter((roleId) => rosterRoleIds.has(roleId))
       .map((roleId) => roleMap.get(roleId))
       .filter((role): role is DiscordRole => Boolean(role))
-      .sort((a, b) => b.position - a.position);
+      .sort((a, b) => compareRolesByConfiguredOrder(a, b, roleIds));
 
     if (matchedRoles.length === 0) continue;
 
@@ -199,7 +212,7 @@ export async function resolveTopRoleNameForMember(
       .filter((roleId) => allowed.has(roleId))
       .map((roleId) => roleMap.get(roleId))
       .filter((role): role is DiscordRole => Boolean(role))
-      .sort((a, b) => b.position - a.position);
+      .sort((a, b) => compareRolesByConfiguredOrder(a, b, allowedRoleIds));
 
     return matched[0]?.name ?? null;
   } catch {

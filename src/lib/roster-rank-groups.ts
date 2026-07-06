@@ -101,7 +101,7 @@ async function fetchRosterRankOrderUncached(slug: string): Promise<string[]> {
 export async function getRosterRankOrder(slug: string): Promise<string[]> {
   const cached = unstable_cache(
     () => fetchRosterRankOrderUncached(slug),
-    [`roster-rank-order-${slug}`],
+    [`roster-rank-order-v2-${slug}`],
     { revalidate: 3600 },
   );
 

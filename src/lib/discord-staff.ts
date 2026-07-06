@@ -4,6 +4,7 @@ import {
   parseRoleIds,
   type RosterMember,
 } from "@/lib/discord-roster";
+import { getDiscordRoles, ROLE_HIERARCHY } from "@/lib/roles";
 
 export type StaffCategory = "leadership" | "management" | "developer" | "staff";
 
@@ -67,13 +68,31 @@ function getStaffCategory(roleId: string): StaffCategory | null {
   return null;
 }
 
-export function getStaffRoleIds() {
-  const configured = process.env.DISCORD_STAFF_ROLE_IDS?.trim();
-  if (configured) {
-    return parseRoleIds(configured, configured);
+function staffHierarchyIndex(roleId: string): number {
+  const discordRoles = getDiscordRoles();
+  for (const role of ROLE_HIERARCHY) {
+    if (discordRoles[role] === roleId) {
+      return ROLE_HIERARCHY.indexOf(role);
+    }
   }
 
-  return DEFAULT_STAFF_ROLE_IDS;
+  return ROLE_HIERARCHY.length;
+}
+
+function sortStaffRoleIdsByHierarchy(roleIds: string[]): string[] {
+  return [...new Set(roleIds)].sort(
+    (a, b) => staffHierarchyIndex(a) - staffHierarchyIndex(b),
+  );
+}
+
+export function getStaffRoleIds() {
+  const configured = process.env.DISCORD_STAFF_ROLE_IDS?.trim();
+  const configuredIds = configured
+    ? parseRoleIds(configured, configured)
+    : DEFAULT_STAFF_ROLE_IDS;
+  const merged = [...new Set([...configuredIds, ...DEFAULT_STAFF_ROLE_IDS])];
+
+  return sortStaffRoleIdsByHierarchy(merged);
 }
 
 export async function fetchDiscordStaffMembers(): Promise<DiscordStaffMember[]> {
