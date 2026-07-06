@@ -1,3 +1,4 @@
+import { syncDirectoryUserFromRosterMember } from "@/lib/directory-users";
 import { fetchRosterMembers } from "@/lib/discord-roster";
 import { getRosterDiscordRoleIds } from "@/lib/roster-discord-rank";
 import { isAutoSyncedRoster } from "@/lib/roster-auth";
@@ -12,7 +13,7 @@ import {
 } from "@/lib/rosters-store";
 import type { Roster } from "@/lib/roster-types";
 
-const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+const SYNC_INTERVAL_MS = 60 * 1000;
 const lastSyncedAt = new Map<string, number>();
 
 export async function maybeSyncAutoRoster(roster: Roster): Promise<void> {
@@ -50,6 +51,12 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
 
   for (const discordMember of discordMembers) {
     activeDiscordIds.add(discordMember.id);
+
+    await syncDirectoryUserFromRosterMember({
+      id: discordMember.id,
+      name: discordMember.name,
+      avatarUrl: discordMember.avatarUrl,
+    });
 
     const current = byDiscordId.get(discordMember.id);
     if (!current) {

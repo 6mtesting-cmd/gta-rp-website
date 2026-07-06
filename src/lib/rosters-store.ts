@@ -285,6 +285,18 @@ export async function isOnRoster(
   return Boolean(data);
 }
 
+export async function isOnAnyRoster(discordId: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from("roster_members")
+    .select("id")
+    .eq("discord_id", discordId)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
 export async function addRosterMember(
   rosterId: number,
   member: {

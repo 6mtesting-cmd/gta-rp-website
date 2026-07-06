@@ -27,6 +27,7 @@ import {
 } from "./discord-oauth";
 import { roleColorHex } from "./discord-roster";
 import { computeBadges, resolveDiscordJoinDate } from "./badges";
+import { ensureDirectoryUserFromDiscord } from "./directory-users";
 import { resolveDisplayName } from "./classified-display";
 import {
   enrichProfileUserCards,
@@ -253,7 +254,10 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 ): Promise<ProfilePageData | null> {
   const viewer = await resolveViewer();
 
-  const target = await getStaffUserByDiscordId(discordId);
+  let target = await getStaffUserByDiscordId(discordId);
+  if (!target) {
+    target = await ensureDirectoryUserFromDiscord(discordId);
+  }
   if (!target) return null;
 
   const [

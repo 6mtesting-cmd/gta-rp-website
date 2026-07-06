@@ -6,7 +6,7 @@ import {
 } from "@/lib/roles";
 import { upsertDirectoryMemberFromDiscord } from "@/lib/staff-users";
 
-const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+const SYNC_INTERVAL_MS = 60 * 1000;
 let lastSyncedAt = 0;
 
 export async function maybeSyncMembersFromDiscord(): Promise<void> {
