@@ -12,10 +12,10 @@ export async function syncDirectoryUserFromRosterMember(member: {
   id: string;
   name: string;
   avatarUrl: string;
-}): Promise<void> {
+}): Promise<StaffUser> {
   const existing = await getStaffUserByDiscordId(member.id);
 
-  await upsertDirectoryMemberFromDiscord({
+  return upsertDirectoryMemberFromDiscord({
     id: member.id,
     name: member.name,
     role: existing?.role ?? null,

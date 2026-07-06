@@ -103,6 +103,36 @@ export async function getStaffUserByDiscordId(discordId: string) {
   return data ? rowToUser(data as StaffUserRow) : null;
 }
 
+export function resolveProfileAvatarUrl(
+  user: Pick<StaffUser, "customImage" | "image"> | null | undefined,
+): string | null {
+  if (!user) return null;
+  return user.customImage ?? user.image;
+}
+
+export async function getProfileAvatarsByDiscordIds(
+  discordIds: string[],
+): Promise<Map<string, string | null>> {
+  const uniqueIds = [...new Set(discordIds.filter(Boolean))];
+  if (uniqueIds.length === 0) return new Map();
+
+  const { data, error } = await getSupabase()
+    .from("users")
+    .select("discord_id, custom_image, image")
+    .in("discord_id", uniqueIds);
+
+  if (error) throw error;
+
+  const avatars = new Map<string, string | null>();
+  for (const row of data ?? []) {
+    avatars.set(
+      row.discord_id,
+      (row.custom_image as string | null) ?? (row.image as string | null),
+    );
+  }
+  return avatars;
+}
+
 export async function upsertStaffUserFromDiscord(discord: {
   id: string;
   name: string;

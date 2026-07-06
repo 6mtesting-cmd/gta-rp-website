@@ -1,4 +1,5 @@
 import { syncDirectoryUserFromRosterMember } from "@/lib/directory-users";
+import { resolveProfileAvatarUrl } from "@/lib/staff-users";
 import { fetchRosterMembers } from "@/lib/discord-roster";
 import { getRosterDiscordRoleIds } from "@/lib/roster-discord-rank";
 import { isAutoSyncedRoster } from "@/lib/roster-auth";
@@ -52,11 +53,13 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
   for (const discordMember of discordMembers) {
     activeDiscordIds.add(discordMember.id);
 
-    await syncDirectoryUserFromRosterMember({
+    const user = await syncDirectoryUserFromRosterMember({
       id: discordMember.id,
       name: discordMember.name,
       avatarUrl: discordMember.avatarUrl,
     });
+    const avatarUrl =
+      resolveProfileAvatarUrl(user) ?? discordMember.avatarUrl;
 
     const current = byDiscordId.get(discordMember.id);
     if (!current) {
@@ -65,7 +68,7 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
         {
           discordId: discordMember.id,
           displayName: discordMember.name,
-          image: discordMember.avatarUrl,
+          image: avatarUrl,
           rank: discordMember.roleName,
         },
         null,
@@ -75,7 +78,7 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
 
     await syncRosterMemberFromDiscord(current.id, {
       displayName: discordMember.name,
-      image: discordMember.avatarUrl,
+      image: avatarUrl,
       rank: discordMember.roleName,
     });
   }

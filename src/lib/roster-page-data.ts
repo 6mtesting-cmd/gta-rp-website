@@ -11,6 +11,7 @@ import {
 } from "./roster-role-colors";
 import { enrichRosterMembers } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
+import { getProfileAvatarsByDiscordIds } from "./staff-users";
 import {
   listRosters,
   getRosterBySlug,
@@ -47,11 +48,12 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     canViewHidden: access.canViewHidden,
   };
 
-  const [rows, directory, rankOrder, rankColorMap] = await Promise.all([
-    getRosterMembers(roster.id),
+  const rows = await getRosterMembers(roster.id);
+  const [directory, rankOrder, rankColorMap, profileAvatars] = await Promise.all([
     getGuildDirectory(),
     getRosterRankOrder(slug),
     fetchRosterRankColorMap(slug),
+    getProfileAvatarsByDiscordIds(rows.map((row) => row.discordId)),
   ]);
 
   const members: RosterMemberCard[] = [];
@@ -64,7 +66,7 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
       id: row.id,
       discordId: row.discordId,
       name: dir?.name ?? row.displayName,
-      image: dir?.image ?? row.image,
+      image: profileAvatars.get(row.discordId) ?? dir?.image ?? row.image,
       roleColor: rosterMemberAccentColor(slug, dir),
       rank: row.rank,
       callsign: row.callsign,
