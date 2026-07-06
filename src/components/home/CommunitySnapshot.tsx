@@ -24,7 +24,7 @@ export function CommunitySnapshot({
           href="/members"
           className="text-sm font-semibold text-violet-300 transition hover:text-violet-200"
         >
-          Browse the directory
+          Discord members
         </Link>
         <p className="mt-1 text-sm text-zinc-500">Find people and profiles</p>
       </div>
