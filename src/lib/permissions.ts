@@ -208,6 +208,15 @@ function ownGrant(
   return getHardcodedDefault(role, permission);
 }
 
+function ownOverride(
+  map: Map<string, boolean>,
+  role: StaffRole,
+  permission: string,
+): boolean | null {
+  const key = grantKey(role, permission);
+  return map.has(key) ? map.get(key)! : null;
+}
+
 function courtRoleOwnGrant(
   map: Map<string, boolean>,
   role: CourtPermissionRoleKey,
@@ -243,8 +252,8 @@ async function getCourtPermissionScopes(
   return [...scopes];
 }
 
-// Resolution order: webmaster bypass -> inherited grant (this role OR any
-// junior role, via DB grant or hardcoded default).
+// Resolution order: webmaster bypass -> this role's explicit DB override ->
+// inherited grant (this role OR any junior role, via DB grant or hardcoded default).
 export async function hasPermission(
   role: StaffRole | null,
   isWebmaster: boolean,
@@ -254,6 +263,9 @@ export async function hasPermission(
   if (!role) return false;
 
   const map = await loadGrants();
+  const override = ownOverride(map, role, permission);
+  if (override !== null) return override;
+
   return inheritedRoles(role).some((r) => ownGrant(map, r, permission));
 }
 
@@ -284,7 +296,8 @@ export async function getPermissionsForRole(
   const map = await loadGrants();
   const roles = role ? inheritedRoles(role) : [];
   for (const scope of PERMISSION_SCOPES) {
-    result[scope] = roles.some((r) => ownGrant(map, r, scope));
+    const override = role ? ownOverride(map, role, scope) : null;
+    result[scope] = override ?? roles.some((r) => ownGrant(map, r, scope));
   }
   return result;
 }
