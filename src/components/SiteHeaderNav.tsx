@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { AuthNav } from "@/components/AuthNav";
 import { AuthNavMobileDrawerLinks } from "@/components/AuthNavMobileDrawerLinks";
@@ -37,7 +37,7 @@ function NavDropdown({
 }: {
   group: SiteNavGroup;
   pathname: string;
-  searchParams: URLSearchParams;
+  searchParams: Pick<URLSearchParams, "get"> | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -137,7 +137,7 @@ function DesktopNavLink({
 }: {
   link: SiteNavLink;
   pathname: string;
-  searchParams: URLSearchParams;
+  searchParams: Pick<URLSearchParams, "get"> | null;
 }) {
   const active = isNavLinkActive(pathname, searchParams, link.href);
 
@@ -155,7 +155,7 @@ function DesktopNavLink({
 function renderDesktopEntry(
   entry: SiteNavEntry,
   pathname: string,
-  searchParams: URLSearchParams,
+  searchParams: Pick<URLSearchParams, "get"> | null,
 ) {
   if (isSiteNavGroup(entry)) {
     return (
@@ -186,7 +186,7 @@ function MobileNavSection({
 }: {
   entry: SiteNavEntry;
   pathname: string;
-  searchParams: URLSearchParams;
+  searchParams: Pick<URLSearchParams, "get"> | null;
   onNavigate: () => void;
 }) {
   if (isSiteNavGroup(entry)) {
@@ -231,9 +231,17 @@ function MobileNavSection({
   );
 }
 
-export function SiteHeaderNav({ entries, discordInvite }: SiteHeaderNavProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+type SiteHeaderNavShellProps = SiteHeaderNavProps & {
+  pathname: string;
+  searchParams: Pick<URLSearchParams, "get"> | null;
+};
+
+function SiteHeaderNavShell({
+  entries,
+  discordInvite,
+  pathname,
+  searchParams,
+}: SiteHeaderNavShellProps) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -344,5 +352,38 @@ export function SiteHeaderNav({ entries, discordInvite }: SiteHeaderNavProps) {
         </nav>
       ) : null}
     </>
+  );
+}
+
+function SiteHeaderNavWithSearchParams(props: SiteHeaderNavProps) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  return (
+    <SiteHeaderNavShell
+      {...props}
+      pathname={pathname}
+      searchParams={searchParams}
+    />
+  );
+}
+
+function SiteHeaderNavFallback(props: SiteHeaderNavProps) {
+  const pathname = usePathname();
+
+  return (
+    <SiteHeaderNavShell
+      {...props}
+      pathname={pathname}
+      searchParams={null}
+    />
+  );
+}
+
+export function SiteHeaderNav(props: SiteHeaderNavProps) {
+  return (
+    <Suspense fallback={<SiteHeaderNavFallback {...props} />}>
+      <SiteHeaderNavWithSearchParams {...props} />
+    </Suspense>
   );
 }
