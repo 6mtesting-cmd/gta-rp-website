@@ -2,7 +2,10 @@ import { parseRoleIds } from "@/lib/discord-roster";
 
 const DEFAULT_POLICE_ROLE_IDS = [
   "1399256969445118002", // Chief
+  "1523483446327115918", // Deputy Chief
   "1399432507333545994", // Assistant Chief
+  "1523483285630615713", // Commander
+  "1523483264436670504", // Captain
   "1399255487807098961", // Command
   "1399245689527074846", // Supervision
   "1399243655298023444", // Officer tier
@@ -10,8 +13,8 @@ const DEFAULT_POLICE_ROLE_IDS = [
   "1399242348688441344",
 ];
 
-/** Chief + Assistant Chief — minimum tier to manage the police roster. */
-const DEFAULT_POLICE_COMMAND_ROLE_IDS = DEFAULT_POLICE_ROLE_IDS.slice(0, 2);
+/** Chief, Deputy Chief, and Assistant Chief — minimum tier to manage the police roster. */
+const DEFAULT_POLICE_COMMAND_ROLE_IDS = DEFAULT_POLICE_ROLE_IDS.slice(0, 3);
 
 export function getPoliceRoleIds() {
   const configured = process.env.DISCORD_POLICE_ROLE_IDS?.trim();
@@ -29,8 +32,8 @@ export function getPoliceCommandRoleIds() {
   }
 
   const roles = getPoliceRoleIds();
-  if (roles.length >= 2) {
-    return roles.slice(0, 2);
+  if (roles.length >= 3) {
+    return roles.slice(0, 3);
   }
 
   return DEFAULT_POLICE_COMMAND_ROLE_IDS;

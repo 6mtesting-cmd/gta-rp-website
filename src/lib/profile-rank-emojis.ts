@@ -19,11 +19,23 @@ const STAFF_ROLE_EMOJIS: Record<StaffRole, string> = {
 
 const DEFAULT_OVERSIGHT_ROLE_ID = "1436450316081168474";
 
-const POLICE_RANK_EMOJIS = ["⭐", "🎖️", "📢", "🔷", "👮", "👮", "👮"] as const;
+const POLICE_RANK_EMOJIS = [
+  "⭐",
+  "🎖️",
+  "🎖️",
+  "📢",
+  "🔶",
+  "📢",
+  "🔷",
+  "👮",
+  "👮",
+  "👮",
+] as const;
 
 const ELECTED_RANK_EMOJIS = ["🏛️", "🏙️"] as const;
 
 const NAME_EMOJI_PATTERNS: ReadonlyArray<[RegExp, string]> = [
+  [/deputy chief/i, "🎖️"],
   [/assistant chief/i, "🎖️"],
   [/chief/i, "⭐"],
   [/co[- ]?founder/i, "✨"],
@@ -37,8 +49,10 @@ const NAME_EMOJI_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/admin/i, "🛡️"],
   [/mod(?:erator)?/i, "🔨"],
   [/supervision/i, "🔷"],
+  [/commander/i, "📢"],
+  [/captain/i, "🔶"],
   [/command/i, "📢"],
-  [/officer|deputy|trooper|detective|sergeant|lieutenant|captain/i, "👮"],
+  [/officer|deputy|trooper|detective|sergeant|lieutenant/i, "👮"],
   [/federal judge/i, "⚖️"],
   [/judge/i, "⚖️"],
   [/governor/i, "🏛️"],

@@ -61,7 +61,7 @@ export default async function RosterEditPage({
             </p>
             <p className="mt-2 text-sm text-zinc-400">
               Staff roster editing requires Community Director or higher.
-              Police roster editing requires Assistant Chief of Police or
+              Police roster editing requires Deputy Chief of Police or
               higher.
             </p>
             <Link
