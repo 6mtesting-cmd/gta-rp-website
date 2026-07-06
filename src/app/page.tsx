@@ -9,6 +9,7 @@ import { StaffPreview } from "@/components/StaffPreview";
 import { listUpcomingEvents } from "@/lib/community-events";
 import { loadFeaturedMembers } from "@/lib/featured-members";
 import { isOnline } from "@/lib/online";
+import { isStaffRole } from "@/lib/roles";
 import { getSiteSettings } from "@/lib/settings-store";
 import { listRecentSiteUpdates } from "@/lib/site-updates-merged";
 import { listMembers } from "@/lib/staff-users";
@@ -28,6 +29,7 @@ export default async function Home() {
   const onlineCount = members.filter((member) =>
     isOnline(member.lastActive),
   ).length;
+  const staffCount = members.filter((member) => isStaffRole(member.role)).length;
 
   return (
     <>
@@ -85,6 +87,7 @@ export default async function Home() {
           <CommunitySnapshot
             memberCount={members.length}
             onlineCount={onlineCount}
+            staffCount={staffCount}
           />
         </PageContainer>
       </PageSection>
