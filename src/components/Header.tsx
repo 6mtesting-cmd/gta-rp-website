@@ -4,6 +4,7 @@ import { SiteHeaderNav } from "@/components/SiteHeaderNav";
 import { SiteLogo } from "@/components/SiteLogo";
 import { SitePhaseBadge, SitePhaseBanner } from "@/components/SitePhaseNotice";
 import { isCourtDevEnabled } from "@/lib/court-dev-guard";
+import { getMainNavEntries } from "@/lib/site-nav";
 import { siteConfig } from "@/lib/site-config";
 
 type HeaderProps = {
@@ -12,16 +13,9 @@ type HeaderProps = {
 };
 
 export function Header({ siteName, discordInvite = siteConfig.discordInvite }: HeaderProps) {
-  const navLinks = [
-    { href: "/rules", label: "Rules" },
-    { href: "/updates", label: "Updates" },
-    { href: "/roster", label: "Rosters" },
-    { href: "/members", label: "Members" },
-    { href: "/applications", label: "Apply" },
-    ...(isCourtDevEnabled()
-      ? [{ href: "/court/records", label: "Records" }]
-      : []),
-  ];
+  const navEntries = getMainNavEntries({
+    includeCourtRecords: isCourtDevEnabled(),
+  });
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
@@ -32,7 +26,7 @@ export function Header({ siteName, discordInvite = siteConfig.discordInvite }: H
         </Link>
 
         <SiteHeaderNav
-          links={navLinks}
+          entries={navEntries}
           discordInvite={discordInvite}
         />
       </div>
