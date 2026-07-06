@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 
 import { getPoliceRoleIds } from "./discord-police";
-import { avatarUrl, roleColorHex } from "./discord-roster";
+import { memberAvatarUrl, roleColorHex } from "./discord-roster";
 import { hasClassifiedDiscordRole } from "./manual-accolades";
 import { resolveTopRankInRoleSet } from "./profile-ranks";
 
@@ -32,6 +32,7 @@ type DiscordUser = {
 type DiscordMember = {
   nick: string | null;
   roles: string[];
+  avatar: string | null;
   user: DiscordUser;
 };
 
@@ -121,7 +122,7 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
         member.user.id,
         {
           name,
-          image: avatarUrl(member.user),
+          image: memberAvatarUrl(member, guildId),
           roleColor: topRole ? roleColorHex(topRole.color) : null,
           leoRoleColor: leoRank?.color ?? null,
           isClassified: hasClassifiedDiscordRole(member.roles),
@@ -138,7 +139,7 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
 
 const getCachedGuildDirectoryTuples = unstable_cache(
   fetchGuildDirectoryTuples,
-  ["guild-directory-v3"],
+  ["guild-directory-v4"],
   { revalidate: 120 },
 );
 

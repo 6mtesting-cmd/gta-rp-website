@@ -104,10 +104,9 @@ export async function getStaffUserByDiscordId(discordId: string) {
 }
 
 export function resolveProfileAvatarUrl(
-  user: Pick<StaffUser, "customImage" | "image"> | null | undefined,
+  user: Pick<StaffUser, "customImage"> | null | undefined,
 ): string | null {
-  if (!user) return null;
-  return user.customImage ?? user.image;
+  return user?.customImage ?? null;
 }
 
 export async function getProfileAvatarsByDiscordIds(
@@ -118,17 +117,15 @@ export async function getProfileAvatarsByDiscordIds(
 
   const { data, error } = await getSupabase()
     .from("users")
-    .select("discord_id, custom_image, image")
+    .select("discord_id, custom_image")
     .in("discord_id", uniqueIds);
 
   if (error) throw error;
 
   const avatars = new Map<string, string | null>();
   for (const row of data ?? []) {
-    avatars.set(
-      row.discord_id,
-      (row.custom_image as string | null) ?? (row.image as string | null),
-    );
+    const customImage = row.custom_image as string | null;
+    if (customImage) avatars.set(row.discord_id, customImage);
   }
   return avatars;
 }

@@ -1,3 +1,5 @@
+import { resolveUserAvatar } from "./discord-oauth";
+
 const DISCORD_API = "https://discord.com/api/v10";
 
 type DiscordRole = {
@@ -67,6 +69,18 @@ export function avatarUrl(user: DiscordUser) {
 
   const index = Number((BigInt(user.id) >> BigInt(22)) % BigInt(6));
   return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+export function memberAvatarUrl(
+  member: Pick<DiscordMember, "avatar" | "user">,
+  guildId: string,
+): string {
+  return resolveUserAvatar({
+    userId: member.user.id,
+    userAvatar: member.user.avatar,
+    guildId,
+    memberAvatar: member.avatar,
+  });
 }
 
 type FetchRosterMembersOptions = {
@@ -173,7 +187,7 @@ export async function fetchRosterMembers({
       id: member.user.id,
       name: serverName,
       discordUsername: member.user.username,
-      avatarUrl: avatarUrl(member.user),
+      avatarUrl: memberAvatarUrl(member, guildId),
       roleName: topRole.name,
       roleColor: roleColorHex(topRole.color),
       rolePosition: topRole.position,
