@@ -51,7 +51,8 @@ export function RosterMemberRow({
   isPolice = false,
   showRank = true,
 }: RosterMemberRowProps) {
-  const hasRoleColor = Boolean(member.roleColor) && !member.isClassified;
+  const showRoleBorder = Boolean(member.roleColor);
+  const showRoleNameColor = showRoleBorder && !member.isClassified;
   const name = member.name || "Unknown member";
   const redacted = member.isClassified || isRedactedDisplayName(name);
   const avatarInitial = avatarInitialFromName(name);
@@ -60,7 +61,7 @@ export function RosterMemberRow({
   return (
     <RoleColorCardBorder
       color={member.roleColor}
-      enabled={hasRoleColor}
+      enabled={showRoleBorder}
       radiusClass="rounded-xl"
     >
       <Link
@@ -98,13 +99,13 @@ export function RosterMemberRow({
           <RedactedName
             name={name}
             className={`truncate text-sm font-medium ${
-              hasRoleColor
+              showRoleNameColor
                 ? "role-name-shimmer bg-clip-text text-transparent"
                 : redacted
                   ? ""
                   : "text-white"
             }`}
-            style={hasRoleColor ? roleColorNameStyle(member.roleColor) : undefined}
+            style={showRoleNameColor ? roleColorNameStyle(member.roleColor) : undefined}
           />
           <p className="truncate text-xs text-zinc-500">{subtitle}</p>
         </div>

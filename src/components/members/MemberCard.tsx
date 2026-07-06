@@ -38,14 +38,15 @@ function formatJoinDate(iso: string | null): string | null {
 export function MemberCard({ member }: MemberCardProps) {
   const online = isOnline(member.lastActive);
   const joined = formatJoinDate(member.serverJoinDate);
-  const hasRoleColor = Boolean(member.roleColor) && !member.isClassified;
+  const showRoleBorder = Boolean(member.roleColor);
+  const showRoleNameColor = showRoleBorder && !member.isClassified;
   const redacted = member.isClassified || isRedactedDisplayName(member.name);
   const avatarInitial = avatarInitialFromName(member.name);
 
   return (
     <RoleColorCardBorder
       color={member.roleColor}
-      enabled={hasRoleColor}
+      enabled={showRoleBorder}
       radiusClass="rounded-xl"
     >
       <Link
@@ -91,13 +92,13 @@ export function MemberCard({ member }: MemberCardProps) {
         <RedactedName
           name={member.name}
           className={`truncate text-sm font-medium ${
-            hasRoleColor
+            showRoleNameColor
               ? "role-name-shimmer bg-clip-text text-transparent"
               : redacted
                 ? ""
                 : "text-white"
           }`}
-          style={hasRoleColor ? roleColorNameStyle(member.roleColor) : undefined}
+          style={showRoleNameColor ? roleColorNameStyle(member.roleColor) : undefined}
         />
         <p className="truncate text-xs text-zinc-500">
           {redacted

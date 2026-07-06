@@ -14,6 +14,7 @@ export const ROLE_HIERARCHY = [
   "LEAD_DEVELOPER",
   "DEVELOPMENT_MANAGER",
   "COMMUNITY_DIRECTOR",
+  "SR_MANAGEMENT",
   "MANAGEMENT",
   "ADMIN",
   "MODERATOR",
@@ -29,6 +30,7 @@ export const ADMIN_ROLES: StaffRole[] = [
   "LEAD_DEVELOPER",
   "DEVELOPMENT_MANAGER",
   "COMMUNITY_DIRECTOR",
+  "SR_MANAGEMENT",
   "MANAGEMENT",
   "ADMIN",
 ];
@@ -65,6 +67,7 @@ export function roleRank(role: string | null): number {
 // Custom display labels where the Discord title differs from the auto-formatted key.
 const ROLE_DISPLAY_LABELS: Partial<Record<StaffRole, string>> = {
   LEAD_DEVELOPER: "Director of Development",
+  SR_MANAGEMENT: "Sr. Management",
 };
 
 // Format a role key for display: "CO_FOUNDER" -> "Co Founder".
@@ -101,6 +104,7 @@ const DEFAULT_ROLE_IDS: Record<StaffRole, string> = {
   LEAD_DEVELOPER: "1399256231453130824",
   DEVELOPMENT_MANAGER: "1520248150827471020",
   COMMUNITY_DIRECTOR: "1510239155270062101",
+  SR_MANAGEMENT: "1523485134014120099",
   MANAGEMENT: "1399255611182551221",
   ADMIN: "1399255940326363146",
   MODERATOR: "1399492046091452487",
@@ -148,6 +152,7 @@ export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {
   LEAD_DEVELOPER: "border-sky-500/40 bg-sky-500/10 text-sky-300",
   DEVELOPMENT_MANAGER: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300",
   COMMUNITY_DIRECTOR: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
+  SR_MANAGEMENT: "border-teal-500/40 bg-teal-500/10 text-teal-300",
   MANAGEMENT: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
   ADMIN: "border-rose-500/40 bg-rose-500/10 text-rose-300",
   MODERATOR: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",

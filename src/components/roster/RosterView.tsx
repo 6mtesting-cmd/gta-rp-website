@@ -295,12 +295,13 @@ function EditableMemberRow({
   const idBase = `member-${member.id}`;
   const displayName = member.name || "Unknown member";
   const redacted = Boolean(member.isClassified);
-  const hasRoleColor = Boolean(member.roleColor) && !redacted;
+  const showRoleBorder = Boolean(member.roleColor);
+  const showRoleNameColor = showRoleBorder && !redacted;
 
   return (
     <RoleColorCardBorder
       color={member.roleColor}
-      enabled={hasRoleColor}
+      enabled={showRoleBorder}
       radiusClass="rounded-xl"
     >
       <div className="p-4 sm:p-5">
@@ -309,11 +310,11 @@ function EditableMemberRow({
           <RedactedName
             name={displayName}
             className={`font-semibold ${
-              hasRoleColor
+              showRoleNameColor
                 ? "role-name-shimmer bg-clip-text text-transparent"
                 : "text-white"
             }`}
-            style={hasRoleColor ? roleColorNameStyle(member.roleColor) : undefined}
+            style={showRoleNameColor ? roleColorNameStyle(member.roleColor) : undefined}
           />
         </h3>
         <span className="text-xs text-zinc-600">
