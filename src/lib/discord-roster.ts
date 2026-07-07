@@ -102,6 +102,19 @@ async function discordFetch(
   });
 }
 
+export function getDiscordRosterConfig():
+  | { botToken: string; guildId: string }
+  | null {
+  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+
+  if (!botToken || !guildId) {
+    return null;
+  }
+
+  return { botToken, guildId };
+}
+
 export async function fetchAllGuildMembers(
   botToken: string,
   guildId: string,
@@ -152,12 +165,13 @@ export async function fetchRosterMembers({
   defaultCategory = "other",
   live = false,
 }: FetchRosterMembersOptions): Promise<RosterMember[]> {
-  const botToken = process.env.DISCORD_BOT_TOKEN;
-  const guildId = process.env.DISCORD_GUILD_ID;
+  const config = getDiscordRosterConfig();
 
-  if (!botToken || !guildId) {
+  if (!config) {
     return [];
   }
+
+  const { botToken, guildId } = config;
 
   const rosterRoleIds = new Set(roleIds);
   const [roles, members] = await Promise.all([

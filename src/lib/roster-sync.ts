@@ -1,6 +1,9 @@
 import { syncDirectoryUserFromRosterMember } from "@/lib/directory-users";
 import { resolveProfileAvatarUrl } from "@/lib/staff-users";
-import { fetchRosterMembers } from "@/lib/discord-roster";
+import {
+  fetchRosterMembers,
+  getDiscordRosterConfig,
+} from "@/lib/discord-roster";
 import { getRosterDiscordRoleIds } from "@/lib/roster-discord-rank";
 import { isAutoSyncedRoster } from "@/lib/roster-auth";
 import {
@@ -35,6 +38,11 @@ export async function maybeSyncAutoRoster(roster: Roster): Promise<void> {
 export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
   const roleIds = getRosterDiscordRoleIds(roster.slug);
   if (!roleIds) return;
+  if (!getDiscordRosterConfig()) {
+    throw new Error(
+      "Discord roster sync requires DISCORD_BOT_TOKEN and DISCORD_GUILD_ID.",
+    );
+  }
 
   const discordMembers = await fetchRosterMembers({
     roleIds,
