@@ -23,7 +23,9 @@ export async function getStaffSession(
   if (!payload) return null;
 
   const user = await getStaffUserById(payload.userId);
-  if (!user || user.discordId !== payload.discordId) return null;
+  if (!user || user.discordId !== payload.discordId || user.isBanned) {
+    return null;
+  }
 
   return { userId: user.id, discordId: user.discordId, name: user.name };
 }
