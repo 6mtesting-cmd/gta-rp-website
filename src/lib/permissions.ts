@@ -374,7 +374,9 @@ export async function getViewerContextFromCookies(): Promise<ViewerContext | nul
     if (!payload) return null;
 
     const user = await getStaffUserById(payload.userId);
-    if (!user || user.discordId !== payload.discordId) return null;
+    if (!user || user.discordId !== payload.discordId || user.isBanned) {
+      return null;
+    }
 
     return buildContext(user);
   } catch {

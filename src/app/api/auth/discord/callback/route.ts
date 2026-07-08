@@ -90,7 +90,8 @@ export async function GET(request: Request) {
     const existing = await getStaffUserByDiscordId(discordUser.id).catch(
       () => null,
     );
-    if (!existing) {
+    // Directory sync can pre-create rows; last_active is only set by real sign-in.
+    if (!existing?.lastActive) {
       const settings = await getSiteSettings();
       if (!settings.registrationOpen) {
         return errorRedirect("Registration is currently closed.");
@@ -112,6 +113,9 @@ export async function GET(request: Request) {
       }),
       bannerImage: resolveUserBanner(discordUser.id, discordUser.banner),
     });
+    if (user.isBanned) {
+      return errorRedirect("This account is banned.");
+    }
     await pruneAutoRosterMembership(discordUser.id, roles);
     const sessionToken = await createSessionToken(user);
 
