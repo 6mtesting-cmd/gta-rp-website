@@ -113,7 +113,7 @@ async function verifyDiscordAuthorizationState(user: {
   const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
   const guildId = process.env.DISCORD_GUILD_ID?.trim();
   if (!botToken || !guildId) {
-    return { role: user.role, discordRoleIds: [] };
+    return { role: null, discordRoleIds: [] };
   }
 
   try {

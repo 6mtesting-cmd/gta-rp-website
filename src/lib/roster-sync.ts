@@ -44,6 +44,13 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
   });
 
   const existing = await getRosterMembers(roster.id);
+  if (discordMembers.length === 0 && existing.length > 0) {
+    console.error(
+      `Refusing to prune ${roster.slug} roster because Discord returned no matching members.`,
+    );
+    return;
+  }
+
   const byDiscordId = new Map<string, RosterMemberRow>(
     existing.map((member) => [member.discordId, member]),
   );
