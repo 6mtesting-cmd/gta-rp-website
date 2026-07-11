@@ -38,6 +38,6 @@ export async function loadFeaturedMembers(
         member.image ??
         discordAvatarUrl(member.discordId, null),
       role: member.role,
-      profileHref: `/profile/${member.id}`,
+      profileHref: `/profile/${member.discordId}`,
     }));
 }
