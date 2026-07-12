@@ -664,7 +664,10 @@ const DENIAL_COOLDOWN_DAYS = 14;
 
 export type ApplyReviewResult =
   | { ok: true; submission: ApplicationSubmission }
-  | { ok: false; reason: "not_found" | "already_decided" | "invalid_action" };
+  | {
+      ok: false;
+      reason: "not_found" | "already_decided" | "invalid_action" | "self_review";
+    };
 
 // Records a final decision on a submission.
 //
@@ -684,6 +687,10 @@ export async function applyReviewAction(
 
   const submission = await getSubmission(submissionId);
   if (!submission) return { ok: false, reason: "not_found" };
+
+  if (submission.userId === reviewerId) {
+    return { ok: false, reason: "self_review" };
+  }
 
   // Final states are terminal — no further review actions allowed.
   if (submission.status === "accepted" || submission.status === "denied") {

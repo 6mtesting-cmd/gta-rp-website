@@ -104,6 +104,12 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       }
+      if (result.reason === "self_review") {
+        return NextResponse.json(
+          { error: "You can't review your own application." },
+          { status: 403 },
+        );
+      }
       return NextResponse.json({ error: "Invalid action." }, { status: 400 });
     }
 
