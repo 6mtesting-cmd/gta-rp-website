@@ -54,6 +54,12 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 404 },
       );
     }
+    if (submission.userId === auth.ctx.userId) {
+      return NextResponse.json(
+        { error: "You can't add internal notes to your own application." },
+        { status: 403 },
+      );
+    }
 
     const note = await addNote(id, auth.ctx.userId, trimmed);
     return NextResponse.json({ note }, { status: 201 });

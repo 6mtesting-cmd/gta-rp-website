@@ -103,6 +103,7 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
   }
 
   const { submission, type } = data;
+  const canReview = data.notes !== undefined && data.history !== undefined;
   const notes = data.notes ?? [];
   const history = data.history ?? [];
   const questions = type
@@ -111,7 +112,7 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
 
   const isTerminal =
     submission.status === "accepted" || submission.status === "denied";
-  const availableActions: ApplicationReviewAction[] = isTerminal
+  const availableActions: ApplicationReviewAction[] = isTerminal || !canReview
     ? []
     : ["accepted", "denied"];
 
@@ -149,69 +150,73 @@ export function ReviewDetail({ submissionId }: ReviewDetailProps) {
         </dl>
       </section>
 
-      <ReviewActions
-        submissionId={submission.id}
-        availableActions={availableActions}
-        onReviewed={handleChanged}
-        onNoteAdded={handleChanged}
-      />
+      {canReview ? (
+        <>
+          <ReviewActions
+            submissionId={submission.id}
+            availableActions={availableActions}
+            onReviewed={handleChanged}
+            onNoteAdded={handleChanged}
+          />
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Notes</h2>
-        {notes.length === 0 ? (
-          <p className="rounded-2xl border border-border bg-surface px-4 py-6 text-sm text-zinc-500">
-            No notes yet.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {notes.map((entry) => (
-              <li
-                key={entry.id}
-                className="rounded-2xl border border-border bg-surface p-4 sm:p-5"
-              >
-                <p className="whitespace-pre-wrap text-sm text-zinc-300">
-                  {entry.content}
-                </p>
-                <p className="mt-2 text-xs text-zinc-600">
-                  {formatDateTime(entry.createdAt)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold text-white">Notes</h2>
+            {notes.length === 0 ? (
+              <p className="rounded-2xl border border-border bg-surface px-4 py-6 text-sm text-zinc-500">
+                No notes yet.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {notes.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-2xl border border-border bg-surface p-4 sm:p-5"
+                  >
+                    <p className="whitespace-pre-wrap text-sm text-zinc-300">
+                      {entry.content}
+                    </p>
+                    <p className="mt-2 text-xs text-zinc-600">
+                      {formatDateTime(entry.createdAt)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">History</h2>
-        {history.length === 0 ? (
-          <p className="rounded-2xl border border-border bg-surface px-4 py-6 text-sm text-zinc-500">
-            No review history yet.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {history.map((entry) => (
-              <li
-                key={entry.id}
-                className="rounded-2xl border border-border bg-surface p-4 sm:p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-white">
-                    {ACTION_LABELS[entry.action] ?? entry.action}
-                  </p>
-                  <span className="text-xs text-zinc-600">
-                    {formatDateTime(entry.createdAt)}
-                  </span>
-                </div>
-                {entry.notes ? (
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-400">
-                    {entry.notes}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold text-white">History</h2>
+            {history.length === 0 ? (
+              <p className="rounded-2xl border border-border bg-surface px-4 py-6 text-sm text-zinc-500">
+                No review history yet.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {history.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-2xl border border-border bg-surface p-4 sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-white">
+                        {ACTION_LABELS[entry.action] ?? entry.action}
+                      </p>
+                      <span className="text-xs text-zinc-600">
+                        {formatDateTime(entry.createdAt)}
+                      </span>
+                    </div>
+                    {entry.notes ? (
+                      <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-400">
+                        {entry.notes}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }

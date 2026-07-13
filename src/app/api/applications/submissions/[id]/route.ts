@@ -59,8 +59,8 @@ export async function GET(request: Request, context: RouteContext) {
     // The type carries the question labels the detail view renders.
     const type = await getType(submission.applicationType);
 
-    // Notes + history are reviewer-only.
-    if (isReviewer) {
+    // Notes + history are reviewer-only and must stay hidden from the applicant.
+    if (isReviewer && !isOwner) {
       const [notes, history] = await Promise.all([
         listNotes(id),
         listHistory(id),

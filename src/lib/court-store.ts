@@ -392,6 +392,9 @@ export async function decideAppeal(
   if (appeal.status !== "pending") {
     throw new Error("This appeal has already been reviewed.");
   }
+  if (appeal.filedBy === reviewerId) {
+    throw new Error("You can't decide your own appeal.");
+  }
 
   const now = new Date().toISOString();
   const db = getSupabase();
