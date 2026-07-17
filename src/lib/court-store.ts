@@ -405,10 +405,14 @@ export async function decideAppeal(
       reviewer_notes: reviewerNotes?.trim() || null,
     })
     .eq("id", appealId)
+    .eq("status", "pending")
     .select("*")
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
+  if (!data) {
+    throw new Error("This appeal has already been reviewed.");
+  }
 
   if (decision === "granted") {
     await expungeCase(appeal.caseId, reviewerId);
