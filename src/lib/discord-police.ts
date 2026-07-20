@@ -27,11 +27,13 @@ function sortPoliceRoleIdsByHierarchy(roleIds: string[]): string[] {
   );
 }
 
-export function getPoliceRoleIds() {
+function getConfiguredPoliceRoleIds(): string[] | null {
   const configured = process.env.DISCORD_POLICE_ROLE_IDS?.trim();
-  const configuredIds = configured
-    ? parseRoleIds(configured, configured)
-    : DEFAULT_POLICE_ROLE_IDS;
+  return configured ? parseRoleIds(configured, configured) : null;
+}
+
+export function getPoliceRoleIds() {
+  const configuredIds = getConfiguredPoliceRoleIds() ?? DEFAULT_POLICE_ROLE_IDS;
   const merged = [...new Set([...configuredIds, ...DEFAULT_POLICE_ROLE_IDS])];
 
   return sortPoliceRoleIdsByHierarchy(merged);
@@ -41,6 +43,11 @@ export function getPoliceCommandRoleIds() {
   const configured = process.env.DISCORD_POLICE_COMMAND_ROLE_IDS?.trim();
   if (configured) {
     return parseRoleIds(configured, configured);
+  }
+
+  const configuredPoliceRoles = getConfiguredPoliceRoleIds();
+  if (configuredPoliceRoles && configuredPoliceRoles.length >= 3) {
+    return configuredPoliceRoles.slice(0, 3);
   }
 
   const roles = getPoliceRoleIds();
