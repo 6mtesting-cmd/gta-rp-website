@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import {
+  isExampleOnlyAccolade,
   isFounderExclusiveAccolade,
   manualAccoladeDescription,
   sortAccoladesForDisplay,
@@ -94,7 +95,10 @@ function AccoladeIcon({ badge }: { badge: ProfileBadge }) {
 export function filterAccoladeBadges(badges: ProfileBadge[]): ProfileBadge[] {
   // Staff tier and classified status are shown under the profile name.
   return badges.filter(
-    (badge) => badge.kind !== "role" && badge.kind !== "classified",
+    (badge) =>
+      badge.kind !== "role" &&
+      badge.kind !== "classified" &&
+      !(badge.kind === "manual" && isExampleOnlyAccolade(badge.label)),
   );
 }
 

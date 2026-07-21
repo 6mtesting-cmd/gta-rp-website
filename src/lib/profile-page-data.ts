@@ -25,6 +25,10 @@ import {
   resolveUserBanner,
   type DiscordGuildMember,
 } from "./discord-oauth";
+import {
+  fetchDiscordGuildRolesLive,
+  type DiscordGuildRole,
+} from "./discord-guild-roles";
 import { roleColorHex } from "./discord-roster";
 import { computeBadges, resolveDiscordJoinDate } from "./badges";
 import { ensureDirectoryUserFromDiscord } from "./directory-users";
@@ -51,6 +55,7 @@ import {
   resolveProfileOgRank,
   resolveProfileStaffRank,
   storedStaffRank,
+  visibleProfileStaffRank,
 } from "./profile-ranks";
 import { deriveRoleFromIds } from "./roles";
 import { canManageProfileAccolades } from "./accolades-auth";
@@ -74,14 +79,8 @@ import { listProfileActivity } from "./profile-activity";
 import { canViewProfileSection } from "./profile-privacy";
 
 const DEFAULT_BANNER_COLOR = "#7c3aed";
-const DISCORD_API = "https://discord.com/api/v10";
 
-type GuildRole = {
-  id: string;
-  name: string;
-  color: number;
-  position: number;
-};
+type GuildRole = DiscordGuildRole;
 
 async function resolveViewer(): Promise<StaffUser | null> {
   try {
@@ -104,12 +103,9 @@ async function fetchGuildRoles(
   botToken: string,
   guildId: string,
 ): Promise<GuildRole[]> {
-  const response = await fetch(`${DISCORD_API}/guilds/${guildId}/roles`, {
-    headers: { Authorization: `Bot ${botToken}` },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("Failed to fetch guild roles.");
-  return (await response.json()) as GuildRole[];
+  void botToken;
+  void guildId;
+  return fetchDiscordGuildRolesLive();
 }
 
 // Live Discord read for the profile. Never throws: any failure (bot not
@@ -483,7 +479,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     memberSince: target.memberSince,
     lastActive: target.lastActive,
     discord: discordLive,
-    staffRank,
+    staffRank: visibleProfileStaffRank(staffRank),
     leoRank,
     dojRank,
     electedOfficial,

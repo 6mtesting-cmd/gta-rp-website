@@ -6,10 +6,13 @@ export const EARLY_SUPPORTER_LAST_DAY = "2026-05-31T23:59:59.999Z";
 export const VETERAN_TENURE_MONTHS = 6;
 
 // Role badge shown on profiles when the user holds a staff tier (not plain Member).
+const PROFILE_HIDDEN_STAFF_ROLES = new Set<StaffRole>(["FOUNDER", "CO_FOUNDER"]);
+
 export function accoladeRole(
   role: StaffRole | null | undefined,
 ): StaffRole | null {
   if (!role || role === "MEMBER") return null;
+  if (PROFILE_HIDDEN_STAFF_ROLES.has(role)) return null;
   return role;
 }
 

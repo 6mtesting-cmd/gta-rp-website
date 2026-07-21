@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { roleColorHex } from "./discord-roster";
+import { getDiscordGuildRoles, guildRoleColorById } from "./discord-guild-roles";
 import type { MemberListItem } from "./staff-users";
 import {
   ROLE_HIERARCHY,
@@ -8,8 +8,6 @@ import {
   isStaffRole,
   type StaffRole,
 } from "./roles";
-
-const DISCORD_API = "https://discord.com/api/v10";
 
 export type StaffRoleColorMap = Record<StaffRole, string | null>;
 
@@ -20,33 +18,17 @@ function emptyColorMap(): StaffRoleColorMap {
 }
 
 export async function fetchStaffRoleColorMap(): Promise<StaffRoleColorMap> {
-  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
-  const guildId = process.env.DISCORD_GUILD_ID?.trim();
-  if (!botToken || !guildId) return emptyColorMap();
+  const roles = await getDiscordGuildRoles();
+  if (roles.length === 0) return emptyColorMap();
 
-  try {
-    const response = await fetch(`${DISCORD_API}/guilds/${guildId}/roles`, {
-      headers: { Authorization: `Bot ${botToken}` },
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) return emptyColorMap();
+  const discordRoles = getDiscordRoles();
 
-    const roles = (await response.json()) as { id: string; color: number }[];
-    const colorById = new Map(
-      roles.map((role) => [role.id, roleColorHex(role.color)]),
-    );
-    const discordRoles = getDiscordRoles();
-
-    return Object.fromEntries(
-      ROLE_HIERARCHY.map((role) => [
-        role,
-        colorById.get(discordRoles[role]) ?? null,
-      ]),
-    ) as StaffRoleColorMap;
-  } catch (error) {
-    console.error("Failed to load Discord role colors:", error);
-    return emptyColorMap();
-  }
+  return Object.fromEntries(
+    ROLE_HIERARCHY.map((role) => [
+      role,
+      guildRoleColorById(roles, discordRoles[role]),
+    ]),
+  ) as StaffRoleColorMap;
 }
 
 export function roleColorForStaffRole(

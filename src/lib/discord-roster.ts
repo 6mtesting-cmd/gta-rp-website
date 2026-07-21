@@ -1,13 +1,13 @@
 import { resolveUserAvatar } from "./discord-oauth";
+import {
+  fetchDiscordGuildRolesLive,
+  getDiscordGuildRoles,
+  type DiscordGuildRole,
+} from "./discord-guild-roles";
 
 const DISCORD_API = "https://discord.com/api/v10";
 
-type DiscordRole = {
-  id: string;
-  name: string;
-  color: number;
-  position: number;
-};
+type DiscordRole = DiscordGuildRole;
 
 type DiscordUser = {
   id: string;
@@ -132,17 +132,9 @@ export async function fetchAllGuildMembers(
 }
 
 async function fetchGuildRoles(botToken: string, guildId: string, live = false) {
-  const response = await discordFetch(
-    `${DISCORD_API}/guilds/${guildId}/roles`,
-    botToken,
-    live,
-  );
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
-
-  return (await response.json()) as DiscordRole[];
+  void botToken;
+  void guildId;
+  return live ? fetchDiscordGuildRolesLive() : getDiscordGuildRoles();
 }
 
 export async function fetchRosterMembers({

@@ -1,9 +1,8 @@
 import { unstable_cache } from "next/cache";
 
+import { getDiscordGuildRoles } from "@/lib/discord-guild-roles";
 import { getRosterDiscordRoleIds } from "@/lib/roster-discord-rank";
 import type { RosterMemberCard } from "@/lib/roster-types";
-
-const DISCORD_API = "https://discord.com/api/v10";
 
 export type RosterRankGroup = {
   rank: string;
@@ -80,17 +79,9 @@ async function fetchRosterRankOrderUncached(slug: string): Promise<string[]> {
   const roleIds = getRosterDiscordRoleIds(slug);
   if (!roleIds?.length) return [];
 
-  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
-  const guildId = process.env.DISCORD_GUILD_ID?.trim();
-  if (!botToken || !guildId) return [];
+  const roles = await getDiscordGuildRoles();
+  if (roles.length === 0) return [];
 
-  const response = await fetch(`${DISCORD_API}/guilds/${guildId}/roles`, {
-    headers: { Authorization: `Bot ${botToken}` },
-  });
-
-  if (!response.ok) return [];
-
-  const roles = (await response.json()) as { id: string; name: string }[];
   const roleMap = new Map(roles.map((role) => [role.id, role.name]));
 
   return roleIds
@@ -101,8 +92,8 @@ async function fetchRosterRankOrderUncached(slug: string): Promise<string[]> {
 export async function getRosterRankOrder(slug: string): Promise<string[]> {
   const cached = unstable_cache(
     () => fetchRosterRankOrderUncached(slug),
-    [`roster-rank-order-v2-${slug}`],
-    { revalidate: 3600 },
+    [`roster-rank-order-v3-${slug}`],
+    { revalidate: 60 },
   );
 
   return cached();

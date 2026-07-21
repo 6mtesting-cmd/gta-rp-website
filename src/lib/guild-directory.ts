@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 
 import { getPoliceRoleIds } from "./discord-police";
 import { memberAvatarUrl, roleColorHex } from "./discord-roster";
+import { getDiscordGuildRoles } from "./discord-guild-roles";
 import { hasClassifiedDiscordRole } from "./manual-accolades";
 import { resolveTopRankInRoleSet } from "./profile-ranks";
 
@@ -72,22 +73,6 @@ async function fetchAllGuildMembers(
   return members;
 }
 
-async function fetchGuildRoles(
-  botToken: string,
-  guildId: string,
-): Promise<DiscordRole[]> {
-  const response = await botFetch(
-    `${DISCORD_API}/guilds/${guildId}/roles`,
-    botToken,
-  );
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
-  return (await response.json()) as DiscordRole[];
-}
-
-// unstable_cache can't reliably round-trip a Map across requests, so we cache a
-// plain array of [id, entry] tuples and rebuild the Map in the exported wrapper.
 async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
   const botToken = process.env.DISCORD_BOT_TOKEN;
   const guildId = process.env.DISCORD_GUILD_ID;
@@ -96,7 +81,7 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
 
   try {
     const [roles, members] = await Promise.all([
-      fetchGuildRoles(botToken, guildId),
+      getDiscordGuildRoles(),
       fetchAllGuildMembers(botToken, guildId),
     ]);
 
@@ -139,8 +124,8 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
 
 const getCachedGuildDirectoryTuples = unstable_cache(
   fetchGuildDirectoryTuples,
-  ["guild-directory-v4"],
-  { revalidate: 120 },
+  ["guild-directory-v5"],
+  { revalidate: 60 },
 );
 
 export async function getGuildDirectory(): Promise<

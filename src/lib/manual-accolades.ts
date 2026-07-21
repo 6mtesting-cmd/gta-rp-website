@@ -7,6 +7,8 @@ export type ManualAccoladeOption = {
   label: string;
   description: string;
   tier: ManualAccoladeTier;
+  /** Kept in code as a reference only — not shown on profiles or in grant UI. */
+  exampleOnly?: boolean;
   /** Only this Discord user may grant or remove the accolade. */
   restrictedToDiscordId?: string;
   /** Minimum staff tier required to grant or remove (e.g. Co Founder+). */
@@ -40,6 +42,7 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     label: "Founder",
     description: "Built the community from the ground up",
     tier: "founder",
+    exampleOnly: true,
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
   },
   {
@@ -47,6 +50,7 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     label: "Co Founder",
     description: "Helped establish and lead the server",
     tier: "founder",
+    exampleOnly: true,
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
   },
   {
@@ -132,6 +136,10 @@ export function isFounderExclusiveAccolade(label: string): boolean {
   return Boolean(getManualAccoladeOption(label)?.restrictedToDiscordId);
 }
 
+export function isExampleOnlyAccolade(label: string): boolean {
+  return Boolean(getManualAccoladeOption(label)?.exampleOnly);
+}
+
 export function isRedactedAccolade(label: string): boolean {
   return Boolean(getManualAccoladeOption(label)?.redacted);
 }
@@ -183,6 +191,7 @@ export function listGrantableManualAccolades(
   isWebmaster: boolean,
 ): ManualAccoladeOption[] {
   return MANUAL_ACCOLADE_OPTIONS.filter((option) => {
+    if (option.exampleOnly) return false;
     if (option.restrictedToDiscordId) {
       return grantorDiscordId === option.restrictedToDiscordId;
     }

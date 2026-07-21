@@ -1,7 +1,6 @@
+import { getDiscordGuildRoles } from "./discord-guild-roles";
 import { roleColorHex } from "./discord-roster";
 import { getRosterDiscordRoleIds } from "./roster-discord-rank";
-
-const DISCORD_API = "https://discord.com/api/v10";
 
 export type RosterRankColorMap = Record<string, string | null>;
 
@@ -11,31 +10,18 @@ export async function fetchRosterRankColorMap(
   const roleIds = getRosterDiscordRoleIds(slug);
   if (!roleIds?.length) return {};
 
-  const botToken = process.env.DISCORD_BOT_TOKEN?.trim();
-  const guildId = process.env.DISCORD_GUILD_ID?.trim();
-  if (!botToken || !guildId) return {};
+  const roles = await getDiscordGuildRoles();
+  if (roles.length === 0) return {};
 
-  try {
-    const response = await fetch(`${DISCORD_API}/guilds/${guildId}/roles`, {
-      headers: { Authorization: `Bot ${botToken}` },
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) return {};
+  const allowed = new Set(roleIds);
+  const map: RosterRankColorMap = {};
 
-    const roles = (await response.json()) as { id: string; name: string; color: number }[];
-    const allowed = new Set(roleIds);
-    const map: RosterRankColorMap = {};
-
-    for (const role of roles) {
-      if (!allowed.has(role.id)) continue;
-      map[role.name] = roleColorHex(role.color);
-    }
-
-    return map;
-  } catch (error) {
-    console.error(`Failed to load roster rank colors for ${slug}:`, error);
-    return {};
+  for (const role of roles) {
+    if (!allowed.has(role.id)) continue;
+    map[role.name] = roleColorHex(role.color);
   }
+
+  return map;
 }
 
 export function rosterMemberAccentColor(
