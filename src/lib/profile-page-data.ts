@@ -55,7 +55,6 @@ import {
   resolveProfileOgRank,
   resolveProfileStaffRank,
   storedStaffRank,
-  visibleProfileStaffRank,
 } from "./profile-ranks";
 import { deriveRoleFromIds } from "./roles";
 import { canManageProfileAccolades } from "./accolades-auth";
@@ -479,7 +478,7 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     memberSince: target.memberSince,
     lastActive: target.lastActive,
     discord: discordLive,
-    staffRank: visibleProfileStaffRank(staffRank),
+    staffRank,
     leoRank,
     dojRank,
     electedOfficial,

@@ -10,30 +10,11 @@ import {
   type StaffRole,
 } from "./roles";
 
-const PROFILE_HIDDEN_STAFF_ROLE_IDS = new Set([
-  getDiscordRoles().FOUNDER,
-  getDiscordRoles().CO_FOUNDER,
-]);
-
 export type ProfileRank = {
   name: string;
   color: string | null;
   roleId?: string | null;
 };
-
-export function isHiddenProfileStaffRank(rank: ProfileRank | null): boolean {
-  if (!rank) return false;
-  if (rank.roleId && PROFILE_HIDDEN_STAFF_ROLE_IDS.has(rank.roleId)) {
-    return true;
-  }
-  return rank.name === "Founder" || rank.name === "Co Founder";
-}
-
-export function visibleProfileStaffRank(
-  rank: ProfileRank | null,
-): ProfileRank | null {
-  return isHiddenProfileStaffRank(rank) ? null : rank;
-}
 
 type GuildRoleLike = {
   id: string;
