@@ -160,7 +160,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           htmlFor="featuredMemberIds"
           className="block text-sm font-medium text-zinc-300"
         >
-          Featured member IDs
+          Featured member Discord IDs
         </label>
         <input
           id="featuredMemberIds"
@@ -168,11 +168,11 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           value={featuredMemberIds}
           onChange={(e) => setFeaturedMemberIds(e.target.value)}
           className={inputClass}
-          placeholder="e.g. 12, 48, 103 (profile user IDs for homepage spotlights)"
+          placeholder="e.g. 285936007654932481, 1468060196394762453"
         />
         <p className="text-xs text-zinc-500">
-          Comma-separated user IDs from member profiles. Up to three appear on
-          the homepage.
+          Comma-separated Discord user IDs from profile URLs (/profile/…). Up to
+          three appear on the homepage.
         </p>
       </div>
 

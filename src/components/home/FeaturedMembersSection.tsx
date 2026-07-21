@@ -21,7 +21,7 @@ export function FeaturedMembersSection({ members }: FeaturedMembersSectionProps)
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {members.map((member) => (
-          <Link key={member.id} href={member.profileHref} className="group block">
+          <Link key={member.discordId} href={member.profileHref} className="group block">
             <ContentCard className="h-full transition group-hover:border-white/25">
               <div className="flex items-start gap-4">
                 <Image

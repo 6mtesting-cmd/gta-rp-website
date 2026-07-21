@@ -1,8 +1,15 @@
+import { ensureDirectoryUserFromDiscord } from "./directory-users";
 import { discordAvatarUrl } from "./discord-oauth";
-import { getStaffUserById } from "./staff-users";
+import { getGuildDirectory } from "./guild-directory";
+import { formatRoleDisplay } from "./roles";
+import {
+  getStaffUserByDiscordId,
+  getStaffUserById,
+  type StaffUser,
+} from "./staff-users";
 
 export type FeaturedMember = {
-  id: number;
+  discordId: string;
   name: string;
   bio: string | null;
   avatarUrl: string;
@@ -10,34 +17,108 @@ export type FeaturedMember = {
   profileHref: string;
 };
 
+type FeaturedMemberRef =
+  | { kind: "discord"; id: string }
+  | { kind: "internal"; id: number };
+
+const DISCORD_SNOWFLAKE_PATTERN = /^\d{17,20}$/;
+
+/** Accepts Discord user IDs (preferred) or legacy internal profile user IDs. */
+export function parseFeaturedMemberRefs(raw: string): FeaturedMemberRef[] {
+  const refs: FeaturedMemberRef[] = [];
+
+  for (const part of raw.split(/[,\s]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+
+    if (DISCORD_SNOWFLAKE_PATTERN.test(trimmed)) {
+      refs.push({ kind: "discord", id: trimmed });
+      continue;
+    }
+
+    const internalId = Number.parseInt(trimmed, 10);
+    if (
+      Number.isInteger(internalId) &&
+      internalId > 0 &&
+      internalId < 1_000_000
+    ) {
+      refs.push({ kind: "internal", id: internalId });
+    }
+  }
+
+  return refs;
+}
+
+/** @deprecated Use parseFeaturedMemberRefs — kept for any external callers. */
 export function parseFeaturedMemberIds(raw: string): number[] {
-  return raw
-    .split(/[,\s]+/)
-    .map((part) => Number.parseInt(part.trim(), 10))
-    .filter((id) => Number.isInteger(id) && id > 0);
+  return parseFeaturedMemberRefs(raw)
+    .filter((ref): ref is { kind: "internal"; id: number } => ref.kind === "internal")
+    .map((ref) => ref.id);
+}
+
+function toFeaturedMember(user: StaffUser): FeaturedMember {
+  return {
+    discordId: user.discordId,
+    name: user.name,
+    bio: user.bio,
+    avatarUrl:
+      user.customImage ??
+      user.image ??
+      discordAvatarUrl(user.discordId, null),
+    role: user.role ? formatRoleDisplay(user.role) : null,
+    profileHref: `/profile/${user.discordId}`,
+  };
+}
+
+async function resolveFeaturedMember(
+  ref: FeaturedMemberRef,
+  guildDirectory: Map<
+    string,
+    { name: string; image: string | null }
+  >,
+): Promise<FeaturedMember | null> {
+  if (ref.kind === "internal") {
+    const user = await getStaffUserById(ref.id);
+    if (!user || user.isBanned) return null;
+    return toFeaturedMember(user);
+  }
+
+  let user = await getStaffUserByDiscordId(ref.id);
+  if (!user) {
+    user = await ensureDirectoryUserFromDiscord(ref.id);
+  }
+
+  if (user) {
+    if (user.isBanned) return null;
+    return toFeaturedMember(user);
+  }
+
+  const directoryEntry = guildDirectory.get(ref.id);
+  if (!directoryEntry) return null;
+
+  return {
+    discordId: ref.id,
+    name: directoryEntry.name,
+    bio: null,
+    avatarUrl: directoryEntry.image ?? discordAvatarUrl(ref.id, null),
+    role: null,
+    profileHref: `/profile/${ref.id}`,
+  };
 }
 
 export async function loadFeaturedMembers(
   rawIds: string,
   limit = 3,
 ): Promise<FeaturedMember[]> {
-  const ids = parseFeaturedMemberIds(rawIds).slice(0, limit);
-  if (ids.length === 0) return [];
+  const refs = parseFeaturedMemberRefs(rawIds).slice(0, limit);
+  if (refs.length === 0) return [];
 
-  const members = await Promise.all(ids.map((id) => getStaffUserById(id)));
-  return members
-    .filter((member): member is NonNullable<typeof member> => {
-      return Boolean(member && !member.isBanned);
-    })
-    .map((member) => ({
-      id: member.id,
-      name: member.name,
-      bio: member.bio,
-      avatarUrl:
-        member.customImage ??
-        member.image ??
-        discordAvatarUrl(member.discordId, null),
-      role: member.role,
-      profileHref: `/profile/${member.id}`,
-    }));
+  const guildDirectory = await getGuildDirectory();
+  const members = await Promise.all(
+    refs.map((ref) => resolveFeaturedMember(ref, guildDirectory)),
+  );
+
+  return members.filter(
+    (member): member is FeaturedMember => member !== null,
+  );
 }
