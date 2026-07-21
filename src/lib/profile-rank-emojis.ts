@@ -33,7 +33,7 @@ const POLICE_RANK_EMOJIS = [
   "👮",
 ] as const;
 
-const ELECTED_RANK_EMOJIS = ["🏛️", "🏙️"] as const;
+const ELECTED_RANK_EMOJIS = ["🏛️", "🏛️", "🏙️"] as const;
 
 const NAME_EMOJI_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/deputy chief/i, "🎖️"],
