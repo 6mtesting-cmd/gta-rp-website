@@ -1,6 +1,10 @@
 import { ensureDirectoryUserFromDiscord } from "./directory-users";
+import { REDACTED_DISPLAY_NAME } from "./classified-display";
+import { isClassifiedInDirectory } from "./classified-members";
 import { discordAvatarUrl } from "./discord-oauth";
-import { getGuildDirectory } from "./guild-directory";
+import { getGuildDirectory, type GuildDirectoryEntry } from "./guild-directory";
+import { listProfileAccolades } from "./accolades-store";
+import { isRedactedAccolade } from "./manual-accolades";
 import { formatRoleDisplay } from "./roles";
 import {
   getStaffUserByDiscordId,
@@ -22,6 +26,8 @@ type FeaturedMemberRef =
   | { kind: "internal"; id: number };
 
 const DISCORD_SNOWFLAKE_PATTERN = /^\d{17,20}$/;
+const REDACTED_FEATURED_AVATAR_URL =
+  "https://cdn.discordapp.com/embed/avatars/0.png";
 
 /** Accepts Discord user IDs (preferred) or legacy internal profile user IDs. */
 export function parseFeaturedMemberRefs(raw: string): FeaturedMemberRef[] {
@@ -56,7 +62,37 @@ export function parseFeaturedMemberIds(raw: string): number[] {
     .map((ref) => ref.id);
 }
 
-function toFeaturedMember(user: StaffUser): FeaturedMember {
+type GuildDirectory = Map<string, GuildDirectoryEntry>;
+
+function toRedactedFeaturedMember(discordId: string): FeaturedMember {
+  return {
+    discordId,
+    name: REDACTED_DISPLAY_NAME,
+    bio: null,
+    avatarUrl: REDACTED_FEATURED_AVATAR_URL,
+    role: null,
+    profileHref: `/profile/${discordId}`,
+  };
+}
+
+async function isClassifiedFeaturedUser(
+  user: StaffUser,
+  guildDirectory: GuildDirectory,
+): Promise<boolean> {
+  if (isClassifiedInDirectory(user.discordId, guildDirectory)) return true;
+
+  const accolades = await listProfileAccolades(user.id);
+  return accolades.some((accolade) => isRedactedAccolade(accolade.label));
+}
+
+async function toFeaturedMember(
+  user: StaffUser,
+  guildDirectory: GuildDirectory,
+): Promise<FeaturedMember> {
+  if (await isClassifiedFeaturedUser(user, guildDirectory)) {
+    return toRedactedFeaturedMember(user.discordId);
+  }
+
   return {
     discordId: user.discordId,
     name: user.name,
@@ -72,15 +108,12 @@ function toFeaturedMember(user: StaffUser): FeaturedMember {
 
 async function resolveFeaturedMember(
   ref: FeaturedMemberRef,
-  guildDirectory: Map<
-    string,
-    { name: string; image: string | null }
-  >,
+  guildDirectory: GuildDirectory,
 ): Promise<FeaturedMember | null> {
   if (ref.kind === "internal") {
     const user = await getStaffUserById(ref.id);
     if (!user || user.isBanned) return null;
-    return toFeaturedMember(user);
+    return toFeaturedMember(user, guildDirectory);
   }
 
   let user = await getStaffUserByDiscordId(ref.id);
@@ -90,11 +123,14 @@ async function resolveFeaturedMember(
 
   if (user) {
     if (user.isBanned) return null;
-    return toFeaturedMember(user);
+    return toFeaturedMember(user, guildDirectory);
   }
 
   const directoryEntry = guildDirectory.get(ref.id);
   if (!directoryEntry) return null;
+  if (directoryEntry.isClassified) {
+    return toRedactedFeaturedMember(ref.id);
+  }
 
   return {
     discordId: ref.id,
