@@ -4,6 +4,7 @@ import {
   getDiscordGuildRoles,
   type DiscordGuildRole,
 } from "./discord-guild-roles";
+import { hasClassifiedDiscordRole } from "./manual-accolades";
 
 const DISCORD_API = "https://discord.com/api/v10";
 
@@ -34,6 +35,7 @@ export type RosterMember = {
   roleColor: string | null;
   rolePosition: number;
   category: string;
+  isClassified?: boolean;
 };
 
 export function parseRoleIds(configured: string | undefined, fallback: string) {
@@ -184,6 +186,7 @@ export async function fetchRosterMembers({
       roleColor: roleColorHex(topRole.color),
       rolePosition: topRole.position,
       category: categoryResolver(topRole.id) ?? defaultCategory,
+      isClassified: hasClassifiedDiscordRole(member.roles),
     });
   }
 
