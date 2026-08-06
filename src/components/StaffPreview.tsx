@@ -2,6 +2,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageSection } from "@/components/layout/PageSection";
 import { StaffMemberCard } from "@/components/StaffMemberCard";
+import { resolveDisplayName } from "@/lib/classified-display";
 import { getGroupedDiscordStaffMembers } from "@/lib/discord-staff-cache";
 import { getSiteSettings } from "@/lib/settings-store";
 
@@ -14,7 +15,18 @@ export async function StaffPreview() {
 
   try {
     const grouped = await getGroupedDiscordStaffMembers();
-    founders = grouped.leadership;
+    founders = grouped.leadership.map((member) => {
+      const isClassified = Boolean(member.isClassified);
+      if (!isClassified) return { ...member, isClassified: false };
+
+      return {
+        ...member,
+        name: resolveDisplayName(member.name, true, member.id, null),
+        avatarUrl: "",
+        discordUsername: "",
+        isClassified: true,
+      };
+    });
   } catch (error) {
     console.error("Failed to load leadership preview:", error);
     loadError = true;
