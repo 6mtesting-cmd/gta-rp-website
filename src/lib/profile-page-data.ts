@@ -78,6 +78,8 @@ import { listProfileActivity } from "./profile-activity";
 import { canViewProfileSection } from "./profile-privacy";
 
 const DEFAULT_BANNER_COLOR = "#7c3aed";
+const CLASSIFIED_AVATAR_PLACEHOLDER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 112'%3E%3Crect width='112' height='112' fill='%2309090b'/%3E%3Ccircle cx='56' cy='42' r='22' fill='%2318181b'/%3E%3Cpath d='M18 108c4-25 20-38 38-38s34 13 38 38' fill='%2318181b'/%3E%3C/svg%3E";
 
 type GuildRole = DiscordGuildRole;
 
@@ -194,6 +196,27 @@ function buildCosmeticContext(input: {
     ogRank: input.ogRank,
     discordJoinedAt: input.discordJoinedAt,
     rosterSlugs: input.rosterSlugs,
+  };
+}
+
+function redactClassifiedDiscordLive(
+  discordLive: ProfileDiscordLive,
+): ProfileDiscordLive {
+  if (!discordLive) return null;
+
+  return {
+    ...discordLive,
+    nickname: null,
+    roleName: null,
+    roleColor: null,
+    joinedAt: null,
+    roleIds: [],
+    staffRank: null,
+    leoRank: null,
+    dojRank: null,
+    electedOfficial: null,
+    ogRank: null,
+    bannerImage: null,
   };
 }
 
@@ -329,6 +352,8 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const isClassified =
     badges.some((badge) => badge.kind === "classified") ||
     isClassifiedInDirectory(discordId, guildDirectory);
+  const isSelf = viewer?.discordId === discordId;
+  const redactClassifiedDetails = isClassified && !isSelf;
 
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);
@@ -368,15 +393,33 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     discordLive && "bannerImage" in discordLive
       ? (discordLive.bannerImage ?? null)
       : target.bannerImage;
+  const displayDiscord = redactClassifiedDetails
+    ? redactClassifiedDiscordLive(discordLive)
+    : discordLive;
+  const displayStaffRank = redactClassifiedDetails ? null : staffRank;
+  const displayLeoRank = redactClassifiedDetails ? null : leoRank;
+  const displayDojRank = redactClassifiedDetails ? null : dojRank;
+  const displayElectedOfficial = redactClassifiedDetails
+    ? null
+    : electedOfficial;
+  const displayOgRank = redactClassifiedDetails ? null : ogRank;
+  const displayBannerImage = redactClassifiedDetails ? null : syncedBannerImage;
+  const displayCoverImage = redactClassifiedDetails ? null : target.coverImage;
+  const displayCoverColor = redactClassifiedDetails ? null : target.coverColor;
+  const displayAvatar = redactClassifiedDetails
+    ? CLASSIFIED_AVATAR_PLACEHOLDER
+    : effectiveAvatar;
+  const displayBadges = redactClassifiedDetails
+    ? badges.filter((badge) => badge.kind === "classified")
+    : badges;
   const bannerStyle = resolveProfileBannerStyle({
-    coverImage: target.coverImage,
-    bannerImage: syncedBannerImage,
-    coverColor: target.coverColor,
-    roleColor: discordLive?.roleColor ?? null,
+    coverImage: displayCoverImage,
+    bannerImage: displayBannerImage,
+    coverColor: displayCoverColor,
+    roleColor: displayDiscord?.roleColor ?? null,
     defaultColor: DEFAULT_BANNER_COLOR,
   });
 
-  const isSelf = viewer?.discordId === discordId;
   const isAuthenticated = !!viewer;
   const privacy = target.privacy;
   const canViewBio = canViewProfileSection(privacy, "showBio", !!isSelf);
@@ -461,31 +504,43 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const theme = resolveEquippedTheme(target.profileThemeId, cosmeticContext);
   const unlockedFrames = getUnlockedFrames(cosmeticContext);
   const unlockedThemes = getUnlockedThemes(cosmeticContext);
+  const displayFrame = redactClassifiedDetails
+    ? resolveEquippedFrame("none", cosmeticContext)
+    : frame;
+  const displayTheme = redactClassifiedDetails
+    ? resolveEquippedTheme("classic", cosmeticContext)
+    : theme;
 
   const profileForDisplay = {
     discordId: target.discordId,
-    name,
+    name: redactClassifiedDetails ? displayName : name,
     displayName,
-    image: target.image,
-    customImage: target.customImage,
-    effectiveAvatar,
-    bio: canViewBio ? target.bio : null,
-    coverColor: target.coverColor,
-    coverImage: target.coverImage,
-    bannerImage: syncedBannerImage,
-    profileFrameId: (target.profileFrameId as ProfileFrameId | null) ?? null,
-    profileThemeId: (target.profileThemeId as ProfileThemeId | null) ?? null,
+    image: redactClassifiedDetails ? null : target.image,
+    customImage: redactClassifiedDetails ? null : target.customImage,
+    effectiveAvatar: displayAvatar,
+    bio: redactClassifiedDetails ? null : canViewBio ? target.bio : null,
+    coverColor: displayCoverColor,
+    coverImage: displayCoverImage,
+    bannerImage: displayBannerImage,
+    profileFrameId: redactClassifiedDetails
+      ? null
+      : ((target.profileFrameId as ProfileFrameId | null) ?? null),
+    profileThemeId: redactClassifiedDetails
+      ? null
+      : ((target.profileThemeId as ProfileThemeId | null) ?? null),
     memberSince: target.memberSince,
-    lastActive: target.lastActive,
-    discord: discordLive,
-    staffRank,
-    leoRank,
-    dojRank,
-    electedOfficial,
-    ogRank,
+    lastActive: redactClassifiedDetails ? null : target.lastActive,
+    discord: displayDiscord,
+    staffRank: displayStaffRank,
+    leoRank: displayLeoRank,
+    dojRank: displayDojRank,
+    electedOfficial: displayElectedOfficial,
+    ogRank: displayOgRank,
     isClassified,
-    badges,
-    online: canViewOnlineStatus
+    badges: displayBadges,
+    online: redactClassifiedDetails
+      ? { isOnline: false, label: "Hidden" }
+      : canViewOnlineStatus
       ? online
       : { isOnline: false, label: "Hidden" },
     stats: {
@@ -493,10 +548,10 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
       following: canViewFollowing ? followingCount : 0,
     },
     bannerStyle,
-    frame,
-    theme,
-    unlockedFrames,
-    unlockedThemes,
+    frame: displayFrame,
+    theme: displayTheme,
+    unlockedFrames: redactClassifiedDetails ? [] : unlockedFrames,
+    unlockedThemes: redactClassifiedDetails ? [] : unlockedThemes,
     privacy,
   };
 
