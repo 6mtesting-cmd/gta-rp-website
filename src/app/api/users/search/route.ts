@@ -4,7 +4,10 @@ import {
   enrichMembersWithRoleColors,
   fetchStaffRoleColorMap,
 } from "@/lib/discord-role-colors";
-import { enrichMembersWithClassifiedStatus } from "@/lib/classified-members";
+import {
+  enrichMembersWithClassifiedStatus,
+  matchesPublicMemberSearch,
+} from "@/lib/classified-members";
 import { getGuildDirectory } from "@/lib/guild-directory";
 import { maybeSyncMembersFromDiscord } from "@/lib/members-sync";
 import { listMembers, searchMembers } from "@/lib/staff-users";
@@ -21,11 +24,14 @@ export async function GET(request: Request) {
       fetchStaffRoleColorMap(),
       getGuildDirectory(),
     ]);
+    const enrichedMembers = enrichMembersWithClassifiedStatus(
+      enrichMembersWithRoleColors(members, roleColorMap),
+      guildDirectory,
+    );
     return NextResponse.json({
-      members: enrichMembersWithClassifiedStatus(
-        enrichMembersWithRoleColors(members, roleColorMap),
-        guildDirectory,
-      ),
+      members: q
+        ? enrichedMembers.filter((member) => matchesPublicMemberSearch(member, q))
+        : enrichedMembers,
     });
   } catch (error) {
     console.error("Failed to search members:", error);

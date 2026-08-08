@@ -26,8 +26,14 @@ export function groupRosterMembersByRank(
   const rankLabels = new Map<string, string>();
 
   for (const member of members) {
-    const label = member.rank?.trim() || "Unassigned";
-    const key = normalizeRank(member.rank);
+    const label =
+      member.isClassified && !member.rank
+        ? "Classified"
+        : member.rank?.trim() || "Unassigned";
+    const key =
+      member.isClassified && !member.rank
+        ? "__classified__"
+        : normalizeRank(member.rank);
     const list = byRank.get(key);
     if (list) list.push(member);
     else byRank.set(key, [member]);

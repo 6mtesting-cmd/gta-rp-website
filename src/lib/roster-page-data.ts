@@ -80,7 +80,9 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
 
   return {
     roster,
-    members: enrichRosterMembers(members, directory),
+    members: enrichRosterMembers(members, directory, {
+      revealSensitiveDetails: permissions.canEdit,
+    }),
     rankOrder,
     rankColorMap,
     permissions,
