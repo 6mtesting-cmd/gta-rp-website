@@ -31,9 +31,19 @@ export function resolveTopRankInRoleSet(
   if (allowedRoleIds.length === 0 || guildRoles.length === 0) return null;
 
   const allowed = new Set(allowedRoleIds);
+  const memberRoles = new Set(memberRoleIds);
+  const hierarchyRank = (roleId: string) => {
+    const index = allowedRoleIds.indexOf(roleId);
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
   const top = guildRoles
-    .filter((role) => allowed.has(role.id) && memberRoleIds.includes(role.id))
-    .sort((a, b) => b.position - a.position)[0];
+    .filter((role) => allowed.has(role.id) && memberRoles.has(role.id))
+    .sort((a, b) => {
+      const rankA = hierarchyRank(a.id);
+      const rankB = hierarchyRank(b.id);
+      if (rankA !== rankB) return rankA - rankB;
+      return b.position - a.position;
+    })[0];
 
   if (!top) return null;
 
