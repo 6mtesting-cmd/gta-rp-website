@@ -1,16 +1,29 @@
 import {
   resolveDisplayName,
 } from "@/lib/classified-display";
-import type { GuildDirectoryEntry } from "@/lib/guild-directory";
+import {
+  isGuildDirectoryUnavailable,
+  type GuildDirectoryEntry,
+} from "@/lib/guild-directory";
 import type { ProfileUserCard } from "@/lib/profile-types";
 import type { RosterMemberCard } from "@/lib/roster-types";
 import type { MemberListItem } from "@/lib/staff-users";
+
+export function hasClassifiedDirectoryEntry(
+  discordId: string,
+  directory: Map<string, GuildDirectoryEntry>,
+): boolean {
+  return directory.get(discordId)?.isClassified ?? false;
+}
 
 export function isClassifiedInDirectory(
   discordId: string,
   directory: Map<string, GuildDirectoryEntry>,
 ): boolean {
-  return directory.get(discordId)?.isClassified ?? false;
+  if (isGuildDirectoryUnavailable(directory)) {
+    return true;
+  }
+  return hasClassifiedDirectoryEntry(discordId, directory);
 }
 
 export function enrichMembersWithClassifiedStatus(
