@@ -35,6 +35,7 @@ import { ensureDirectoryUserFromDiscord } from "./directory-users";
 import { resolveDisplayName } from "./classified-display";
 import {
   enrichProfileUserCards,
+  hasClassifiedDirectoryEntry,
   isClassifiedInDirectory,
 } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
@@ -328,7 +329,9 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
 
   const isClassified =
     badges.some((badge) => badge.kind === "classified") ||
-    isClassifiedInDirectory(discordId, guildDirectory);
+    (discordLive
+      ? hasClassifiedDirectoryEntry(discordId, guildDirectory)
+      : isClassifiedInDirectory(discordId, guildDirectory));
 
   if (discordLive) {
     const liveRole = deriveRoleFromIds(discordLive.roleIds);

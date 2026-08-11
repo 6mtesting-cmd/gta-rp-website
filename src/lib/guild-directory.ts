@@ -38,6 +38,14 @@ type DiscordMember = {
 };
 
 type DirectoryTuple = [string, GuildDirectoryEntry];
+type GuildDirectoryFetchResult = {
+  available: boolean;
+  entries: DirectoryTuple[];
+};
+
+const unavailableGuildDirectories = new WeakSet<
+  Map<string, GuildDirectoryEntry>
+>();
 
 async function botFetch(url: string | URL, botToken: string) {
   return fetch(url, {
@@ -73,11 +81,11 @@ async function fetchAllGuildMembers(
   return members;
 }
 
-async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
+async function fetchGuildDirectoryResult(): Promise<GuildDirectoryFetchResult> {
   const botToken = process.env.DISCORD_BOT_TOKEN;
   const guildId = process.env.DISCORD_GUILD_ID;
 
-  if (!botToken || !guildId) return [];
+  if (!botToken || !guildId) return { available: false, entries: [] };
 
   try {
     const [roles, members] = await Promise.all([
@@ -115,22 +123,32 @@ async function fetchGuildDirectoryTuples(): Promise<DirectoryTuple[]> {
       ]);
     }
 
-    return tuples;
+    return { available: true, entries: tuples };
   } catch {
     // Never throw — a Discord outage should degrade to stored snapshots.
-    return [];
+    return { available: false, entries: [] };
   }
 }
 
-const getCachedGuildDirectoryTuples = unstable_cache(
-  fetchGuildDirectoryTuples,
-  ["guild-directory-v5"],
+const getCachedGuildDirectoryResult = unstable_cache(
+  fetchGuildDirectoryResult,
+  ["guild-directory-v6"],
   { revalidate: 60 },
 );
 
 export async function getGuildDirectory(): Promise<
   Map<string, GuildDirectoryEntry>
 > {
-  const tuples = await getCachedGuildDirectoryTuples();
-  return new Map(tuples);
+  const result = await getCachedGuildDirectoryResult();
+  const directory = new Map(result.entries);
+  if (!result.available) {
+    unavailableGuildDirectories.add(directory);
+  }
+  return directory;
+}
+
+export function isGuildDirectoryUnavailable(
+  directory: Map<string, GuildDirectoryEntry>,
+): boolean {
+  return unavailableGuildDirectories.has(directory);
 }
