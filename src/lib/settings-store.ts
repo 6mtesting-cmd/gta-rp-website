@@ -108,7 +108,11 @@ function normalizeSiteName(name: string): string {
 // ---------------------------------------------------------------------------
 // Cache (short TTL so admin edits propagate quickly; layout reads every request)
 // ---------------------------------------------------------------------------
-type SettingsCache = { settings: SiteSettings; expiresAt: number };
+type SettingsCache = {
+  settings: SiteSettings;
+  expiresAt: number;
+  degradedFallback: boolean;
+};
 let settingsCache: SettingsCache | null = null;
 const CACHE_TTL_MS = 10_000;
 
@@ -116,24 +120,8 @@ export function invalidateSettingsCache(): void {
   settingsCache = null;
 }
 
-export async function getSiteSettings(): Promise<SiteSettings> {
-  const now = Date.now();
-  if (settingsCache && settingsCache.expiresAt > now) {
-    return settingsCache.settings;
-  }
-
-  // Settings must never break rendering: the root layout reads them on every
-  // request (including static prerenders at build time, where Supabase env is
-  // absent). Any failure falls back to defaults.
-  let raw: Record<string, string>;
-  try {
-    raw = await getAllSettings();
-  } catch {
-    settingsCache = { settings: DEFAULT_SITE_SETTINGS, expiresAt: now + CACHE_TTL_MS };
-    return DEFAULT_SITE_SETTINGS;
-  }
-
-  const settings: SiteSettings = {
+function settingsFromRaw(raw: Record<string, string>): SiteSettings {
+  return {
     maintenanceMode: coerceBool(
       raw[KEYS.maintenanceMode],
       DEFAULT_SITE_SETTINGS.maintenanceMode,
@@ -159,8 +147,59 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       DEFAULT_SITE_SETTINGS.featuredMemberIds,
     ),
   };
+}
 
-  settingsCache = { settings, expiresAt: now + CACHE_TTL_MS };
+async function loadSiteSettings(): Promise<SiteSettings> {
+  return settingsFromRaw(await getAllSettings());
+}
+
+export async function getSiteSettings(): Promise<SiteSettings> {
+  const now = Date.now();
+  if (settingsCache && settingsCache.expiresAt > now) {
+    return settingsCache.settings;
+  }
+
+  // Settings must never break rendering: the root layout reads them on every
+  // request (including static prerenders at build time, where Supabase env is
+  // absent). Any failure falls back to defaults.
+  let raw: Record<string, string>;
+  try {
+    raw = await getAllSettings();
+  } catch {
+    settingsCache = {
+      settings: DEFAULT_SITE_SETTINGS,
+      expiresAt: now + CACHE_TTL_MS,
+      degradedFallback: true,
+    };
+    return DEFAULT_SITE_SETTINGS;
+  }
+
+  const settings = settingsFromRaw(raw);
+
+  settingsCache = {
+    settings,
+    expiresAt: now + CACHE_TTL_MS,
+    degradedFallback: false,
+  };
+  return settings;
+}
+
+export async function getSiteSettingsStrict(): Promise<SiteSettings> {
+  const now = Date.now();
+  if (
+    settingsCache &&
+    settingsCache.expiresAt > now &&
+    !settingsCache.degradedFallback
+  ) {
+    return settingsCache.settings;
+  }
+
+  const settings = await loadSiteSettings();
+  settingsCache = {
+    settings,
+    expiresAt: now + CACHE_TTL_MS,
+    degradedFallback: false,
+  };
   return settings;
 }
 

@@ -25,7 +25,7 @@ import {
 import { deriveRoleFromIds } from "@/lib/roles";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
 import { pruneAutoRosterMembership } from "@/lib/roster-sync";
-import { getSiteSettings } from "@/lib/settings-store";
+import { getSiteSettingsStrict } from "@/lib/settings-store";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -91,7 +91,13 @@ export async function GET(request: Request) {
       () => null,
     );
     if (!existing) {
-      const settings = await getSiteSettings();
+      const settings = await getSiteSettingsStrict().catch((error) => {
+        console.error("Failed to verify registration settings:", error);
+        return null;
+      });
+      if (!settings) {
+        return errorRedirect("Registration is temporarily unavailable.");
+      }
       if (!settings.registrationOpen) {
         return errorRedirect("Registration is currently closed.");
       }
