@@ -434,16 +434,15 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
   const permittedApplications: ProfileApplicationSummary[] | null =
     canViewApplications ? applications : null;
 
-  const followersList = canViewFollowers
-    ? enrichProfileUserCards(followers, guildDirectory)
-    : [];
-  const followingList = canViewFollowing
-    ? enrichProfileUserCards(following, guildDirectory)
-    : [];
-  const mutualFollowers = enrichProfileUserCards(
-    mutualFollowersRaw,
-    guildDirectory,
-  );
+  const [followersList, followingList, mutualFollowers] = await Promise.all([
+    canViewFollowers
+      ? enrichProfileUserCards(followers, guildDirectory)
+      : Promise.resolve([]),
+    canViewFollowing
+      ? enrichProfileUserCards(following, guildDirectory)
+      : Promise.resolve([]),
+    enrichProfileUserCards(mutualFollowersRaw, guildDirectory),
+  ]);
 
   const cosmeticContext = buildCosmeticContext({
     role: badgeRole,
