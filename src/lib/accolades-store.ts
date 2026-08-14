@@ -1,5 +1,9 @@
 import { getSupabase } from "./supabase";
-import { isAllowedManualAccoladeLabel, normalizeStoredAccoladeLabel } from "./manual-accolades";
+import {
+  isAllowedManualAccoladeLabel,
+  isRedactedAccolade,
+  normalizeStoredAccoladeLabel,
+} from "./manual-accolades";
 
 const UNIQUE_VIOLATION = "23505";
 const UNDEFINED_TABLE = "42P01";
@@ -19,6 +23,8 @@ function isMissingAccoladesTableError(error: unknown): boolean {
     (message.includes("does not exist") || message.includes("could not find"))
   );
 }
+
+const CLASSIFIED_ACCOLADE_LOOKUP_CHUNK_SIZE = 200;
 
 function accoladesUnavailableMessage(error: unknown): string {
   if (
@@ -76,6 +82,78 @@ export async function listProfileAccolades(
     console.error("Failed to load profile accolades:", error);
     return [];
   }
+}
+
+type UserDiscordIdRow = {
+  id: number;
+  discord_id: string;
+};
+
+type ProfileAccoladeClassifiedRow = {
+  user_id: number;
+  label: string;
+};
+
+function chunkValues<T>(values: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < values.length; index += size) {
+    chunks.push(values.slice(index, index + size));
+  }
+  return chunks;
+}
+
+export async function listRedactedAccoladeDiscordIds(
+  discordIds: string[],
+): Promise<Set<string>> {
+  const uniqueDiscordIds = [...new Set(discordIds.filter(Boolean))];
+  if (uniqueDiscordIds.length === 0) return new Set();
+
+  const users: UserDiscordIdRow[] = [];
+  for (const chunk of chunkValues(
+    uniqueDiscordIds,
+    CLASSIFIED_ACCOLADE_LOOKUP_CHUNK_SIZE,
+  )) {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select("id, discord_id")
+      .in("discord_id", chunk);
+
+    if (error) throw error;
+    users.push(...(((data ?? []) as UserDiscordIdRow[]) ?? []));
+  }
+
+  const userIdToDiscordId = new Map<number, string>();
+  for (const user of users) {
+    userIdToDiscordId.set(user.id, user.discord_id);
+  }
+
+  const userIds = [...userIdToDiscordId.keys()];
+  if (userIds.length === 0) return new Set();
+
+  const redactedDiscordIds = new Set<string>();
+  for (const chunk of chunkValues(
+    userIds,
+    CLASSIFIED_ACCOLADE_LOOKUP_CHUNK_SIZE,
+  )) {
+    const { data, error } = await getSupabase()
+      .from("profile_accolades")
+      .select("user_id, label")
+      .in("user_id", chunk);
+
+    if (error) {
+      if (isMissingAccoladesTableError(error)) return new Set();
+      throw error;
+    }
+
+    for (const row of (data ?? []) as ProfileAccoladeClassifiedRow[]) {
+      if (!isRedactedAccolade(row.label)) continue;
+
+      const discordId = userIdToDiscordId.get(row.user_id);
+      if (discordId) redactedDiscordIds.add(discordId);
+    }
+  }
+
+  return redactedDiscordIds;
 }
 
 export async function addProfileAccolade(

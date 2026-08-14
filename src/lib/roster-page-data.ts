@@ -78,9 +78,11 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
     });
   }
 
+  const redactedMembers = await enrichRosterMembers(members, directory);
+
   return {
     roster,
-    members: enrichRosterMembers(members, directory),
+    members: redactedMembers,
     rankOrder,
     rankColorMap,
     permissions,

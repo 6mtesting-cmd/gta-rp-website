@@ -21,11 +21,13 @@ export async function GET(request: Request) {
       fetchStaffRoleColorMap(),
       getGuildDirectory(),
     ]);
+    const redactedMembers = await enrichMembersWithClassifiedStatus(
+      enrichMembersWithRoleColors(members, roleColorMap),
+      guildDirectory,
+    );
+
     return NextResponse.json({
-      members: enrichMembersWithClassifiedStatus(
-        enrichMembersWithRoleColors(members, roleColorMap),
-        guildDirectory,
-      ),
+      members: redactedMembers,
     });
   } catch (error) {
     console.error("Failed to search members:", error);

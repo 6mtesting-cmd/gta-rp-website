@@ -20,7 +20,7 @@ export default async function MembersPage() {
     fetchStaffRoleColorMap(),
     getGuildDirectory(),
   ]);
-  const initialMembers = enrichMembersWithClassifiedStatus(
+  const initialMembers = await enrichMembersWithClassifiedStatus(
     enrichMembersWithRoleColors(members, roleColorMap),
     guildDirectory,
   );
