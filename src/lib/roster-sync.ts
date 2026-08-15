@@ -53,15 +53,17 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
   for (const discordMember of discordMembers) {
     activeDiscordIds.add(discordMember.id);
 
-    const user = await syncDirectoryUserFromRosterMember({
-      id: discordMember.id,
-      name: discordMember.name,
-      avatarUrl: discordMember.avatarUrl,
-    });
+    const current = byDiscordId.get(discordMember.id);
+    const user = current?.hidden
+      ? null
+      : await syncDirectoryUserFromRosterMember({
+          id: discordMember.id,
+          name: discordMember.name,
+          avatarUrl: discordMember.avatarUrl,
+        });
     const avatarUrl =
       resolveProfileAvatarUrl(user) ?? discordMember.avatarUrl;
 
-    const current = byDiscordId.get(discordMember.id);
     if (!current) {
       await addRosterMember(
         roster.id,
