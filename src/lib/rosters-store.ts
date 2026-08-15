@@ -297,6 +297,19 @@ export async function isOnAnyRoster(discordId: string): Promise<boolean> {
   return Boolean(data);
 }
 
+export async function isOnAnyPublicRoster(discordId: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from("roster_members")
+    .select("id")
+    .eq("discord_id", discordId)
+    .eq("hidden", false)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
 export async function addRosterMember(
   rosterId: number,
   member: {
