@@ -1,6 +1,6 @@
 import { fetchGuildMember } from "@/lib/discord-oauth";
 import { resolveRosterMemberSnapshot } from "@/lib/roster-member-resolve";
-import { isOnAnyRoster } from "@/lib/rosters-store";
+import { isOnAnyPublicRoster } from "@/lib/rosters-store";
 import { deriveRoleFromIds } from "@/lib/roles";
 import {
   getStaffUserByDiscordId,
@@ -30,7 +30,7 @@ export async function ensureDirectoryUserFromDiscord(
   const existing = await getStaffUserByDiscordId(discordId);
   if (existing) return existing;
 
-  const onRoster = await isOnAnyRoster(discordId);
+  const onRoster = await isOnAnyPublicRoster(discordId);
   if (!onRoster) return null;
 
   const snapshot = await resolveRosterMemberSnapshot(discordId);
