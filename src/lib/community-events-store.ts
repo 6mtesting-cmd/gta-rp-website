@@ -24,7 +24,7 @@ function rowToEvent(row: CommunityEventRow): CommunityEvent {
     time: row.time ?? undefined,
     description: row.description,
     location: row.location ?? undefined,
-    href: row.href ?? undefined,
+    href: normalizeCommunityEventHref(row.href) ?? undefined,
   };
 }
 
@@ -49,6 +49,37 @@ export type CommunityEventInput = {
 function normalizeOptionalText(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
+}
+
+export function normalizeCommunityEventHref(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = normalizeOptionalText(value);
+  if (!trimmed) return null;
+
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.toString();
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function normalizeCommunityEventHrefForWrite(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = normalizeOptionalText(value);
+  if (!trimmed) return null;
+
+  const href = normalizeCommunityEventHref(trimmed);
+  if (!href) {
+    throw new Error("Event link must be an HTTP or HTTPS URL.");
+  }
+  return href;
 }
 
 export async function listCommunityEvents(): Promise<CommunityEvent[]> {
@@ -96,7 +127,7 @@ export async function createCommunityEvent(
       time: normalizeOptionalText(input.time),
       description,
       location: normalizeOptionalText(input.location),
-      href: normalizeOptionalText(input.href),
+      href: normalizeCommunityEventHrefForWrite(input.href),
       updated_at: new Date().toISOString(),
     })
     .select(SELECT_COLUMNS)
@@ -126,7 +157,7 @@ export async function updateCommunityEvent(
       time: normalizeOptionalText(input.time),
       description,
       location: normalizeOptionalText(input.location),
-      href: normalizeOptionalText(input.href),
+      href: normalizeCommunityEventHrefForWrite(input.href),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
