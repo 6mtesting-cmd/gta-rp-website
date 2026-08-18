@@ -4,6 +4,7 @@ import {
   createCommunityEvent,
   deleteCommunityEvent,
   listCommunityEvents,
+  normalizeCommunityEventHref,
   updateCommunityEvent,
 } from "@/lib/community-events-store";
 import { requirePermission } from "@/lib/permissions";
@@ -19,6 +20,12 @@ function parseEventInput(body: Record<string, unknown>) {
     return { error: "Description is required." as const };
   }
 
+  const rawHref = typeof body.href === "string" ? body.href : null;
+  const href = normalizeCommunityEventHref(rawHref);
+  if (rawHref?.trim() && !href) {
+    return { error: "Event link must be an HTTP or HTTPS URL." as const };
+  }
+
   return {
     input: {
       title: body.title,
@@ -26,7 +33,7 @@ function parseEventInput(body: Record<string, unknown>) {
       description: body.description,
       time: typeof body.time === "string" ? body.time : null,
       location: typeof body.location === "string" ? body.location : null,
-      href: typeof body.href === "string" ? body.href : null,
+      href,
     },
   };
 }
