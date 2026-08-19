@@ -1,3 +1,10 @@
+import { resolveDisplayName } from "./classified-display";
+import { getGuildDirectory } from "./guild-directory";
+import {
+  isExampleOnlyAccolade,
+  isRedactedAccolade,
+  normalizeStoredAccoladeLabel,
+} from "./manual-accolades";
 import { getSupabase } from "./supabase";
 
 export type ProfileActivityItem = {
@@ -9,6 +16,12 @@ export type ProfileActivityItem = {
 
 const ACTIVITY_LIMIT = 20;
 
+type FollowerIdentity = {
+  name: string;
+  discordId: string;
+  isClassified: boolean;
+};
+
 function mergeSort(items: ProfileActivityItem[]): ProfileActivityItem[] {
   return [...items]
     .sort(
@@ -18,23 +31,65 @@ function mergeSort(items: ProfileActivityItem[]): ProfileActivityItem[] {
     .slice(0, ACTIVITY_LIMIT);
 }
 
-async function followerNames(
+async function classifiedAccoladeUserIds(
+  userIds: number[],
+): Promise<Set<number> | null> {
+  if (userIds.length === 0) return new Set();
+
+  const { data, error } = await getSupabase()
+    .from("profile_accolades")
+    .select("user_id, label")
+    .in("user_id", userIds);
+
+  if (error) return null;
+
+  const classified = new Set<number>();
+  for (const row of data ?? []) {
+    const label =
+      typeof row.label === "string"
+        ? normalizeStoredAccoladeLabel(row.label)
+        : "";
+    if (isRedactedAccolade(label)) {
+      classified.add(row.user_id as number);
+    }
+  }
+
+  return classified;
+}
+
+async function followerIdentities(
   followerIds: number[],
-): Promise<Map<number, { name: string; discordId: string }>> {
+): Promise<Map<number, FollowerIdentity>> {
   if (followerIds.length === 0) return new Map();
+  const uniqueFollowerIds = [...new Set(followerIds)];
 
   const { data, error } = await getSupabase()
     .from("users")
     .select("id, name, discord_id")
-    .in("id", followerIds);
+    .in("id", uniqueFollowerIds);
 
   if (error) return new Map();
 
-  const map = new Map<number, { name: string; discordId: string }>();
+  const [guildDirectory, manuallyClassifiedIds] = await Promise.all([
+    getGuildDirectory(),
+    classifiedAccoladeUserIds(uniqueFollowerIds),
+  ]);
+
+  const map = new Map<number, FollowerIdentity>();
   for (const row of data ?? []) {
+    const id = row.id as number;
+    const name = row.name as string;
+    const discordId = row.discord_id as string;
+    // If manual classification cannot be checked, avoid emitting identities.
+    const isClassified =
+      manuallyClassifiedIds === null ||
+      manuallyClassifiedIds.has(id) ||
+      (guildDirectory.get(discordId)?.isClassified ?? false);
+
     map.set(row.id as number, {
-      name: row.name as string,
-      discordId: row.discord_id as string,
+      name: resolveDisplayName(name, isClassified, discordId, null),
+      discordId,
+      isClassified,
     });
   }
   return map;
@@ -79,27 +134,36 @@ export async function listProfileActivity(input: {
 
   if (!followsResult.error) {
     const rows = followsResult.data ?? [];
-    const names = await followerNames(
+    const identities = await followerIdentities(
       rows.map((row) => row.follower_id as number),
     );
     for (const row of rows) {
-      const person = names.get(row.follower_id as number);
+      const person = identities.get(row.follower_id as number);
       items.push({
         id: `follow-${row.id}`,
-        message: person
+        message: person && !person.isClassified
           ? `${person.name} started following you`
           : "Someone started following you",
         createdAt: row.created_at as string,
-        href: person ? `/profile/${person.discordId}` : null,
+        href:
+          person && !person.isClassified ? `/profile/${person.discordId}` : null,
       });
     }
   }
 
   if (!accoladesResult.error) {
     for (const row of accoladesResult.data ?? []) {
+      const label =
+        typeof row.label === "string"
+          ? normalizeStoredAccoladeLabel(row.label)
+          : "";
+      if (!label || isExampleOnlyAccolade(label) || isRedactedAccolade(label)) {
+        continue;
+      }
+
       items.push({
         id: `accolade-${row.id}`,
-        message: `Received the "${row.label}" accolade`,
+        message: `Received the "${label}" accolade`,
         createdAt: row.created_at as string,
         href: `/profile/${input.discordId}`,
       });
