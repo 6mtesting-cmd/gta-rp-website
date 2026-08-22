@@ -14,7 +14,7 @@ export type FeaturedMember = {
   bio: string | null;
   avatarUrl: string;
   role: string | null;
-  profileHref: string;
+  profileHref: string | null;
 };
 
 type FeaturedMemberRef =
@@ -102,7 +102,7 @@ async function resolveFeaturedMember(
     bio: null,
     avatarUrl: directoryEntry.image ?? discordAvatarUrl(ref.id, null),
     role: null,
-    profileHref: `/profile/${ref.id}`,
+    profileHref: null,
   };
 }
 
