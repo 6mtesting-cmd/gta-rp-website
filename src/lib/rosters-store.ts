@@ -199,6 +199,7 @@ export type RosterMemberRow = {
   status: RosterMemberStatus;
   notes: string | null;
   hidden: boolean;
+  autoSynced: boolean;
   sortOrder: number;
 };
 
@@ -214,11 +215,12 @@ type RosterMemberDbRow = {
   status: RosterMemberStatus;
   notes: string | null;
   hidden: boolean;
+  auto_synced: boolean;
   sort_order: number;
 };
 
 const MEMBER_COLUMNS =
-  "id, roster_id, discord_id, display_name, image, rank, callsign, badge_number, status, notes, hidden, sort_order";
+  "id, roster_id, discord_id, display_name, image, rank, callsign, badge_number, status, notes, hidden, auto_synced, sort_order";
 
 function rowToMember(row: RosterMemberDbRow): RosterMemberRow {
   return {
@@ -233,6 +235,7 @@ function rowToMember(row: RosterMemberDbRow): RosterMemberRow {
     status: row.status,
     notes: row.notes,
     hidden: row.hidden,
+    autoSynced: row.auto_synced,
     sortOrder: row.sort_order,
   };
 }
@@ -322,6 +325,7 @@ export async function addRosterMember(
       badge_number: member.badgeNumber ?? null,
       notes: member.notes ?? null,
       added_by: addedBy,
+      auto_synced: addedBy === null,
     });
 
   if (error) {
@@ -351,6 +355,7 @@ export async function updateRosterMember(
   }
 
   if (Object.keys(update).length === 0) return;
+  update.auto_synced = false;
 
   const { error } = await getSupabase()
     .from("roster_members")
@@ -380,11 +385,37 @@ export async function syncRosterMemberFromDiscord(
   if (error) throw error;
 }
 
+export async function removeAutoRosterMember(memberId: number): Promise<void> {
+  const { error } = await getSupabase()
+    .from("roster_members")
+    .delete()
+    .eq("id", memberId)
+    .eq("auto_synced", true)
+    .eq("hidden", false);
+
+  if (error) throw error;
+}
+
 export async function removeRosterMember(memberId: number): Promise<void> {
   const { error } = await getSupabase()
     .from("roster_members")
     .delete()
     .eq("id", memberId);
+
+  if (error) throw error;
+}
+
+export async function removeAutoRosterMemberFromRoster(
+  rosterId: number,
+  discordId: string,
+): Promise<void> {
+  const { error } = await getSupabase()
+    .from("roster_members")
+    .delete()
+    .eq("roster_id", rosterId)
+    .eq("discord_id", discordId)
+    .eq("auto_synced", true)
+    .eq("hidden", false);
 
   if (error) throw error;
 }
