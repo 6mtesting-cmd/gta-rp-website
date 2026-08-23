@@ -7,8 +7,8 @@ import {
   addRosterMember,
   getRosterBySlug,
   getRosterMembers,
-  removeRosterMember,
-  removeRosterMemberFromRoster,
+  removeAutoRosterMember,
+  removeAutoRosterMemberFromRoster,
   syncRosterMemberFromDiscord,
   type RosterMemberRow,
 } from "@/lib/rosters-store";
@@ -76,6 +76,8 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
       continue;
     }
 
+    if (!current.autoSynced || current.hidden) continue;
+
     await syncRosterMemberFromDiscord(current.id, {
       displayName: discordMember.name,
       image: avatarUrl,
@@ -85,7 +87,8 @@ export async function syncAutoRosterFromDiscord(roster: Roster): Promise<void> {
 
   for (const member of existing) {
     if (activeDiscordIds.has(member.discordId)) continue;
-    await removeRosterMember(member.id);
+    if (!member.autoSynced || member.hidden) continue;
+    await removeAutoRosterMember(member.id);
   }
 }
 
@@ -105,6 +108,6 @@ export async function pruneAutoRosterMembership(
     const roster = await getRosterBySlug(slug);
     if (!roster) continue;
 
-    await removeRosterMemberFromRoster(roster.id, discordId);
+    await removeAutoRosterMemberFromRoster(roster.id, discordId);
   }
 }
