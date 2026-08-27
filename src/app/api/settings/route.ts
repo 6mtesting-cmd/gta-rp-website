@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/permissions";
 import {
   getSiteSettings,
+  normalizeDiscordInviteUrl,
   updateSiteSettings,
   type SiteSettings,
 } from "@/lib/settings-store";
@@ -84,7 +85,14 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    partial.discordInvite = body.discordInvite.trim();
+    const discordInvite = normalizeDiscordInviteUrl(body.discordInvite);
+    if (!discordInvite) {
+      return NextResponse.json(
+        { error: "`discordInvite` must be a valid Discord HTTPS invite URL." },
+        { status: 400 },
+      );
+    }
+    partial.discordInvite = discordInvite;
   }
   if ("announcement" in body) {
     if (typeof body.announcement !== "string") {

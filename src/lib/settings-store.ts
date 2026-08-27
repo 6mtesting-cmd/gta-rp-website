@@ -99,6 +99,58 @@ function coerceString(value: string | undefined, fallback: string): string {
   return value !== undefined ? value : fallback;
 }
 
+const DISCORD_INVITE_CODE_PATTERN = /^[A-Za-z0-9_-]{2,64}$/;
+const DISCORD_INVITE_HOSTS = new Set([
+  "discord.gg",
+  "discord.com",
+  "discordapp.com",
+]);
+
+function withoutWww(hostname: string): string {
+  return hostname.toLowerCase().replace(/^www\./, "");
+}
+
+function pathSegments(url: URL): string[] {
+  return url.pathname.split("/").filter(Boolean);
+}
+
+export function normalizeDiscordInviteUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  if (DISCORD_INVITE_CODE_PATTERN.test(trimmed)) {
+    return `https://discord.gg/${trimmed}`;
+  }
+
+  const candidate = trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== "https:") return null;
+
+  const host = withoutWww(url.hostname);
+  if (!DISCORD_INVITE_HOSTS.has(host)) return null;
+
+  const segments = pathSegments(url);
+  const code =
+    host === "discord.gg"
+      ? segments[0]
+      : segments[0]?.toLowerCase() === "invite"
+        ? segments[1]
+        : null;
+
+  if (!code || !DISCORD_INVITE_CODE_PATTERN.test(code)) return null;
+
+  return host === "discord.gg"
+    ? `https://discord.gg/${code}`
+    : `https://discord.com/invite/${code}`;
+}
+
 const LEGACY_SITE_NAMES = new Set(["6M", "GTA 6 RP"]);
 
 function normalizeSiteName(name: string): string {
@@ -142,10 +194,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       coerceString(raw[KEYS.siteName], DEFAULT_SITE_SETTINGS.siteName),
     ),
     tagline: coerceString(raw[KEYS.tagline], DEFAULT_SITE_SETTINGS.tagline),
-    discordInvite: coerceString(
-      raw[KEYS.discordInvite],
-      DEFAULT_SITE_SETTINGS.discordInvite,
-    ),
+    discordInvite:
+      normalizeDiscordInviteUrl(
+        coerceString(raw[KEYS.discordInvite], DEFAULT_SITE_SETTINGS.discordInvite),
+      ) ?? DEFAULT_SITE_SETTINGS.discordInvite,
     registrationOpen: coerceBool(
       raw[KEYS.registrationOpen],
       DEFAULT_SITE_SETTINGS.registrationOpen,
@@ -183,7 +235,11 @@ export async function updateSiteSettings(
     writes.push(setSetting(KEYS.tagline, partial.tagline));
   }
   if (partial.discordInvite !== undefined) {
-    writes.push(setSetting(KEYS.discordInvite, partial.discordInvite));
+    const discordInvite = normalizeDiscordInviteUrl(partial.discordInvite);
+    if (!discordInvite) {
+      throw new Error("Discord invite must be a valid Discord HTTPS invite URL.");
+    }
+    writes.push(setSetting(KEYS.discordInvite, discordInvite));
   }
   if (partial.registrationOpen !== undefined) {
     writes.push(
