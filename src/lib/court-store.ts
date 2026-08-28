@@ -1,6 +1,5 @@
 import { getSupabase } from "./supabase";
 import {
-  isAppealEligible,
   type CourtAppeal,
   type CourtAppealStatus,
   type CourtCase,
@@ -50,6 +49,42 @@ type CourtAppealRow = {
   reviewer_notes: string | null;
   filed_at: string;
 };
+
+type CourtCaseWithChargesRow = {
+  case: CourtCaseRow;
+  charges: CourtChargeRow[] | null;
+};
+
+type DbMutationError = {
+  code?: string;
+  message?: string;
+};
+
+const USER_FACING_COURT_ERRORS = new Set([
+  "At least one charge is required.",
+  "Case not found.",
+  "You can only appeal your own court records.",
+  "This case cannot be appealed.",
+  "This case has already been expunged.",
+  "An appeal is already pending for this case.",
+  "Appeals are only available 30 days after the arrest date.",
+  "Appeal not found.",
+  "This appeal has already been reviewed.",
+  "Invalid appeal decision.",
+]);
+
+function throwCourtMutationError(
+  error: DbMutationError,
+  duplicateMessage?: string,
+): never {
+  if (error.code === "23505" && duplicateMessage) {
+    throw new Error(duplicateMessage);
+  }
+  if (error.message && USER_FACING_COURT_ERRORS.has(error.message)) {
+    throw new Error(error.message);
+  }
+  throw error;
+}
 
 function rowToCase(row: CourtCaseRow): CourtCase {
   return {
@@ -133,47 +168,40 @@ export async function createCourtCase(
   createdBy: number | null,
 ): Promise<CourtRecordSearchResult> {
   const db = getSupabase();
-  const { data: caseRow, error: caseError } = await db
-    .from("court_cases")
-    .insert({
-      case_number: input.caseNumber,
-      character_name: input.characterName,
-      discord_id: input.discordId ?? null,
-      arrested_at: input.arrestedAt,
-      arresting_officer: input.arrestingOfficer ?? null,
-      agency: input.agency ?? null,
-      location: input.location ?? null,
-      narrative: input.narrative ?? null,
-      created_by: createdBy,
-    })
-    .select("*")
-    .single();
+  const { data, error } = await db.rpc("create_court_case_with_charges", {
+    p_case_number: input.caseNumber,
+    p_character_name: input.characterName,
+    p_discord_id: input.discordId ?? null,
+    p_arrested_at: input.arrestedAt,
+    p_arresting_officer: input.arrestingOfficer ?? null,
+    p_agency: input.agency ?? null,
+    p_location: input.location ?? null,
+    p_narrative: input.narrative ?? null,
+    p_created_by: createdBy,
+    p_charges: input.charges.map((charge) => ({
+      charge_name: charge.chargeName,
+      charge_code: charge.chargeCode ?? null,
+      severity: charge.severity ?? "misdemeanor",
+    })),
+  });
 
-  if (caseError) {
-    if (caseError.code === "23505") {
-      throw new Error("A case with this case number already exists.");
-    }
-    throw caseError;
+  if (error) {
+    throwCourtMutationError(
+      error,
+      "A case with this case number already exists.",
+    );
   }
 
-  const courtCase = rowToCase(caseRow as CourtCaseRow);
-  const chargeRows = input.charges.map((charge) => ({
-    case_id: courtCase.id,
-    charge_name: charge.chargeName,
-    charge_code: charge.chargeCode ?? null,
-    severity: charge.severity ?? "misdemeanor",
-  }));
+  const result = data as CourtCaseWithChargesRow | null;
+  if (!result?.case) {
+    throw new Error("Court case creation did not return a case.");
+  }
 
-  const { data: charges, error: chargeError } = await db
-    .from("court_charges")
-    .insert(chargeRows)
-    .select("*");
-
-  if (chargeError) throw chargeError;
+  const courtCase = rowToCase(result.case);
 
   return {
     ...courtCase,
-    charges: ((charges ?? []) as CourtChargeRow[]).map(rowToCharge),
+    charges: (result.charges ?? []).map(rowToCharge),
   };
 }
 
@@ -240,50 +268,17 @@ export async function fileAppeal(
   filedByDiscordId: string,
   reason: string,
 ): Promise<CourtAppeal> {
-  const courtCase = await getCaseById(caseId);
-  if (!courtCase) {
-    throw new Error("Case not found.");
-  }
-  if (courtCase.discordId !== filedByDiscordId) {
-    throw new Error("You can only appeal your own court records.");
-  }
-  if (courtCase.visibility !== "public" || courtCase.status === "sealed") {
-    throw new Error("This case cannot be appealed.");
-  }
-  if (courtCase.status === "expunged" || courtCase.status === "appeal_granted") {
-    throw new Error("This case has already been expunged.");
-  }
-  if (courtCase.status === "appeal_pending") {
-    throw new Error("An appeal is already pending for this case.");
-  }
-  if (!isAppealEligible(courtCase.arrestedAt)) {
-    throw new Error("Appeals are only available 30 days after the arrest date.");
-  }
-
   const db = getSupabase();
-  const { data, error } = await db
-    .from("court_appeals")
-    .insert({
-      case_id: caseId,
-      filed_by: filedBy,
-      reason,
-    })
-    .select("*")
-    .single();
+  const { data, error } = await db.rpc("file_court_appeal_atomic", {
+    p_case_id: caseId,
+    p_filed_by: filedBy,
+    p_filed_by_discord_id: filedByDiscordId,
+    p_reason: reason,
+  });
 
   if (error) {
-    if (error.code === "23505") {
-      throw new Error("An appeal is already pending for this case.");
-    }
-    throw error;
+    throwCourtMutationError(error, "An appeal is already pending for this case.");
   }
-
-  const { error: updateError } = await db
-    .from("court_cases")
-    .update({ status: "appeal_pending", updated_at: new Date().toISOString() })
-    .eq("id", caseId);
-
-  if (updateError) throw updateError;
 
   return rowToAppeal(data as CourtAppealRow);
 }
@@ -353,72 +348,22 @@ export async function getAppealById(id: number): Promise<CourtAppeal | null> {
   };
 }
 
-async function expungeCase(caseId: number, reviewerId: number): Promise<void> {
-  const now = new Date().toISOString();
-  const db = getSupabase();
-
-  const { error: chargeError } = await db
-    .from("court_charges")
-    .update({
-      status: "expunged",
-      expunged_at: now,
-      expunged_by: reviewerId,
-    })
-    .eq("case_id", caseId)
-    .eq("status", "active");
-
-  if (chargeError) throw chargeError;
-
-  const { error: caseError } = await db
-    .from("court_cases")
-    .update({
-      status: "expunged",
-      visibility: "sealed",
-      updated_at: now,
-    })
-    .eq("id", caseId);
-
-  if (caseError) throw caseError;
-}
-
 export async function decideAppeal(
   appealId: number,
   decision: "granted" | "denied",
   reviewerId: number,
   reviewerNotes?: string | null,
 ): Promise<CourtAppeal> {
-  const appeal = await getAppealById(appealId);
-  if (!appeal) throw new Error("Appeal not found.");
-  if (appeal.status !== "pending") {
-    throw new Error("This appeal has already been reviewed.");
-  }
-
-  const now = new Date().toISOString();
   const db = getSupabase();
+  const { data, error } = await db.rpc("decide_court_appeal_atomic", {
+    p_appeal_id: appealId,
+    p_decision: decision,
+    p_reviewer_id: reviewerId,
+    p_reviewer_notes: reviewerNotes ?? null,
+  });
 
-  const { data, error } = await db
-    .from("court_appeals")
-    .update({
-      status: decision,
-      reviewed_by: reviewerId,
-      reviewed_at: now,
-      reviewer_notes: reviewerNotes?.trim() || null,
-    })
-    .eq("id", appealId)
-    .select("*")
-    .single();
-
-  if (error) throw error;
-
-  if (decision === "granted") {
-    await expungeCase(appeal.caseId, reviewerId);
-  } else {
-    const { error: caseError } = await db
-      .from("court_cases")
-      .update({ status: "active", updated_at: now })
-      .eq("id", appeal.caseId);
-
-    if (caseError) throw caseError;
+  if (error) {
+    throwCourtMutationError(error);
   }
 
   return rowToAppeal(data as CourtAppealRow);
