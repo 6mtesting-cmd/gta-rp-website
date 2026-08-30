@@ -1,5 +1,9 @@
-import { getSupabase } from "./supabase";
-import { isAllowedManualAccoladeLabel, normalizeStoredAccoladeLabel } from "./manual-accolades";
+import { getSupabase, isSupabaseConfigured } from "./supabase";
+import {
+  isAllowedManualAccoladeLabel,
+  isPublicDisplayAccoladeLabel,
+  normalizeStoredAccoladeLabel,
+} from "./manual-accolades";
 
 const UNIQUE_VIOLATION = "23505";
 const UNDEFINED_TABLE = "42P01";
@@ -149,6 +153,69 @@ export async function getProfileAccolade(
   if (error) throw error;
   if (!data) return null;
   return rowToAccolade(data as ProfileAccoladeRow);
+}
+
+export async function listPublicAccoladeLabelsByDiscordIds(
+  discordIds: string[],
+): Promise<Map<string, string[]>> {
+  const uniqueIds = [...new Set(discordIds.filter(Boolean))];
+  const labelsByDiscordId = new Map<string, string[]>();
+  if (uniqueIds.length === 0 || !isSupabaseConfigured()) return labelsByDiscordId;
+
+  try {
+    const { data: users, error: usersError } = await getSupabase()
+      .from("users")
+      .select("id, discord_id")
+      .in("discord_id", uniqueIds);
+
+    if (usersError) throw usersError;
+
+    const userIds = ((users ?? []) as { id: number; discord_id: string }[]).map(
+      (row) => row.id,
+    );
+    if (userIds.length === 0) return labelsByDiscordId;
+
+    const discordByUserId = new Map(
+      ((users ?? []) as { id: number; discord_id: string }[]).map((row) => [
+        row.id,
+        row.discord_id,
+      ]),
+    );
+
+    const { data: accolades, error: accoladesError } = await getSupabase()
+      .from("profile_accolades")
+      .select("user_id, label")
+      .in("user_id", userIds);
+
+    if (accoladesError) throw accoladesError;
+
+    for (const row of (accolades ?? []) as { user_id: number; label: string }[]) {
+      const discordId = discordByUserId.get(row.user_id);
+      if (!discordId) continue;
+      const label = normalizeStoredAccoladeLabel(row.label);
+      if (!isPublicDisplayAccoladeLabel(label)) continue;
+      const current = labelsByDiscordId.get(discordId) ?? [];
+      if (!current.includes(label)) current.push(label);
+      labelsByDiscordId.set(discordId, current);
+    }
+
+    return labelsByDiscordId;
+  } catch (error) {
+    console.error("listPublicAccoladeLabelsByDiscordIds failed:", error);
+    return labelsByDiscordId;
+  }
+}
+
+export async function attachPublicAccoladeLabels<T extends { discordId: string }>(
+  items: T[],
+): Promise<Array<T & { accoladeLabels: string[] }>> {
+  const labelsById = await listPublicAccoladeLabelsByDiscordIds(
+    items.map((item) => item.discordId),
+  );
+  return items.map((item) => ({
+    ...item,
+    accoladeLabels: labelsById.get(item.discordId) ?? [],
+  }));
 }
 
 export function normalizeAccoladeLabel(value: unknown):

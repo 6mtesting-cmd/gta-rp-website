@@ -6,6 +6,7 @@ import {
   normalizeAccoladeLabel,
 } from "@/lib/accolades-store";
 import { isRedactedAccolade } from "@/lib/manual-accolades";
+import { createNotification } from "@/lib/notifications-store";
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import { getStaffUserByDiscordId } from "@/lib/staff-users";
 
@@ -84,6 +85,15 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    if (!isRedactedAccolade(result.accolade.label)) {
+      await createNotification({
+        userId: target.id,
+        type: "accolade",
+        message: `You received the "${result.accolade.label}" accolade.`,
+        link: `/profile/${discordId}`,
+      });
+    }
+
     return NextResponse.json({
       success: true,
       accolade: {
@@ -93,6 +103,7 @@ export async function POST(request: Request, context: RouteContext) {
           ? "classified"
           : "manual",
         color: null,
+        grantedAt: result.accolade.createdAt,
       },
     });
   } catch (error) {

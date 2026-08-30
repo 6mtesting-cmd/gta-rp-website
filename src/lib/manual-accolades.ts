@@ -42,7 +42,6 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     label: "Founder",
     description: "Built the community from the ground up",
     tier: "founder",
-    exampleOnly: true,
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
   },
   {
@@ -50,7 +49,6 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     label: "Co Founder",
     description: "Helped establish and lead the server",
     tier: "founder",
-    exampleOnly: true,
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
   },
   {
@@ -103,6 +101,24 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     description: "Hand-picked recognition from the team",
     tier: "staff",
   },
+  {
+    id: "academy-graduate",
+    label: "Academy Graduate",
+    description: "Completed department academy or training",
+    tier: "staff",
+  },
+  {
+    id: "department-commendation",
+    label: "Department Commendation",
+    description: "Recognized by a department for outstanding service",
+    tier: "staff",
+  },
+  {
+    id: "first-responder",
+    label: "First Responder",
+    description: "Stood out on emergency and first-response scenes",
+    tier: "staff",
+  },
 ];
 
 const STORED_ACCOLADE_LABEL_ALIASES: Record<string, string> = {
@@ -142,6 +158,10 @@ export function isExampleOnlyAccolade(label: string): boolean {
 
 export function isRedactedAccolade(label: string): boolean {
   return Boolean(getManualAccoladeOption(label)?.redacted);
+}
+
+export function isPublicDisplayAccoladeLabel(label: string): boolean {
+  return !isRedactedAccolade(normalizeStoredAccoladeLabel(label));
 }
 
 function canGrantByRoleRestriction(

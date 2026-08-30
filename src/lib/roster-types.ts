@@ -45,6 +45,7 @@ export type RosterMemberCard = {
   hidden: boolean;
   sortOrder: number;
   isClassified?: boolean;
+  accoladeLabels?: string[];
 };
 
 export type RosterViewerPermissions = {

@@ -72,6 +72,24 @@ export default async function StaffPortalPage() {
       title: "Rosters",
       description: "View and edit community rosters.",
     },
+    ...(ctx.scopes.includes("applications.review")
+      ? [
+          {
+            href: "/reviewboard",
+            title: "Review queue",
+            description: "Review submitted applications.",
+          },
+        ]
+      : []),
+    ...(ctx.scopes.includes("applications.manage")
+      ? [
+          {
+            href: "/reviewboard/manage",
+            title: "Manage applications",
+            description: "Create and edit application types.",
+          },
+        ]
+      : []),
     ...(isCourtDevEnabled() &&
     (ctx.scopes.includes("court.review") || ctx.scopes.includes("court.manage"))
       ? [

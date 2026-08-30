@@ -6,6 +6,7 @@ import {
   fetchStaffRoleColorMap,
 } from "@/lib/discord-role-colors";
 import { enrichMembersWithClassifiedStatus } from "@/lib/classified-members";
+import { attachPublicAccoladeLabels } from "@/lib/accolades-store";
 import { getGuildDirectory } from "@/lib/guild-directory";
 import { maybeSyncMembersFromDiscord } from "@/lib/members-sync";
 import { listMembers } from "@/lib/staff-users";
@@ -20,9 +21,11 @@ export default async function MembersPage() {
     fetchStaffRoleColorMap(),
     getGuildDirectory(),
   ]);
-  const initialMembers = enrichMembersWithClassifiedStatus(
-    enrichMembersWithRoleColors(members, roleColorMap),
-    guildDirectory,
+  const initialMembers = await attachPublicAccoladeLabels(
+    enrichMembersWithClassifiedStatus(
+      enrichMembersWithRoleColors(members, roleColorMap),
+      guildDirectory,
+    ),
   );
 
   return (

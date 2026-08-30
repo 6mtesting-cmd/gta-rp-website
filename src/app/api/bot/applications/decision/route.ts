@@ -112,11 +112,11 @@ export async function POST(request: Request) {
       getType(result.submission.applicationType).catch(() => null),
     ]);
 
-    // Notify the applicant (swallows its own errors).
+    const typeName = type?.name ?? "application";
     await createNotification({
       userId: result.submission.userId,
       type: "application",
-      message: `Your application was ${action}.`,
+      message: `Your ${typeName} application was ${action}.`,
       link: "/applications/status",
     });
 

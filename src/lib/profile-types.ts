@@ -24,6 +24,8 @@ export type ProfileBadge = {
   color: string | null; // hex (#rrggbb) or null for a neutral badge
   role?: StaffRole; // highest synced staff role, when kind === "role"
   id?: number; // manual accolades only
+  grantedByName?: string | null;
+  grantedAt?: string | null;
 };
 
 export type ProfileApplicationSummary = {

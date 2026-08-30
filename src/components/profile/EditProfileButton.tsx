@@ -9,6 +9,10 @@ import { ProfileCosmeticPicker } from "@/components/profile/ProfileCosmeticPicke
 import { ProfileCosmeticPreview } from "@/components/profile/ProfileCosmeticPreview";
 import {
   buildProfileCosmeticPatch,
+  frameUnlockHint,
+  getAllFrames,
+  getAllThemes,
+  themeUnlockHint,
   type ProfileFrameId,
   type ProfileThemeId,
 } from "@/lib/profile-cosmetics";
@@ -640,7 +644,11 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
           <ProfileCosmeticPicker
             label="Avatar frame"
             description="Unlock more frames through roles, rosters, and accolades."
-            items={profile.unlockedFrames}
+            items={getAllFrames().map((frame) => ({
+              ...frame,
+              locked: !profile.unlockedFrames.some((item) => item.id === frame.id),
+              unlockHint: frameUnlockHint(frame.id),
+            }))}
             selectedId={profileFrameId}
             onSelect={setProfileFrameId}
             renderPreview={(id) => renderFrameSwatch(id as ProfileFrameId)}
@@ -648,8 +656,12 @@ function EditProfileDialog({ profile, onClose }: EditProfileDialogProps) {
 
           <ProfileCosmeticPicker
             label="Profile theme"
-            description="Banner and card effects you have unlocked."
-            items={profile.unlockedThemes}
+            description="Banner and card effects. Locked looks show how to unlock them."
+            items={getAllThemes().map((theme) => ({
+              ...theme,
+              locked: !profile.unlockedThemes.some((item) => item.id === theme.id),
+              unlockHint: themeUnlockHint(theme.id),
+            }))}
             selectedId={profileThemeId}
             onSelect={setProfileThemeId}
             renderPreview={(id) => renderThemeSwatch(id as ProfileThemeId)}

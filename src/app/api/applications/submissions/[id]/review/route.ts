@@ -91,18 +91,19 @@ export async function POST(request: Request, context: RouteContext) {
     // Notify the applicant on a final decision. createNotification swallows its
     // own errors, so a notification failure never breaks the review.
     if (action === "accepted" || action === "denied") {
-      await createNotification({
-        userId: result.submission.userId,
-        type: "application",
-        message: `Your application was ${action}.`,
-        link: "/applications/status",
-      });
-
       const [applicant, type, reviewer] = await Promise.all([
         getStaffUserById(result.submission.userId).catch(() => null),
         getType(result.submission.applicationType).catch(() => null),
         getStaffUserById(auth.ctx.userId).catch(() => null),
       ]);
+
+      const typeName = type?.name ?? "application";
+      await createNotification({
+        userId: result.submission.userId,
+        type: "application",
+        message: `Your ${typeName} application was ${action}.`,
+        link: "/applications/status",
+      });
 
       // Fire-and-forget: notify subscribed Discord webhooks. Never throws.
       void fireWebhookEvent(

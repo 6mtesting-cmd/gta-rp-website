@@ -1,6 +1,5 @@
 import { cn } from "@/lib/cn";
 import {
-  isExampleOnlyAccolade,
   isFounderExclusiveAccolade,
   manualAccoladeDescription,
   sortAccoladesForDisplay,
@@ -11,6 +10,17 @@ type ProfileAccoladeCardsProps = {
   badges: ProfileBadge[];
   className?: string;
 };
+
+function formatGrantedDate(iso: string): string {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return iso;
+  return new Date(ts).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 function accoladeMeta(badge: ProfileBadge): { subtitle: string; accent: string } {
   if (badge.kind === "manual" && isFounderExclusiveAccolade(badge.label)) {
@@ -93,12 +103,8 @@ function AccoladeIcon({ badge }: { badge: ProfileBadge }) {
 }
 
 export function filterAccoladeBadges(badges: ProfileBadge[]): ProfileBadge[] {
-  // Staff tier and classified status are shown under the profile name.
   return badges.filter(
-    (badge) =>
-      badge.kind !== "role" &&
-      badge.kind !== "classified" &&
-      !(badge.kind === "manual" && isExampleOnlyAccolade(badge.label)),
+    (badge) => badge.kind !== "role" && badge.kind !== "classified",
   );
 }
 
@@ -128,6 +134,18 @@ export function ProfileAccoladeCards({
                 {badge.label}
               </p>
               <p className="text-xs text-zinc-500">{meta.subtitle}</p>
+              {badge.kind === "manual" &&
+              (badge.grantedByName || badge.grantedAt) ? (
+                <p className="mt-0.5 text-[11px] text-zinc-600">
+                  {badge.grantedByName && badge.grantedAt
+                    ? `Granted by ${badge.grantedByName} on ${formatGrantedDate(badge.grantedAt)}`
+                    : badge.grantedByName
+                      ? `Granted by ${badge.grantedByName}`
+                      : badge.grantedAt
+                        ? `Granted ${formatGrantedDate(badge.grantedAt)}`
+                        : null}
+                </p>
+              ) : null}
             </div>
           </li>
         );

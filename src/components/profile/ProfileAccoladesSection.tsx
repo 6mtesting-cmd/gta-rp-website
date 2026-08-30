@@ -165,19 +165,23 @@ export function ProfileAccoladesSection({
           </p>
         )}
 
-        {canManage && grantorDiscordId ? (
+        {canManage &&
+        grantorDiscordId &&
+        (grantableOptions.length > 0 || removableManualBadges.length > 0) ? (
           <div className="mt-4 space-y-4 border-t border-white/[0.06] pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setSuccess(null);
-                setPickerOpen(true);
-              }}
-              className="rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-600 px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
-            >
-              Add accolade
-            </button>
+            {grantableOptions.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setSuccess(null);
+                  setPickerOpen(true);
+                }}
+                className="rounded-lg bg-gradient-to-br from-violet-600 to-fuchsia-600 px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+              >
+                Add accolade
+              </button>
+            ) : null}
 
             {removableManualBadges.length > 0 ? (
               <div>

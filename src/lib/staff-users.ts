@@ -362,6 +362,31 @@ export function formatReviewerLabel(user: StaffUser) {
   return `${user.name} (@${user.discordId})`;
 }
 
+export async function getDisplayNamesByUserIds(
+  ids: number[],
+): Promise<Map<number, string>> {
+  const uniqueIds = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))];
+  if (uniqueIds.length === 0 || !isSupabaseConfigured()) return new Map();
+
+  try {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select("id, name")
+      .in("id", uniqueIds);
+
+    if (error) throw error;
+
+    const names = new Map<number, string>();
+    for (const row of data ?? []) {
+      names.set(row.id as number, row.name as string);
+    }
+    return names;
+  } catch (error) {
+    console.error("getDisplayNamesByUserIds failed:", error);
+    return new Map();
+  }
+}
+
 // Public-safe shape for the members directory. Never includes email or other
 // sensitive columns.
 export type MemberListItem = {
@@ -372,16 +397,18 @@ export type MemberListItem = {
   roleColor: string | null;
   lastActive: string | null;
   serverJoinDate: string | null;
+  hasBio: boolean;
   isClassified?: boolean;
+  accoladeLabels?: string[];
 };
 
 type MemberListRow = Pick<
   StaffUserRow,
-  "discord_id" | "name" | "image" | "role" | "last_active" | "server_join_date"
+  "discord_id" | "name" | "image" | "role" | "last_active" | "server_join_date" | "bio"
 >;
 
 const MEMBER_LIST_COLUMNS =
-  "discord_id, name, image, role, last_active, server_join_date";
+  "discord_id, name, image, role, last_active, server_join_date, bio";
 
 function rowToMember(row: MemberListRow): MemberListItem {
   return {
@@ -392,6 +419,7 @@ function rowToMember(row: MemberListRow): MemberListItem {
     roleColor: null,
     lastActive: row.last_active,
     serverJoinDate: row.server_join_date,
+    hasBio: Boolean(row.bio?.trim()),
   };
 }
 

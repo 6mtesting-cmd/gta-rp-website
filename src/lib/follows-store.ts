@@ -1,6 +1,7 @@
 import { getSupabase } from "./supabase";
 import { createNotification } from "./notifications-store";
 import type { ProfileUserCard } from "./profile-types";
+import { getStaffUserById } from "./staff-users";
 
 const LIST_CAP = 100;
 
@@ -35,12 +36,14 @@ export async function followUser(
 
   if (error) throw error;
 
-  // Notify the followed user. createNotification swallows its own errors, so a
-  // notification failure never breaks the follow.
+  const follower = await getStaffUserById(followerId).catch(() => null);
   await createNotification({
     userId: followingId,
     type: "follow",
-    message: "You have a new follower.",
+    message: follower?.name
+      ? `${follower.name} followed you.`
+      : "You have a new follower.",
+    link: follower ? `/profile/${follower.discordId}` : undefined,
   });
 }
 

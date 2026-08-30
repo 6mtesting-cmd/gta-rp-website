@@ -111,6 +111,18 @@ export default async function AdminPage() {
       description: "Upload screenshots and media for the public gallery.",
       scope: "settings.manage",
     },
+    {
+      href: "/admin/updates",
+      title: "Updates",
+      description: "Publish community news and milestones.",
+      scope: "settings.manage",
+    },
+    {
+      href: "/reviewboard/manage",
+      title: "Manage applications",
+      description: "Create and edit application types.",
+      scope: "applications.manage",
+    },
   ];
   const tools = allTools.filter((tool) => ctx.scopes.includes(tool.scope));
 

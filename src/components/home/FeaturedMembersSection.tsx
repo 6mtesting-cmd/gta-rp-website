@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ContentCard } from "@/components/layout/ContentCard";
+import { AccoladeChips } from "@/components/profile/AccoladeChips";
 import type { FeaturedMember } from "@/lib/featured-members";
 
 type FeaturedMembersSectionProps = {
@@ -43,6 +44,7 @@ export function FeaturedMembersSection({ members }: FeaturedMembersSectionProps)
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-400">
                     {member.bio?.trim() || "Community member on Leonida State."}
                   </p>
+                  <AccoladeChips labels={member.accoladeLabels} />
                 </div>
               </div>
             </ContentCard>

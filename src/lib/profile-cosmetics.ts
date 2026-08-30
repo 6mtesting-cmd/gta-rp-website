@@ -290,6 +290,67 @@ export function getUnlockedThemes(
   return THEMES.filter((theme) => isThemeUnlocked(theme.id, ctx));
 }
 
+export function getAllFrames(): ProfileFrameDef[] {
+  return FRAMES;
+}
+
+export function getAllThemes(): ProfileThemeDef[] {
+  return THEMES;
+}
+
+export function frameUnlockHint(frameId: ProfileFrameId): string {
+  switch (frameId) {
+    case "none":
+      return "Available to everyone.";
+    case "rank-ring":
+      return "Earn any colored staff, LEO, DOJ, elected, or OG rank.";
+    case "staff-elite":
+      return "Join the staff roster or hold a staff rank.";
+    case "leo-badge":
+      return "Join the police roster or hold a LEO rank.";
+    case "og-wreath":
+      return "Earn the OG Discord rank.";
+    case "veteran-honor":
+      return "Stay in Discord for 6+ months.";
+    case "supporter":
+      return "Join during the early supporter window.";
+    case "founder-gold":
+      return "Receive a Founder or Co Founder accolade.";
+    case "recognized":
+      return "Receive a staff-granted accolade.";
+    case "doj-seal":
+      return "Hold a DOJ or elected official rank.";
+    case "command-star":
+      return "Reach Management or higher.";
+    case "classified-stamp":
+      return "Hold classified designation.";
+    default:
+      return "This frame is locked.";
+  }
+}
+
+export function themeUnlockHint(themeId: ProfileThemeId): string {
+  switch (themeId) {
+    case "classic":
+    case "aurora":
+      return "Available to everyone.";
+    case "neon-night":
+      return "Hold a staff or LEO rank, or join those rosters.";
+    case "golden-hour":
+      return "Earn Veteran or Early Supporter.";
+    case "royal":
+      return "Receive a Founder accolade or reach Management.";
+    case "doj-chamber":
+      return "Hold a DOJ or elected official rank.";
+    case "ember-patrol":
+      return "Join the police roster or hold a LEO rank.";
+    case "midnight-classified":
+      return "Hold classified designation.";
+    default:
+      return "This theme is locked.";
+  }
+}
+
 export function resolveEquippedFrame(
   equippedId: string | null | undefined,
   ctx: ProfileCosmeticContext,

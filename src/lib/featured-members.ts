@@ -1,4 +1,5 @@
 import { ensureDirectoryUserFromDiscord } from "./directory-users";
+import { attachPublicAccoladeLabels } from "./accolades-store";
 import { discordAvatarUrl } from "./discord-oauth";
 import { getGuildDirectory } from "./guild-directory";
 import { formatRoleDisplay } from "./roles";
@@ -15,6 +16,7 @@ export type FeaturedMember = {
   avatarUrl: string;
   role: string | null;
   profileHref: string;
+  accoladeLabels?: string[];
 };
 
 type FeaturedMemberRef =
@@ -115,13 +117,11 @@ export async function loadFeaturedMembers(
 
   try {
     const guildDirectory = await getGuildDirectory();
-    const members = await Promise.all(
-      refs.map((ref) => resolveFeaturedMember(ref, guildDirectory)),
-    );
+    const resolved = (
+      await Promise.all(refs.map((ref) => resolveFeaturedMember(ref, guildDirectory)))
+    ).filter((member): member is FeaturedMember => member !== null);
 
-    return members.filter(
-      (member): member is FeaturedMember => member !== null,
-    );
+    return attachPublicAccoladeLabels(resolved);
   } catch (error) {
     console.error("loadFeaturedMembers failed:", error);
     return [];

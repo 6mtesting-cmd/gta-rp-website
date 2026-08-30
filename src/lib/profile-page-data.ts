@@ -16,6 +16,7 @@ import {
   getStaffUserByDiscordId,
   ensureUserDiscordJoinDate,
   patchUserDiscordSync,
+  getDisplayNamesByUserIds,
   type StaffUser,
 } from "./staff-users";
 import {
@@ -217,7 +218,7 @@ export async function loadProfileCosmeticContextForUser(
     target.serverJoinDate,
   );
 
-  const badges = [
+  const badges: ProfileBadge[] = [
     ...computeBadges({ role: badgeRole, discordJoinedAt }),
     ...manualAccolades.map((accolade) => ({
       id: accolade.id,
@@ -228,6 +229,20 @@ export async function loadProfileCosmeticContextForUser(
       color: null,
     })),
   ];
+
+  if (
+    hasClassifiedDiscordRole(discordLive?.roleIds) &&
+    !badges.some(
+      (badge) =>
+        badge.kind === "classified" || badge.label === CLASSIFIED_ACCOLADE_LABEL,
+    )
+  ) {
+    badges.push({
+      label: CLASSIFIED_ACCOLADE_LABEL,
+      kind: "classified",
+      color: null,
+    });
+  }
 
   return buildCosmeticContext({
     role: badgeRole,
@@ -298,7 +313,13 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     discordJoinedAt = await ensureUserDiscordJoinDate(discordId, null);
   }
 
-  const badges = [
+  const grantorNames = await getDisplayNamesByUserIds(
+    manualAccolades
+      .map((accolade) => accolade.grantedBy)
+      .filter((id): id is number => id != null),
+  );
+
+  const badges: ProfileBadge[] = [
     ...computeBadges({
       role: badgeRole,
       discordJoinedAt,
@@ -310,6 +331,10 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
         ? ("classified" as const)
         : ("manual" as const),
       color: null,
+      grantedByName: accolade.grantedBy
+        ? (grantorNames.get(accolade.grantedBy) ?? null)
+        : null,
+      grantedAt: accolade.createdAt,
     })),
   ];
 

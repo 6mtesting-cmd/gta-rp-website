@@ -5,8 +5,8 @@ import {
   fetchStaffRoleColorMap,
 } from "@/lib/discord-role-colors";
 import { enrichMembersWithClassifiedStatus } from "@/lib/classified-members";
+import { attachPublicAccoladeLabels } from "@/lib/accolades-store";
 import { getGuildDirectory } from "@/lib/guild-directory";
-import { maybeSyncMembersFromDiscord } from "@/lib/members-sync";
 import { listMembers, searchMembers } from "@/lib/staff-users";
 
 // Public, read-only directory search. Returns only safe fields (no email).
@@ -14,17 +14,17 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams.get("q")?.trim() ?? "";
 
   try {
-    await maybeSyncMembersFromDiscord();
-
     const [members, roleColorMap, guildDirectory] = await Promise.all([
       q ? searchMembers(q) : listMembers(),
       fetchStaffRoleColorMap(),
       getGuildDirectory(),
     ]);
     return NextResponse.json({
-      members: enrichMembersWithClassifiedStatus(
-        enrichMembersWithRoleColors(members, roleColorMap),
-        guildDirectory,
+      members: await attachPublicAccoladeLabels(
+        enrichMembersWithClassifiedStatus(
+          enrichMembersWithRoleColors(members, roleColorMap),
+          guildDirectory,
+        ),
       ),
     });
   } catch (error) {

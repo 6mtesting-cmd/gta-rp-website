@@ -3,33 +3,64 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PageSection } from "@/components/layout/PageSection";
 import { CommunitySnapshot } from "@/components/home/CommunitySnapshot";
 import { FeaturedMembersSection } from "@/components/home/FeaturedMembersSection";
+import { HomeGalleryStrip } from "@/components/home/HomeGalleryStrip";
 import { HomeLatestUpdates } from "@/components/home/HomeLatestUpdates";
 import { UpcomingEventsStrip } from "@/components/home/UpcomingEventsStrip";
 import { StaffPreview } from "@/components/StaffPreview";
 import { listUpcomingEvents } from "@/lib/community-events";
 import { loadFeaturedMembers } from "@/lib/featured-members";
+import { listGalleryImages } from "@/lib/gallery-store";
 import { isOnline } from "@/lib/online";
+import { listOpenTypes } from "@/lib/application-store";
 import { isStaffRole } from "@/lib/roles";
 import { getSiteSettings } from "@/lib/settings-store";
 import { listRecentSiteUpdates } from "@/lib/site-updates-merged";
 import { listMembers } from "@/lib/staff-users";
+import type { ApplicationType } from "@/lib/application-types";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const settings = await getSiteSettings();
-  const [members, recentUpdates, upcomingEvents, featuredMembers] =
+  const [members, recentUpdates, upcomingEvents, featuredMembers, galleryImages, openTypes] =
     await Promise.all([
       listMembers(),
       listRecentSiteUpdates(3),
       listUpcomingEvents(2),
       loadFeaturedMembers(settings.featuredMemberIds, 3),
+      listGalleryImages(),
+      listOpenTypes().catch((): ApplicationType[] => []),
     ]);
 
   const onlineCount = members.filter((member) =>
     isOnline(member.lastActive),
   ).length;
   const staffCount = members.filter((member) => isStaffRole(member.role)).length;
+
+  const applyHref =
+    openTypes.length === 1
+      ? `/applications/${openTypes[0].slug}`
+      : "/applications";
+  const applyLabel =
+    openTypes.length === 1
+      ? `Apply for ${openTypes[0].name}`
+      : openTypes.length > 1
+        ? "View applications"
+        : null;
+  const staffOnlyOpen =
+    openTypes.length > 0 &&
+    openTypes.every((type) =>
+      `${type.slug} ${type.name} ${type.category ?? ""}`
+        .toLowerCase()
+        .includes("staff"),
+    );
+  const applyStatusCopy =
+    openTypes.length === 0
+      ? "Join Discord to get started."
+      : staffOnlyOpen
+        ? "Staff applications are open."
+        : "Applications are open.";
+  const heroCopy = `${settings.tagline} Join our community, build your story, and help us shape the server. ${applyStatusCopy}`;
 
   return (
     <>
@@ -47,17 +78,18 @@ export default async function Home() {
             <span className="text-fuchsia-400">{settings.siteName}</span>
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 sm:mt-6 sm:text-lg">
-            {settings.tagline} Join our community, build your story, and help
-            us shape the server. Staff applications are now open.
+            {heroCopy}
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:gap-4">
-            <Link
-              href="/apply/staff"
-              className="btn-glow-primary inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3.5 text-base font-semibold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
-            >
-              Apply for Staff
-            </Link>
+            {applyLabel ? (
+              <Link
+                href={applyHref}
+                className="btn-glow-primary inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3.5 text-base font-semibold text-white transition hover:from-violet-500 hover:to-fuchsia-500"
+              >
+                {applyLabel}
+              </Link>
+            ) : null}
             <a
               href={settings.discordInvite}
               target="_blank"
@@ -139,6 +171,14 @@ export default async function Home() {
           <HomeLatestUpdates updates={recentUpdates} />
         </PageContainer>
       </PageSection>
+
+      {galleryImages.length > 0 ? (
+        <PageSection>
+          <PageContainer>
+            <HomeGalleryStrip images={galleryImages} />
+          </PageContainer>
+        </PageSection>
+      ) : null}
 
       <StaffPreview />
 
