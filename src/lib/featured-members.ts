@@ -113,12 +113,17 @@ export async function loadFeaturedMembers(
   const refs = parseFeaturedMemberRefs(rawIds).slice(0, limit);
   if (refs.length === 0) return [];
 
-  const guildDirectory = await getGuildDirectory();
-  const members = await Promise.all(
-    refs.map((ref) => resolveFeaturedMember(ref, guildDirectory)),
-  );
+  try {
+    const guildDirectory = await getGuildDirectory();
+    const members = await Promise.all(
+      refs.map((ref) => resolveFeaturedMember(ref, guildDirectory)),
+    );
 
-  return members.filter(
-    (member): member is FeaturedMember => member !== null,
-  );
+    return members.filter(
+      (member): member is FeaturedMember => member !== null,
+    );
+  } catch (error) {
+    console.error("loadFeaturedMembers failed:", error);
+    return [];
+  }
 }

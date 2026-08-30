@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabase";
+import { getSupabase, isSupabaseConfigured } from "./supabase";
 import type {
   Roster,
   RosterSummary,
@@ -30,32 +30,39 @@ function rowToRoster(row: RosterRow): Roster {
 const ROSTER_COLUMNS = "id, slug, name, description, sort_order";
 
 export async function listRosters(): Promise<RosterSummary[]> {
-  const supabase = getSupabase();
+  if (!isSupabaseConfigured()) return [];
 
-  const { data, error } = await supabase
-    .from("rosters")
-    .select(ROSTER_COLUMNS)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
+  try {
+    const supabase = getSupabase();
 
-  if (error) throw error;
+    const { data, error } = await supabase
+      .from("rosters")
+      .select(ROSTER_COLUMNS)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
 
-  const rosters = (data ?? []) as RosterRow[];
+    if (error) throw error;
 
-  const summaries = await Promise.all(
-    rosters.map(async (row) => {
-      const { count, error: countError } = await supabase
-        .from("roster_members")
-        .select("id", { count: "exact", head: true })
-        .eq("roster_id", row.id);
+    const rosters = (data ?? []) as RosterRow[];
 
-      if (countError) throw countError;
+    const summaries = await Promise.all(
+      rosters.map(async (row) => {
+        const { count, error: countError } = await supabase
+          .from("roster_members")
+          .select("id", { count: "exact", head: true })
+          .eq("roster_id", row.id);
 
-      return { ...rowToRoster(row), memberCount: count ?? 0 };
-    }),
-  );
+        if (countError) throw countError;
 
-  return summaries;
+        return { ...rowToRoster(row), memberCount: count ?? 0 };
+      }),
+    );
+
+    return summaries;
+  } catch (error) {
+    console.error("listRosters failed:", error);
+    return [];
+  }
 }
 
 export async function getRosterBySlug(slug: string): Promise<Roster | null> {

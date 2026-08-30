@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabase";
+import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { deriveRoleFromIds, type StaffRole } from "./roles";
 import { fetchGuildMember, fetchDiscordUserById, resolveUserAvatar, resolveUserBanner } from "./discord-oauth";
 import { pruneAutoRosterMembership } from "./roster-sync";
@@ -113,21 +113,26 @@ export async function getProfileAvatarsByDiscordIds(
   discordIds: string[],
 ): Promise<Map<string, string | null>> {
   const uniqueIds = [...new Set(discordIds.filter(Boolean))];
-  if (uniqueIds.length === 0) return new Map();
+  if (uniqueIds.length === 0 || !isSupabaseConfigured()) return new Map();
 
-  const { data, error } = await getSupabase()
-    .from("users")
-    .select("discord_id, custom_image")
-    .in("discord_id", uniqueIds);
+  try {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select("discord_id, custom_image")
+      .in("discord_id", uniqueIds);
 
-  if (error) throw error;
+    if (error) throw error;
 
-  const avatars = new Map<string, string | null>();
-  for (const row of data ?? []) {
-    const customImage = row.custom_image as string | null;
-    if (customImage) avatars.set(row.discord_id, customImage);
+    const avatars = new Map<string, string | null>();
+    for (const row of data ?? []) {
+      const customImage = row.custom_image as string | null;
+      if (customImage) avatars.set(row.discord_id, customImage);
+    }
+    return avatars;
+  } catch (error) {
+    console.error("getProfileAvatarsByDiscordIds failed:", error);
+    return new Map();
   }
-  return avatars;
 }
 
 export async function upsertStaffUserFromDiscord(discord: {
@@ -395,15 +400,22 @@ const MEMBER_LIST_LIMIT = 2000;
 export async function listMembers(
   limit = MEMBER_LIST_LIMIT,
 ): Promise<MemberListItem[]> {
-  const { data, error } = await getSupabase()
-    .from("users")
-    .select(MEMBER_LIST_COLUMNS)
-    .eq("is_banned", false)
-    .order("name", { ascending: true })
-    .limit(limit);
+  if (!isSupabaseConfigured()) return [];
 
-  if (error) throw error;
-  return ((data as MemberListRow[] | null) ?? []).map(rowToMember);
+  try {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select(MEMBER_LIST_COLUMNS)
+      .eq("is_banned", false)
+      .order("name", { ascending: true })
+      .limit(limit);
+
+    if (error) throw error;
+    return ((data as MemberListRow[] | null) ?? []).map(rowToMember);
+  } catch (error) {
+    console.error("listMembers failed:", error);
+    return [];
+  }
 }
 
 export async function searchMembers(
@@ -412,20 +424,26 @@ export async function searchMembers(
 ): Promise<MemberListItem[]> {
   const trimmed = query.trim();
   if (!trimmed) return listMembers(limit);
+  if (!isSupabaseConfigured()) return [];
 
   // Escape PostgREST `or` filter metacharacters so user input can't break out
   // of the ilike pattern (commas/parens are filter separators).
   const escaped = trimmed.replace(/[,()\\]/g, "\\$&");
   const pattern = `%${escaped}%`;
 
-  const { data, error } = await getSupabase()
-    .from("users")
-    .select(MEMBER_LIST_COLUMNS)
-    .eq("is_banned", false)
-    .or(`name.ilike.${pattern},discord_id.ilike.${pattern}`)
-    .order("name", { ascending: true })
-    .limit(limit);
+  try {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .select(MEMBER_LIST_COLUMNS)
+      .eq("is_banned", false)
+      .or(`name.ilike.${pattern},discord_id.ilike.${pattern}`)
+      .order("name", { ascending: true })
+      .limit(limit);
 
-  if (error) throw error;
-  return ((data as MemberListRow[] | null) ?? []).map(rowToMember);
+    if (error) throw error;
+    return ((data as MemberListRow[] | null) ?? []).map(rowToMember);
+  } catch (error) {
+    console.error("searchMembers failed:", error);
+    return [];
+  }
 }

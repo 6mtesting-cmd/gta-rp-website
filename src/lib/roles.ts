@@ -16,6 +16,7 @@ export const ROLE_HIERARCHY = [
   "COMMUNITY_DIRECTOR",
   "SR_MANAGEMENT",
   "MANAGEMENT",
+  "SR_ADMIN",
   "ADMIN",
   "MODERATOR",
   "MEMBER",
@@ -32,6 +33,7 @@ export const ADMIN_ROLES: StaffRole[] = [
   "COMMUNITY_DIRECTOR",
   "SR_MANAGEMENT",
   "MANAGEMENT",
+  "SR_ADMIN",
   "ADMIN",
 ];
 export const STAFF_ROLES: StaffRole[] = ["MODERATOR"];
@@ -68,6 +70,7 @@ export function roleRank(role: string | null): number {
 const ROLE_DISPLAY_LABELS: Partial<Record<StaffRole, string>> = {
   LEAD_DEVELOPER: "Director of Development",
   SR_MANAGEMENT: "Sr. Management",
+  SR_ADMIN: "Senior Admin",
 };
 
 // Format a role key for display: "CO_FOUNDER" -> "Co Founder".
@@ -106,6 +109,7 @@ const DEFAULT_ROLE_IDS: Record<StaffRole, string> = {
   COMMUNITY_DIRECTOR: "1510239155270062101",
   SR_MANAGEMENT: "1523485134014120099",
   MANAGEMENT: "1399255611182551221",
+  SR_ADMIN: "1543522503366807562",
   ADMIN: "1399255940326363146",
   MODERATOR: "1399492046091452487",
   MEMBER: "1399765779733286942",
@@ -154,6 +158,7 @@ export const ROLE_PILL_CLASSES: Record<StaffRole, string> = {
   COMMUNITY_DIRECTOR: "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300",
   SR_MANAGEMENT: "border-teal-500/40 bg-teal-500/10 text-teal-300",
   MANAGEMENT: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",
+  SR_ADMIN: "border-orange-500/40 bg-orange-500/10 text-orange-300",
   ADMIN: "border-rose-500/40 bg-rose-500/10 text-rose-300",
   MODERATOR: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
   MEMBER: "border-zinc-500/40 bg-zinc-500/10 text-zinc-300",
