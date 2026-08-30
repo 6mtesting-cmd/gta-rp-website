@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { AccoladeChips } from "@/components/profile/AccoladeChips";
 import { RoleColorCardBorder } from "@/components/RoleColorCardBorder";
 import { roleColorNameStyle } from "@/lib/discord-role-colors";
 import { isRedactedDisplayName } from "@/lib/classified-display";
@@ -109,7 +108,6 @@ export function RosterMemberRow({
             style={showRoleNameColor ? roleColorNameStyle(member.roleColor) : undefined}
           />
           <p className="truncate text-xs text-zinc-500">{subtitle}</p>
-          <AccoladeChips labels={member.accoladeLabels} hidden={redacted} />
         </div>
       </Link>
 

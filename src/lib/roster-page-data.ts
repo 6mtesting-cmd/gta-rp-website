@@ -10,7 +10,6 @@ import {
   rosterMemberAccentColor,
 } from "./roster-role-colors";
 import { enrichRosterMembers } from "./classified-members";
-import { attachPublicAccoladeLabels } from "./accolades-store";
 import { getGuildDirectory } from "./guild-directory";
 import { getProfileAvatarsByDiscordIds } from "./staff-users";
 import {
@@ -80,11 +79,10 @@ export async function loadRoster(slug: string): Promise<RosterPageData | null> {
   }
 
   const classifiedMembers = enrichRosterMembers(members, directory);
-  const withAccolades = await attachPublicAccoladeLabels(classifiedMembers);
 
   return {
     roster,
-    members: withAccolades,
+    members: classifiedMembers,
     rankOrder,
     rankColorMap,
     permissions,
