@@ -16,7 +16,7 @@ import {
   getStaffUserByDiscordId,
   ensureUserDiscordJoinDate,
   patchUserDiscordSync,
-  getDisplayNamesByUserIds,
+  getDisplayUsersByUserIds,
   type StaffUser,
 } from "./staff-users";
 import {
@@ -37,6 +37,7 @@ import { resolveDisplayName } from "./classified-display";
 import {
   enrichProfileUserCards,
   isClassifiedInDirectory,
+  resolveClassifiedDisplayName,
 } from "./classified-members";
 import { getGuildDirectory } from "./guild-directory";
 import {
@@ -313,10 +314,21 @@ export const loadProfilePageData = cache(async function loadProfilePageData(
     discordJoinedAt = await ensureUserDiscordJoinDate(discordId, null);
   }
 
-  const grantorNames = await getDisplayNamesByUserIds(
+  const grantorUsers = await getDisplayUsersByUserIds(
     manualAccolades
       .map((accolade) => accolade.grantedBy)
       .filter((id): id is number => id != null),
+  );
+  const grantorNames = new Map<number, string>();
+  await Promise.all(
+    [...grantorUsers.values()].map(async (grantor) => {
+      const display = await resolveClassifiedDisplayName(
+        grantor,
+        guildDirectory,
+        viewer?.discordId ?? null,
+      );
+      grantorNames.set(grantor.id, display.name);
+    }),
   );
 
   const badges: ProfileBadge[] = [

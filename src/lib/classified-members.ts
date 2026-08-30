@@ -1,16 +1,53 @@
-import {
-  resolveDisplayName,
-} from "@/lib/classified-display";
+import { listProfileAccolades } from "@/lib/accolades-store";
+import { resolveDisplayName } from "@/lib/classified-display";
 import type { GuildDirectoryEntry } from "@/lib/guild-directory";
+import { isRedactedAccolade } from "@/lib/manual-accolades";
 import type { ProfileUserCard } from "@/lib/profile-types";
 import type { RosterMemberCard } from "@/lib/roster-types";
 import type { MemberListItem } from "@/lib/staff-users";
+
+export type ClassifiedDisplayUser = {
+  id?: number;
+  discordId: string;
+  name: string;
+};
+
+export type ClassifiedDisplayName = {
+  name: string;
+  isClassified: boolean;
+};
 
 export function isClassifiedInDirectory(
   discordId: string,
   directory: Map<string, GuildDirectoryEntry>,
 ): boolean {
   return directory.get(discordId)?.isClassified ?? false;
+}
+
+async function hasManualClassifiedAccolade(userId: number): Promise<boolean> {
+  const accolades = await listProfileAccolades(userId);
+  return accolades.some((accolade) => isRedactedAccolade(accolade.label));
+}
+
+export async function resolveClassifiedDisplayName(
+  user: ClassifiedDisplayUser,
+  directory: Map<string, GuildDirectoryEntry>,
+  viewerDiscordId: string | null,
+): Promise<ClassifiedDisplayName> {
+  const isClassified =
+    isClassifiedInDirectory(user.discordId, directory) ||
+    (user.id ? await hasManualClassifiedAccolade(user.id) : false);
+
+  return {
+    name: resolveDisplayName(
+      user.name,
+      isClassified,
+      user.discordId,
+      viewerDiscordId,
+      { revealToSelf: true },
+    ),
+    isClassified,
+  };
 }
 
 export function enrichMembersWithClassifiedStatus(
