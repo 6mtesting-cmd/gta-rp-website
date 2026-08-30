@@ -362,29 +362,50 @@ export function formatReviewerLabel(user: StaffUser) {
   return `${user.name} (@${user.discordId})`;
 }
 
-export async function getDisplayNamesByUserIds(
+export type DisplayNameUser = Pick<StaffUser, "id" | "discordId" | "name">;
+
+type DisplayNameUserRow = {
+  id: number;
+  discord_id: string;
+  name: string;
+};
+
+export async function getDisplayUsersByUserIds(
   ids: number[],
-): Promise<Map<number, string>> {
-  const uniqueIds = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))];
+): Promise<Map<number, DisplayNameUser>> {
+  const uniqueIds = [
+    ...new Set(ids.filter((id) => Number.isInteger(id) && id > 0)),
+  ];
   if (uniqueIds.length === 0 || !isSupabaseConfigured()) return new Map();
 
   try {
     const { data, error } = await getSupabase()
       .from("users")
-      .select("id, name")
+      .select("id, discord_id, name")
       .in("id", uniqueIds);
 
     if (error) throw error;
 
-    const names = new Map<number, string>();
-    for (const row of data ?? []) {
-      names.set(row.id as number, row.name as string);
+    const users = new Map<number, DisplayNameUser>();
+    for (const row of (data ?? []) as DisplayNameUserRow[]) {
+      users.set(row.id, {
+        id: row.id,
+        discordId: row.discord_id,
+        name: row.name,
+      });
     }
-    return names;
+    return users;
   } catch (error) {
-    console.error("getDisplayNamesByUserIds failed:", error);
+    console.error("getDisplayUsersByUserIds failed:", error);
     return new Map();
   }
+}
+
+export async function getDisplayNamesByUserIds(
+  ids: number[],
+): Promise<Map<number, string>> {
+  const users = await getDisplayUsersByUserIds(ids);
+  return new Map([...users].map(([id, user]) => [id, user.name]));
 }
 
 // Public-safe shape for the members directory. Never includes email or other

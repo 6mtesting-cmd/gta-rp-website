@@ -1,4 +1,6 @@
 import { getSupabase } from "./supabase";
+import { resolveClassifiedDisplayName } from "./classified-members";
+import { getGuildDirectory } from "./guild-directory";
 import { createNotification } from "./notifications-store";
 import type { ProfileUserCard } from "./profile-types";
 import { getStaffUserById } from "./staff-users";
@@ -37,13 +39,25 @@ export async function followUser(
   if (error) throw error;
 
   const follower = await getStaffUserById(followerId).catch(() => null);
+  const followerDisplay = follower
+    ? await getGuildDirectory()
+        .then((directory) =>
+          resolveClassifiedDisplayName(follower, directory, null),
+        )
+        .catch(() => null)
+    : null;
+  let message = "You have a new follower.";
+  let link: string | undefined;
+  if (follower && followerDisplay && !followerDisplay.isClassified) {
+    message = `${followerDisplay.name} followed you.`;
+    link = `/profile/${follower.discordId}`;
+  }
+
   await createNotification({
     userId: followingId,
     type: "follow",
-    message: follower?.name
-      ? `${follower.name} followed you.`
-      : "You have a new follower.",
-    link: follower ? `/profile/${follower.discordId}` : undefined,
+    message,
+    link,
   });
 }
 
