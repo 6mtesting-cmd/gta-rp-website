@@ -160,7 +160,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
           htmlFor="featuredMemberIds"
           className="block text-sm font-medium text-zinc-300"
         >
-          Featured member Discord IDs
+          Featured citizen Discord IDs
         </label>
         <input
           id="featuredMemberIds"
@@ -186,7 +186,7 @@ export function SettingsForm({ initial }: SettingsFormProps) {
         <span className="text-sm">
           <span className="font-medium text-white">Registration open</span>
           <span className="mt-0.5 block text-zinc-400">
-            Allow new members to register / apply.
+            Allow new citizens to register / apply.
           </span>
         </span>
       </label>

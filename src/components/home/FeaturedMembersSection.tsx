@@ -15,9 +15,9 @@ export function FeaturedMembersSection({ members }: FeaturedMembersSectionProps)
   return (
     <section>
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-white">Member spotlights</h2>
+        <h2 className="text-xl font-semibold text-white">Citizen spotlights</h2>
         <p className="mt-1 text-sm text-zinc-400">
-          Early community members helping shape Leonida State.
+          Early community citizens helping shape Leonida State.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,7 +42,7 @@ export function FeaturedMembersSection({ members }: FeaturedMembersSectionProps)
                     </p>
                   ) : null}
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-400">
-                    {member.bio?.trim() || "Community member on Leonida State."}
+                    {member.bio?.trim() || "Community citizen on Leonida State."}
                   </p>
                   <AccoladeChips labels={member.accoladeLabels} />
                 </div>

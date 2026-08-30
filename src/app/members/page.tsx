@@ -32,8 +32,8 @@ export default async function MembersPage() {
     <PageContainer>
       <PageHeader
         eyebrow="Community"
-        title="Members"
-        description="Browse the community. Members sync from Discord automatically."
+        title="Citizens"
+        description="Browse the community. Citizens sync from Discord automatically."
       />
       <MembersDirectory
         initialMembers={initialMembers}

@@ -90,9 +90,9 @@ export function ProfileSidebar({
             />
           ) : null}
           {!staffRank && !leoRank && !dojRank && !electedOfficial ? (
-            <InfoRow label="Role" value="Member" />
+            <InfoRow label="Role" value="Citizen" />
           ) : null}
-          <InfoRow label="Member since" value={formatDate(profile.memberSince)} />
+          <InfoRow label="Citizen since" value={formatDate(profile.memberSince)} />
           {profile.discord?.joinedAt ? (
             <InfoRow
               label="Discord join"

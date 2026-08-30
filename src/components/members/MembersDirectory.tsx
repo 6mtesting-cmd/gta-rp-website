@@ -121,7 +121,7 @@ export function MembersDirectory({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by name or @id"
-            aria-label="Search members"
+            aria-label="Search citizens"
             className="w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-violet-400/50 sm:max-w-xs"
           />
           <div className="flex flex-wrap items-center gap-3">
@@ -170,7 +170,7 @@ export function MembersDirectory({
               value={sortMode}
               onChange={(event) => setSortMode(event.target.value as SortMode)}
               className={cn("ml-2", filterSelectClass)}
-              aria-label="Sort members"
+              aria-label="Sort citizens"
             >
               <option value="role">By rank</option>
               <option value="recent">Recently active</option>
@@ -181,14 +181,14 @@ export function MembersDirectory({
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-sm text-zinc-500">Loading members…</p>
+          <p className="text-sm text-zinc-500">Loading citizens…</p>
         ) : visibleMembers.length === 0 ? (
           <p className="text-sm text-zinc-500">
             {onlineOnly || hasBioOnly || roleFilter !== "all"
-              ? "No members match these filters."
+              ? "No citizens match these filters."
               : query.trim()
-                ? "No members match your search."
-                : "No members yet."}
+                ? "No citizens match your search."
+                : "No citizens yet."}
           </p>
         ) : sortMode === "recent" ? (
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -219,7 +219,7 @@ export function MembersDirectory({
                     </span>
                     <span className="shrink-0 text-xs text-zinc-500">
                       {group.members.length}{" "}
-                      {group.members.length === 1 ? "member" : "members"}
+                      {group.members.length === 1 ? "citizen" : "citizens"}
                     </span>
                     <span className="h-px flex-1 bg-border" />
                   </div>

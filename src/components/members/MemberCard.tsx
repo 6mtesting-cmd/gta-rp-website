@@ -105,7 +105,7 @@ export function MemberCard({ member }: MemberCardProps) {
           {redacted
             ? "Compartment: [ CLASSIFIED ]"
             : joined
-              ? `Member since ${joined}`
+              ? `Citizen since ${joined}`
               : `@${member.discordId}`}
         </p>
         <AccoladeChips labels={member.accoladeLabels} hidden={redacted} />

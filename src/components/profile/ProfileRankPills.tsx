@@ -69,7 +69,7 @@ export function ProfileRankPills({
         <span aria-hidden className="text-[0.85em] leading-none">
           {MEMBER_RANK_EMOJI}
         </span>
-        Member
+        Citizen
       </span>
     );
   }

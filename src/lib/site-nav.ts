@@ -27,7 +27,7 @@ export function getMainNavEntries(
     {
       label: "Community",
       items: [
-        { href: "/members", label: "Members" },
+        { href: "/members", label: "Citizens" },
         { href: "/events", label: "Events" },
         { href: "/gallery", label: "Gallery" },
         { href: "/lore", label: "World" },

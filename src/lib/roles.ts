@@ -71,6 +71,7 @@ const ROLE_DISPLAY_LABELS: Partial<Record<StaffRole, string>> = {
   LEAD_DEVELOPER: "Director of Development",
   SR_MANAGEMENT: "Sr. Management",
   SR_ADMIN: "Senior Admin",
+  MEMBER: "Citizen",
 };
 
 // Format a role key for display: "CO_FOUNDER" -> "Co Founder".

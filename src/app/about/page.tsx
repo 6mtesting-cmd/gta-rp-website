@@ -24,7 +24,7 @@ export default function AboutPage() {
           <h2 className="text-xl font-semibold text-white">Who we are</h2>
           <p className="mt-3 text-zinc-300">
             We&apos;re a community of roleplayers who believe the best stories
-            come from people, not scripts. Our members come from all walks of
+            come from people, not scripts. Our citizens come from all walks of
             life and time zones, but we share one thing in common: a love for
             building characters, relationships, and moments that feel real.
           </p>
@@ -51,7 +51,7 @@ export default function AboutPage() {
                 An active community
               </h3>
               <p className="mt-1 text-sm text-zinc-400">
-                Friendly members and an organized Discord that keeps everyone
+                Friendly citizens and an organized Discord that keeps everyone
                 connected on and off the server.
               </p>
             </li>
