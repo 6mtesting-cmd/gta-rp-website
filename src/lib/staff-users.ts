@@ -404,13 +404,22 @@ export type MemberListItem = {
 
 type MemberListRow = Pick<
   StaffUserRow,
-  "discord_id" | "name" | "image" | "role" | "last_active" | "server_join_date" | "bio"
+  | "discord_id"
+  | "name"
+  | "image"
+  | "role"
+  | "last_active"
+  | "server_join_date"
+  | "bio"
+  | "profile_privacy"
 >;
 
 const MEMBER_LIST_COLUMNS =
-  "discord_id, name, image, role, last_active, server_join_date, bio";
+  "discord_id, name, image, role, last_active, server_join_date, bio, profile_privacy";
 
 function rowToMember(row: MemberListRow): MemberListItem {
+  const privacy = parseProfilePrivacy(row.profile_privacy);
+
   return {
     discordId: row.discord_id,
     name: row.name,
@@ -419,7 +428,7 @@ function rowToMember(row: MemberListRow): MemberListItem {
     roleColor: null,
     lastActive: row.last_active,
     serverJoinDate: row.server_join_date,
-    hasBio: Boolean(row.bio?.trim()),
+    hasBio: privacy.showBio && Boolean(row.bio?.trim()),
   };
 }
 
