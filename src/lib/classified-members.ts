@@ -22,6 +22,7 @@ export function enrichMembersWithClassifiedStatus(
     return {
       ...member,
       isClassified,
+      hasBio: isClassified ? false : member.hasBio,
       name: resolveDisplayName(
         member.name,
         isClassified,
