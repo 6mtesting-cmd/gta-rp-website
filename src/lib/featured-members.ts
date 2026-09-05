@@ -2,6 +2,7 @@ import { ensureDirectoryUserFromDiscord } from "./directory-users";
 import { attachPublicAccoladeLabels } from "./accolades-store";
 import { discordAvatarUrl } from "./discord-oauth";
 import { getGuildDirectory } from "./guild-directory";
+import { canViewProfileSection } from "./profile-privacy";
 import { formatRoleDisplay } from "./roles";
 import {
   getStaffUserByDiscordId,
@@ -62,7 +63,7 @@ function toFeaturedMember(user: StaffUser): FeaturedMember {
   return {
     discordId: user.discordId,
     name: user.name,
-    bio: user.bio,
+    bio: canViewProfileSection(user.privacy, "showBio", false) ? user.bio : null,
     avatarUrl:
       user.customImage ??
       user.image ??
