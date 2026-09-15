@@ -20,6 +20,7 @@ export { getSupabase };
 
 // Postgres unique-violation SQLSTATE, surfaced by Supabase on constraint hits.
 const UNIQUE_VIOLATION = "23505";
+const FOREIGN_KEY_VIOLATION = "23503";
 
 // ---------------------------------------------------------------------------
 // Row shapes + mappers
@@ -292,6 +293,43 @@ export async function deleteType(slug: string): Promise<void> {
     .eq("slug", slug);
 
   if (error) throw error;
+}
+
+export type ApplicationTypeUsage = {
+  submissionCount: number;
+  draftCount: number;
+};
+
+export async function getTypeUsage(
+  slug: string,
+): Promise<ApplicationTypeUsage> {
+  const supabase = getSupabase();
+  const [submissions, drafts] = await Promise.all([
+    supabase
+      .from("application_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("application_type", slug),
+    supabase
+      .from("application_drafts")
+      .select("id", { count: "exact", head: true })
+      .eq("application_type", slug),
+  ]);
+
+  if (submissions.error) throw submissions.error;
+  if (drafts.error) throw drafts.error;
+
+  return {
+    submissionCount: submissions.count ?? 0,
+    draftCount: drafts.count ?? 0,
+  };
+}
+
+export function isApplicationTypeInUseError(error: unknown): boolean {
+  return (
+    Boolean(error) &&
+    typeof error === "object" &&
+    (error as { code?: string }).code === FOREIGN_KEY_VIOLATION
+  );
 }
 
 // ---------------------------------------------------------------------------
