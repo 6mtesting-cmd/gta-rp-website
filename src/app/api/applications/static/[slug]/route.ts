@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { getViewerContextFromRequest } from "@/lib/permissions";
 import {
   deleteType,
+  getTypeUsage,
+  isApplicationTypeInUseError,
   updateType,
   type ApplicationTypePatch,
 } from "@/lib/application-store";
@@ -95,8 +97,30 @@ export async function DELETE(request: Request, context: RouteContext) {
   const { slug } = await context.params;
 
   try {
+    const usage = await getTypeUsage(slug);
+    if (usage.submissionCount > 0 || usage.draftCount > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "This application type has submissions or drafts. Close it instead to preserve application history.",
+          usage,
+        },
+        { status: 409 },
+      );
+    }
+
     await deleteType(slug);
   } catch (error) {
+    if (isApplicationTypeInUseError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "This application type has submissions or drafts. Close it instead to preserve application history.",
+        },
+        { status: 409 },
+      );
+    }
+
     console.error("Failed to delete application type:", error);
     return NextResponse.json(
       { error: "Something went wrong. Please try again." },
