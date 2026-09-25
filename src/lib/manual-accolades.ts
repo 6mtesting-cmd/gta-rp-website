@@ -42,6 +42,7 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     label: "Founder",
     description: "Built the community from the ground up",
     tier: "founder",
+    exampleOnly: true,
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
   },
   {
@@ -49,6 +50,7 @@ export const MANUAL_ACCOLADE_OPTIONS: ManualAccoladeOption[] = [
     label: "Co Founder",
     description: "Helped establish and lead the server",
     tier: "founder",
+    exampleOnly: true,
     restrictedToDiscordId: FOUNDER_ACCOLADE_GRANTOR_DISCORD_ID,
   },
   {
@@ -161,7 +163,8 @@ export function isRedactedAccolade(label: string): boolean {
 }
 
 export function isPublicDisplayAccoladeLabel(label: string): boolean {
-  return !isRedactedAccolade(normalizeStoredAccoladeLabel(label));
+  const normalized = normalizeStoredAccoladeLabel(label);
+  return !isRedactedAccolade(normalized) && !isExampleOnlyAccolade(normalized);
 }
 
 function canGrantByRoleRestriction(
@@ -230,6 +233,7 @@ export function canGrantManualAccoladeLabel(
 ): boolean {
   const option = getManualAccoladeOption(label);
   if (!option) return false;
+  if (option.exampleOnly) return false;
   if (option.restrictedToDiscordId) {
     return grantorDiscordId === option.restrictedToDiscordId;
   }
