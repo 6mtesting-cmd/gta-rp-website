@@ -30,9 +30,15 @@ export function getMainNavEntries(
         { href: "/members", label: "Citizens" },
         { href: "/events", label: "Events" },
         { href: "/gallery", label: "Gallery" },
+        { href: "/lore", label: "World" },
+      ],
+    },
+    {
+      label: "City",
+      items: [
         { href: "/listings/real-estate", label: "Real estate" },
         { href: "/listings/businesses", label: "Businesses" },
-        { href: "/lore", label: "World" },
+        { href: "/listings", label: "All listings" },
       ],
     },
     {
@@ -68,6 +74,10 @@ export function isNavLinkActive(
   const url = new URL(href, "http://local");
   const path = url.pathname;
   const tab = url.searchParams.get("tab");
+
+  if (path === "/listings") {
+    return pathname === "/listings";
+  }
 
   if (path === "/roster") {
     if (!pathname.startsWith("/roster")) return false;
