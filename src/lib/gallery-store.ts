@@ -1,4 +1,8 @@
 import { getSupabase } from "./supabase";
+import {
+  GALLERY_BUCKET,
+  galleryStoragePathFromUrl,
+} from "./gallery-media-upload";
 
 export const GALLERY_CATEGORIES = ["server", "departments", "community"] as const;
 export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
@@ -90,7 +94,25 @@ export async function createGalleryImage(input: {
 }
 
 export async function deleteGalleryImage(id: number): Promise<void> {
-  const { error } = await getSupabase()
+  const supabase = getSupabase();
+  const { data, error: lookupError } = await supabase
+    .from("gallery_images")
+    .select("url")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (lookupError) throw lookupError;
+  if (!data) return;
+
+  const storagePath = galleryStoragePathFromUrl((data as { url: string }).url);
+  if (storagePath) {
+    const { error: storageError } = await supabase.storage
+      .from(GALLERY_BUCKET)
+      .remove([storagePath]);
+    if (storageError) throw storageError;
+  }
+
+  const { error } = await supabase
     .from("gallery_images")
     .delete()
     .eq("id", id);

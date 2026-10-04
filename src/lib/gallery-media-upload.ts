@@ -7,19 +7,27 @@ export const GALLERY_BUCKET = "gallery-images";
 export const MAX_GALLERY_BYTES = 15 * 1024 * 1024;
 
 export function isGalleryStorageUrl(value: string): boolean {
+  return galleryStoragePathFromUrl(value) !== null;
+}
+
+export function galleryStoragePathFromUrl(value: string): string | null {
   const supabaseUrl = process.env.SUPABASE_URL?.trim();
-  if (!supabaseUrl) return false;
+  if (!supabaseUrl) return null;
 
   try {
     const base = new URL(supabaseUrl);
     const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      url.hostname === base.hostname &&
-      url.pathname.startsWith(`/storage/v1/object/public/${GALLERY_BUCKET}/`)
-    );
+    const prefix = `/storage/v1/object/public/${GALLERY_BUCKET}/`;
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== base.hostname ||
+      !url.pathname.startsWith(prefix)
+    ) {
+      return null;
+    }
+    return decodeURIComponent(url.pathname.slice(prefix.length));
   } catch {
-    return false;
+    return null;
   }
 }
 
