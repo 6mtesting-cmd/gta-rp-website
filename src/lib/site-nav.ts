@@ -30,6 +30,8 @@ export function getMainNavEntries(
         { href: "/members", label: "Citizens" },
         { href: "/events", label: "Events" },
         { href: "/gallery", label: "Gallery" },
+        { href: "/listings/real-estate", label: "Real estate" },
+        { href: "/listings/businesses", label: "Businesses" },
         { href: "/lore", label: "World" },
       ],
     },

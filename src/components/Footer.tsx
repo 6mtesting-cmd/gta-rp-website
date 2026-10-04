@@ -9,6 +9,7 @@ const footerLinks = [
   { href: "/updates", label: "Updates" },
   { href: "/events", label: "Events" },
   { href: "/gallery", label: "Gallery" },
+  { href: "/listings", label: "Listings" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },

@@ -118,6 +118,12 @@ export default async function AdminPage() {
       scope: "settings.manage",
     },
     {
+      href: "/admin/listings",
+      title: "Listings",
+      description: "Manage real estate and business availability.",
+      scope: "settings.manage",
+    },
+    {
       href: "/reviewboard/manage",
       title: "Manage applications",
       description: "Create and edit application types.",
