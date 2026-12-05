@@ -6,6 +6,8 @@
 // resistance put a shared store (Vercel KV / Upstash Redis) and/or a CAPTCHA in
 // front of public write endpoints. It is intentionally cheap and dependency-free.
 
+import { NextResponse } from "next/server";
+
 type Bucket = { count: number; resetAt: number };
 
 const buckets = new Map<string, Bucket>();
@@ -37,6 +39,27 @@ export function rateLimit(
 
   existing.count += 1;
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+// Convenience wrapper for route handlers: call with a key scoped to the
+// action + actor (e.g. `apply:${userId}` or `avatar:${ip}`), a limit, and a
+// window. Returns a ready-made 429 response when the limit is hit, or null
+// when the caller should proceed.
+export function enforceRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+): NextResponse | null {
+  const result = rateLimit(key, limit, windowMs);
+  if (result.allowed) return null;
+
+  return NextResponse.json(
+    { error: "Too many requests. Please slow down and try again shortly." },
+    {
+      status: 429,
+      headers: { "Retry-After": String(result.retryAfterSeconds) },
+    },
+  );
 }
 
 export function getClientIp(request: Request): string {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getStaffSession } from "@/lib/admin-auth";
 import { getDraft, upsertDraft } from "@/lib/application-store";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const TYPE_MAX = 100;
 
@@ -53,6 +54,15 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const auth = await requireSession(request);
   if ("error" in auth) return auth.error;
+
+  // Generous limit: this is hit by autosave, so it only needs to stop a
+  // runaway loop or scripted abuse, not normal typing-and-pausing usage.
+  const limited = enforceRateLimit(
+    `draft-save:${auth.session.userId}`,
+    60,
+    5 * 60 * 1000,
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {

@@ -4,6 +4,7 @@ import { getStaffSession } from "@/lib/admin-auth";
 import { uploadProfileBanner } from "@/lib/profile-media-upload";
 import { updateProfile } from "@/lib/profile-store";
 import { getStaffUserById } from "@/lib/staff-users";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   let session;
@@ -18,6 +19,9 @@ export async function POST(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+
+  const limited = enforceRateLimit(`banner-upload:${session.userId}`, 5, 5 * 60 * 1000);
+  if (limited) return limited;
 
   let formData: FormData;
   try {

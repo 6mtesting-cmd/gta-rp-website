@@ -34,6 +34,55 @@ export function isAllowedProfileImageMimeType(type: string): boolean {
   return ALLOWED_IMAGE_TYPES.has(type);
 }
 
+// Sniffs the real file type from its leading bytes (magic numbers), rather
+// than trusting the browser-supplied `file.type`, which is just a client
+// hint and can be spoofed to get an arbitrary blob stored with an image
+// content-type/extension. Returns null when the bytes don't match any
+// allowed image format.
+export function sniffImageMimeType(bytes: Buffer): string | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return "image/gif";
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  return null;
+}
+
 export function isProfileMediaStorageUrl(
   value: string,
   bucket: string,
@@ -88,13 +137,23 @@ export async function uploadProfileMedia({
     );
   }
 
-  const ext = EXT_BY_TYPE[file.type] ?? "jpg";
-  const path = `${discordId}/${filenamePrefix}-${Date.now()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+
+  const sniffed = sniffImageMimeType(buffer);
+  if (!sniffed || !isAllowedProfileImageMimeType(sniffed)) {
+    throw new Error(
+      `${label} doesn't look like a valid image file. Try a different JPEG, PNG, WebP, or GIF.`,
+    );
+  }
+
+  // Store using the format we actually detected, not the (spoofable) claimed
+  // type — keeps the stored content-type/extension honest.
+  const ext = EXT_BY_TYPE[sniffed] ?? "jpg";
+  const path = `${discordId}/${filenamePrefix}-${Date.now()}.${ext}`;
   const supabase = getSupabase();
 
   const { error } = await supabase.storage.from(bucket).upload(path, buffer, {
-    contentType: file.type,
+    contentType: sniffed,
     upsert: false,
   });
 

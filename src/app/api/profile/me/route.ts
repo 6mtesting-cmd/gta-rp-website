@@ -10,6 +10,7 @@ import {
   isMissingProfileCosmeticsColumnError,
   profileUpdateFailureMessage,
 } from "@/lib/supabase-errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function PATCH(request: Request) {
   let session;
@@ -24,6 +25,9 @@ export async function PATCH(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+
+  const limited = enforceRateLimit(`profile-edit:${session.userId}`, 20, 60_000);
+  if (limited) return limited;
 
   let body: unknown;
   try {

@@ -7,6 +7,7 @@ import {
   followUser,
   unfollowUser,
 } from "@/lib/follows-store";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -29,6 +30,9 @@ async function resolve(request: Request, context: RouteContext) {
       error: NextResponse.json({ error: "Unauthorized." }, { status: 401 }),
     };
   }
+
+  const limited = enforceRateLimit(`follow:${session.userId}`, 30, 60_000);
+  if (limited) return { error: limited };
 
   const { id } = await context.params;
   const target = await getStaffUserByDiscordId(id);

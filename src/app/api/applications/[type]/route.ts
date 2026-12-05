@@ -11,6 +11,7 @@ import {
 import { getStaffUserById } from "@/lib/staff-users";
 import { fireWebhookEvent } from "@/lib/discord-webhook";
 import { announceApplicationSubmitted } from "@/lib/application-discord";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteContext = { params: Promise<{ type: string }> };
 
@@ -54,6 +55,16 @@ export async function POST(request: Request, context: RouteContext) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+
+  // Submitting applications is cheap to spam (fires webhooks + a Discord bot
+  // message per attempt), so throttle per user independent of the duplicate/
+  // cooldown checks below.
+  const limited = enforceRateLimit(
+    `apply:${session.userId}`,
+    5,
+    10 * 60 * 1000,
+  );
+  if (limited) return limited;
 
   let type;
   try {
